@@ -48,16 +48,27 @@
   import Icon from "./Icon.svelte";
 
   const {
+    /** HTML 要素 ID */
     id,
+    /** 表示するベクターアイコン名 */
     icon,
+    /** スクリーンリーダー向けの必須アクセシブル名 */
     ariaLabel,
+    /** 補足説明要素と関連付ける `aria-describedby` ID 文字列 */
     ariaDescribedBy,
+    /** 視覚バリアント（`"text"` / `"tonal"` / `"outlined"` / `"filled"` / `"elevated"`） */
     variant = "text",
+    /** 意味的ステータストーン */
     tone,
+    /** ボタンサイズ段階（`"sm"` / `"md"` / `"lg"`） */
     size = "md",
+    /** トグルボタンとして使う場合の押下状態（`aria-pressed` に反映） */
     pressed,
+    /** 無効化フラグ */
     disabled = false,
+    /** ホバー時のツールチップタイトル（省略時は `ariaLabel` を既定適用、`""` で抑止可能） */
     title,
+    /** クリック時のイベントハンドラ */
     onclick,
   }: IconButtonProps = $props();
 </script>

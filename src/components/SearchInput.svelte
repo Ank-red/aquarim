@@ -44,29 +44,47 @@ HTML 標準の `<search>` ランドマーク、ワンクリッククリアボタ
   import IconButton from "./IconButton.svelte";
 
   let {
+    /** 現在の検索クエリ文字列（`bind:value` 双方向バインド対応） */
     value = $bindable(""),
+    /** 未入力時のプレースホルダー文字列 */
     placeholder = "検索...",
+    /** 無効化フラグ */
     disabled = false,
+    /** `label` 未指定時のスクリーンリーダー向けアクセシブル名 */
     ariaLabel = "検索",
+    /** フィールド見出しラベル（省略時はコンパクトな単体検索バーとして描画） */
     label,
+    /** 補足説明テキスト（自動で `aria-describedby` 結線） */
     description,
+    /** バリデーションエラー文（自動で `aria-invalid`・`aria-describedby` 結線） */
     error,
+    /** フィールド全体の並び方向（`"stacked"` / `"row"`） */
     layout = "stacked",
+    /** 検索文字列の変化ごとのコールバック */
     oninput,
+    /** 日本語 IME 変換確定後の `Enter` 押下時に呼ばれる検索実行コールバック */
     onSearch,
+    /** 末尾のクリア（`×`）ボタン押下時のコールバック */
     onClear,
   }: SearchInputProps = $props();
 
+  /** コンポーネントインスタンス固有のベース ID */
   const uid = $props.id();
+  /** `<input type="search">` と `<label for>` を結ぶ一意 ID */
   const inputId = `${uid}-search`;
+  /** クリアボタン押下後にフォーカスを戻すための `<input>` 要素参照 */
   let inputEl = $state<HTMLInputElement | null>(null);
 
+  /** 補足説明 `<p>` の要素 ID（`description` 指定時のみ生成） */
   const descId = $derived(description ? `${uid}-desc` : undefined);
+  /** エラー `<p>` の要素 ID（`error` 指定時のみ生成） */
   const errId = $derived(error ? `${uid}-err` : undefined);
+  /** 補足説明とエラーの ID を空白連結した `aria-describedby` 属性値 */
   const describedBy = $derived(
     [descId, errId].filter(Boolean).join(" ") || undefined,
   );
 
+  /** キー入力時に `value` を更新し `oninput` を通知する */
   function handleInput(event: Event): void {
     const el = event.currentTarget;
     if (el instanceof HTMLInputElement) {
@@ -75,12 +93,14 @@ HTML 標準の `<search>` ランドマーク、ワンクリッククリアボタ
     }
   }
 
+  /** IME 変換中ではない確定 `Enter` キー押下時のみ `onSearch` を発火する */
   function handleKeyDown(event: KeyboardEvent): void {
     if (event.key === "Enter" && !isImeComposing(event)) {
       onSearch?.(value);
     }
   }
 
+  /** 検索語句を空にリセットして `onClear` を通知し、そのまま再入力できるよう `<input>` へフォーカスを戻す */
   function clearQuery(): void {
     if (disabled) return;
     value = "";

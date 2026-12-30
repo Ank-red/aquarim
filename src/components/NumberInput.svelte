@@ -47,30 +47,51 @@
   import IconButton from "./IconButton.svelte";
 
   let {
+    /** 現在の数値（`bind:value` 双方向バインド対応） */
     value = $bindable(0),
+    /** 許容する最小値（ステッパー減算の下限にも連動） */
     min,
+    /** 許容する最大値（ステッパー加算の上限にも連動） */
     max,
+    /** ステッパーボタンおよびキー増減の刻み幅 */
     step = 1,
+    /** 入力欄右側に添える単位ラベル（例: `"px"`, `"%"`, `"並列"`） */
     unit,
+    /** 右端に `−` / `+` ステッパーボタンを表示するか */
     showSteppers = true,
+    /** 無効化フラグ */
     disabled = false,
+    /** `label` 未指定時のスクリーンリーダー向けアクセシブル名 */
     ariaLabel,
+    /** フィールド見出しラベル（自動で `<label for>` 結線） */
     label,
+    /** 補足説明テキスト（自動で `aria-describedby` 結線） */
     description,
+    /** バリデーションエラー文（自動で `aria-invalid`・`aria-describedby` 結線） */
     error,
+    /** フィールド全体の並び方向（`"stacked"` / `"row"`） */
     layout = "stacked",
+    /** クランプ確定後の数値変更コールバック */
     onchange,
   }: NumberInputProps = $props();
 
+  /** コンポーネントインスタンス固有のベース ID */
   const uid = $props.id();
+  /** `<input type="number">` と `<label for>` を結ぶ一意 ID */
   const inputId = `${uid}-num`;
+  /** 補足説明 `<p>` の要素 ID（`description` 指定時のみ生成） */
   const descId = $derived(description ? `${uid}-desc` : undefined);
+  /** エラー `<p>` の要素 ID（`error` 指定時のみ生成） */
   const errId = $derived(error ? `${uid}-err` : undefined);
+  /** 補足説明とエラーの ID を空白連結した `aria-describedby` 属性値 */
   const describedBy = $derived(
     [descId, errId].filter(Boolean).join(" ") || undefined,
   );
 
-  // min / max 範囲へのクランプと小数ステップ時の浮動小数点丸め誤差を補正する
+  /**
+   * `min` / `max` 範囲へのクランプと、小数 `step` 加減算時の浮動小数点丸め誤差（例:
+   * `0.30000000000000004`）を補正する
+   */
   function clampNumber(next: number): number {
     let resolved = next;
     if (typeof min === "number" && Number.isFinite(min)) {
@@ -82,6 +103,7 @@
     return Number(resolved.toFixed(6));
   }
 
+  /** クランプ後の数値が現在値と異なる場合のみ `value` を更新し `onchange` を発火する */
   function commitValue(next: number): void {
     if (!Number.isFinite(next)) return;
     const clamped = clampNumber(next);
@@ -91,12 +113,14 @@
     }
   }
 
+  /** `±` ステッパー押下時に `step` 分だけ現在値を増減させる */
   function stepBy(direction: -1 | 1): void {
     if (disabled) return;
     const safeStep = Number.isFinite(step) && step > 0 ? step : 1;
     commitValue((Number.isFinite(value) ? value : 0) + safeStep * direction);
   }
 
+  /** 直接キー入力された数値文字列をパースして `commitValue` へ渡す（途中消去の空文字は無視） */
   function handleInput(event: Event): void {
     const el = event.currentTarget;
     if (el instanceof HTMLInputElement && el.value.trim() !== "") {

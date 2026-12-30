@@ -50,12 +50,22 @@
   import Icon from "./Icon.svelte";
 
   const {
+    /** チップに表示するテキスト */
     label,
+    /** 先頭に表示するベクターアイコン名（`selected={true}` 時はチェックアイコンに自動切替） */
     icon,
+    /**
+     * カラートーン（`"neutral"` / `"primary"` / `"success"` / `"warning"` / `"error"`
+     * 等）
+     */
     tone = "neutral",
+    /** チップ全体をクリック可能ボタン（`<button aria-pressed>`）にする場合のハンドラ */
     onclick,
+    /** フィルタチップとして使う場合の選択状態 */
     selected,
+    /** 末尾に削除（`×`）ボタンを表示する場合のコールバック（ボタン入れ子回避のため外枠は `<span>` になる） */
     onRemove,
+    /** 削除（`×`）ボタンの `aria-label`（省略時は `"${label} を削除"`） */
     removeLabel,
   }: ChipProps = $props();
 </script>

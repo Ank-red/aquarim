@@ -41,14 +41,24 @@
   import Icon from "./Icon.svelte";
 
   let {
+    /** `<summary>` に表示する見出し文字列（ボタンロールを壊さないよう平文 `<span>` として描画） */
     title,
+    /** 見出し先頭に表示するベクターアイコン名 */
     icon,
+    /** 複数アコーディオン間で排他開閉させるための共通 `<details name>` グループ名 */
     groupName,
+    /** 展開状態（`bind:open` 双方向バインド対応） */
     open = $bindable(false),
+    /** 開閉状態変化時のコールバック */
     onToggle,
+    /** 展開時に表示する本文スニペット */
     children,
   }: AccordionProps = $props();
 
+  /**
+   * ネイティブ `<details>` の `toggle` イベント（排他グループによる自動閉鎖を含む）を `open` と `onToggle`
+   * へ同期する
+   */
   function handleToggle(event: Event): void {
     const el = event.currentTarget;
     if (el instanceof HTMLDetailsElement) {

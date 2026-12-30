@@ -45,20 +45,33 @@
   import type { ControlFieldProps } from "../core/svelteComponentProps.ts";
 
   const {
+    /** フィールドの見出しラベル文字列 */
     label,
+    /** 補足説明テキスト */
     description,
+    /** バリデーションエラーメッセージ */
     error,
+    /** ラベルとコントロールの配置方向（`"stacked"` = 縦積み、`"row"` = 左右横並び） */
     layout = "stacked",
+    /** `<label for>` で紐付ける対象コントロール要素の `id`（省略時は `<span>` ラベルとして描画） */
     htmlFor,
+    /** ラベル要素自体に付与する `id`（`role="radiogroup"` 等の `aria-labelledby` 参照用） */
     labelId,
+    /** 補足説明 `<p>` に付与する `id`（コントロールの `aria-describedby` 結線用） */
     descriptionId,
+    /** エラー `<p>` に付与する `id`（コントロールの `aria-describedby` 結線用） */
     errorId,
+    /** `.aq-field-control` ラッパーに追加する補助 CSS クラス名 */
     controlClass,
+    /** メタ情報（`label` / `description` / `error`）がすべて未指定のとき `.aq-field` 外枠を省略するか */
     bareWhenEmpty = false,
+    /** ラベル末尾に必須マーク `*` を表示するか */
     required = false,
+    /** フィールド内に配置するコントロールスニペット */
     children,
   }: ControlFieldProps = $props();
 
+  /** `label`・`description`・`error` のいずれか 1 つ以上が指定されているかどうか（外枠省略判定用） */
   const hasMeta = $derived(Boolean(label || description || error));
 </script>
 

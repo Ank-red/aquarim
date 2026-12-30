@@ -56,13 +56,21 @@
   import type { TectShellProps } from "../core/svelteComponentProps.ts";
 
   const {
+    /** ナビゲーションの配置種別（`"rail"` = 左レール、`"top"` = 上部バー、`"none"` = ナビなし） */
     navMode = "none",
+    /** UI 全体の情報密度プリセット（`"compact"` / `"default"` / `"comfortable"`） */
     density,
+    /** メインワークスペース枠の HTML タグ（単一領域アプリでは `"main"` 指定でランドマーク化可能） */
     workspaceAs = "div",
+    /** スキップリンクの移動先要素 ID（指定時は先頭にフォーカス時表示のスキップリンクを配置） */
     skipToId,
+    /** スキップリンクの表示テキスト */
     skipLabel = "メインコンテンツへ移動",
+    /** 上部タイトルバー領域を描画するスニペット */
     titlebar,
+    /** 主ナビゲーション領域を描画するスニペット */
     nav,
+    /** メインワークスペース領域を描画するスニペット */
     children,
   }: TectShellProps = $props();
 </script>

@@ -51,31 +51,49 @@
   import Icon from "./Icon.svelte";
 
   let {
+    /** セグメント選択肢の定義配列 */
     options,
+    /** 現在選択中の値（`bind:value` 双方向バインド対応） */
     value = $bindable(),
+    /** ボタンサイズ段階（`"sm"` / `"md"` / `"lg"`） */
     size = "md",
+    /** `label` 未指定時に `role="radiogroup"` へ付与するアクセシブル名 */
     ariaLabel,
+    /** グループ全体の無効化フラグ */
     disabled = false,
+    /** フィールド見出しラベル（指定時は `aria-labelledby` を自動結線） */
     label,
+    /** フィールド補足説明文（自動で `aria-describedby` に結線） */
     description,
+    /** バリデーションエラー文（自動で `aria-describedby` に結線） */
     error,
+    /** ラベルとセグメントバーの並び方向（`"stacked"` / `"row"`） */
     layout = "stacked",
+    /** 選択値変更時のコールバック */
     onchange,
   }: SegmentedButtonProps = $props();
 
+  /** コンポーネントインスタンス固有のベース ID */
   const uid = $props.id();
+  /** `role="radiogroup"` コンテナ要素参照（キーボード移動時のフォーカス制御用） */
   let groupEl = $state<HTMLDivElement | null>(null);
 
+  /** 見出しラベル要素に付与する ID（`label` 指定時のみ生成） */
   const labelId = $derived(label ? `${uid}-label` : undefined);
+  /** 補足説明 `<p>` に付与する ID（`description` 指定時のみ生成） */
   const descId = $derived(description ? `${uid}-desc` : undefined);
+  /** エラー `<p>` に付与する ID（`error` 指定時のみ生成） */
   const errId = $derived(error ? `${uid}-err` : undefined);
+  /** `description` と `error` の ID を空白連結した `aria-describedby` 属性値 */
   const describedBy = $derived(
     [descId, errId].filter(Boolean).join(" ") || undefined,
   );
 
+  /** 現在選択されている `value` に対応する `options` 配列上のインデックス（未一致時は `-1`） */
   const selectedIndex = $derived(
     options.findIndex((item) => item.value === value),
   );
+  /** Roving Tabindex で `tabindex="0"` を付与する単一 Tab ストップ対象のインデックス */
   const activeStopIndex = $derived(
     resolveActiveTabStopIndex(
       options.length,
@@ -84,6 +102,7 @@
     ),
   );
 
+  /** 指定インデックスの選択肢を有効化し、キーボード操作時は対象ボタンへフォーカスを移す */
   function selectAt(index: number, moveFocus: boolean): void {
     const target = options[index];
     if (!target || disabled || target.disabled) return;
@@ -98,6 +117,7 @@
     }
   }
 
+  /** 左右矢印キー・`Home`・`End` によるセグメント間のフォーカス移動と即時選択を処理する */
   function handleKeyDown(event: KeyboardEvent, index: number): void {
     const nextIdx = resolveRovingKeyIndex({
       key: event.key,

@@ -24,9 +24,13 @@ export interface PushToastInput {
   readonly id?: string;
 }
 
+/** 個別トーストごとの自動消去タイマー残り時間・開始時刻の保持レコード */
 interface TimerRecord {
+  /** 現在稼働中の `setTimeout` ハンドル（一時停止中は `null`） */
   timerId: ReturnType<typeof setTimeout> | null;
+  /** 自動消去までに残っているミリ秒 */
   remainingMs: number;
+  /** 直近でカウントダウンを開始（または再開）した UNIX ミリ秒時刻 */
   startedAt: number;
 }
 
@@ -35,9 +39,13 @@ export class ToastState implements ToastStoreLike {
   /** 現在表示中のトースト一覧 */
   items = $state<ToastItem[]>([]);
 
+  /** 画面上に同時表示する最大トースト件数（超過時は古いものから自動退場） */
   private readonly maxVisible: number;
+  /** トースト ID ごとの自動消去タイマー管理マップ */
   private readonly timers = new Map<string, TimerRecord>();
+  /** ホバーまたはフォーカスにより全タイマーが一時停止中かどうか */
   private paused = false;
+  /** 自動採番 ID 用の連番カウンタ */
   private seq = 0;
 
   constructor(options?: { readonly maxVisible?: number }) {

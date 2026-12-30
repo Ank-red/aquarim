@@ -54,24 +54,44 @@ Material 3 の 5 視覚バリアント・全 8 カラートーン・先頭／末
   import Progress from "./Progress.svelte";
 
   const {
+    /** HTML 要素 ID（外部 `<label for>` 等との結線用） */
     id,
+    /**
+     * Material 3 視覚バリアント（`"filled"` / `"tonal"` / `"elevated"` / `"outlined"` /
+     * `"text"`）
+     */
     variant = "filled",
+    /** 意味的ステータストーン（`"primary"` / `"error"` / `"success"` / `"warning"` 等） */
     tone,
+    /** ボタンサイズ段階（`"sm"` / `"md"` / `"lg"`） */
     size = "md",
+    /** 先頭に表示するベクターアイコン名 */
     icon,
+    /** 末尾に表示するベクターアイコン名 */
     trailingIcon,
+    /** ボタンの `type` 属性（意図しない親フォーム送信を防ぐため既定 `"button"`） */
     type = "button",
+    /** 親コンテナ幅 100% に広げるかどうか */
     full = false,
+    /** 無効化フラグ */
     disabled = false,
+    /** 非同期処理中フラグ（有効時は先頭をリングスピナーにし二重押下を抑止） */
     loading = false,
+    /** トグルボタンとして使う場合の押下状態（`aria-pressed` に反映） */
     pressed,
+    /** アイコン併用時やテキスト省略時のアクセシビリティ用ラベル */
     ariaLabel,
+    /** 補足説明やエラー要素と紐付ける `aria-describedby` ID 文字列 */
     ariaDescribedBy,
+    /** ホバー時のネイティブツールチップ文字列 */
     title,
+    /** クリック時のイベントハンドラ */
     onclick,
+    /** ボタンラベルを描画するスニペット */
     children,
   }: ButtonProps = $props();
 
+  /** `disabled` 指定時または `loading` 処理中にボタン押下を無効化する実効フラグ */
   const isDisabled = $derived(disabled || loading);
 </script>
 

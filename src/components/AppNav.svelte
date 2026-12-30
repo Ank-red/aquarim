@@ -57,13 +57,22 @@ PC 幅では左ナビゲーションレール（または上部バー）、モ�
   import Icon from "./Icon.svelte";
 
   let {
+    /** ナビゲーション項目一覧 */
     items,
+    /** 現在アクティブな項目 ID（`bind:activeId` 双方向バインド対応） */
     activeId = $bindable(),
+    /**
+     * PC 幅からモバイル幅への単一 DOM 遷移パターン（`"rail-to-bottom"` / `"top-to-bottom"` /
+     * `"rail"` / `"top"`）
+     */
     layout = "rail-to-bottom",
+    /** `<nav>` ランドマークの `aria-label` */
     ariaLabel = "メインナビゲーション",
+    /** 項目選択時の通知コールバック */
     onSelect,
   }: AppNavProps = $props();
 
+  /** 選択された項目 ID へ `activeId` を更新し、`onSelect` コールバックを発火する */
   function selectItem(id: string): void {
     if (activeId !== id) {
       activeId = id;

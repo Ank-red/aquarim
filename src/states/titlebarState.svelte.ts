@@ -64,17 +64,25 @@ export class TitlebarState {
   /** 内蔵テーマコントローラの実効カラーモード */
   internalResolvedColorMode = $state<ResolvedColorMode>("light");
 
+  /** 外部から注入されたウィンドウ操作アダプタを遅延取得するアクセサ */
   private readonly getWindowAdapter: () =>
     TitlebarWindowAdapter | null | undefined;
+  /** `BarTitle` 単独でテーマ永続化・切替を担う場合の内蔵 `ThemeController` */
   private themeController: ThemeController | null = null;
+  /** 内蔵テーマ変更時の通知先コールバック */
   private readonly onThemeChange?: (
     mode: ThemeMode,
     resolved: ResolvedColorMode,
   ) => void;
+  /** `mount()` 済みでブラウザイベント監視が有効かどうか */
   private mounted = false;
+  /** 外クリック判定およびフォーカス復帰に使うメニューバーのルート DOM 要素 */
   private menuRoot: HTMLElement | null = null;
+  /** 非同期 `windowAdapter` 再バインド時に古い Promise 解決を無視するための世代カウンタ */
   private adapterBindGeneration = 0;
+  /** `windowAdapter.onResized()` の購読解除関数 */
   private unlistenResize: (() => void) | null = null;
+  /** 現在リサイズ監視をバインド済みのアダプタ参照（同一参照時の再購読スキップ用） */
   private boundAdapter: TitlebarWindowAdapter | null = null;
 
   constructor(options: TitlebarStateOptions = {}) {

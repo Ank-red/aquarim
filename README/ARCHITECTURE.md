@@ -5,7 +5,7 @@
 ## 1. 戦区サマリー & レイヤー別モジュール一覧
 
 - 解析対象モジュール数: **30**
-- 総行数: **6,944** 行
+- 総行数: **6,960** 行
 - 800 行超ファイル数: **1**
 - doc 未記載の公開要素数: **0**
 
@@ -37,8 +37,8 @@
 | `src/core`   | `src/core/vitePlugin.ts`                  |  132 | `aquarim/vite` — アイコンオンデマンド仮想辞書生成およびゼロ FOUC テーマ `<head>` 注入 Vite プラグイン  |
 | `src`        | `src/index.ts`                            |  206 | `aquarim` — フレームワーク非依存の純粋 TypeScript コア公開窓口                                         |
 | `src/states` | `src/states/titlebarMountState.svelte.ts` |   12 | `mountTitlebar` 用リアクティブマウントオプションの保持状態（Svelte 5 Runes）                           |
-| `src/states` | `src/states/titlebarState.svelte.ts`      |  338 | カスタムタイトルバー `BarTitle` のリアクティブ状態管理（Svelte 5 Runes）                               |
-| `src/states` | `src/states/toastState.svelte.ts`         |  148 | Top Layer `ToastRegion` 用のリアクティブ通知スタック管理（Svelte 5 Runes）                             |
+| `src/states` | `src/states/titlebarState.svelte.ts`      |  346 | カスタムタイトルバー `BarTitle` のリアクティブ状態管理（Svelte 5 Runes）                               |
+| `src/states` | `src/states/toastState.svelte.ts`         |  156 | Top Layer `ToastRegion` 用のリアクティブ通知スタック管理（Svelte 5 Runes）                             |
 | `src`        | `src/svelte.ts`                           |  214 | `aquarim/svelte` — Svelte 5 Runes UI コンポーネント & 自律構造レイアウト `Tect` 公開窓口               |
 | `root`       | `vite.config.ts`                          |   17 | `aquarim` 検証プレイグラウンド用の Vite ビルド・開発サーバー設定                                       |
 

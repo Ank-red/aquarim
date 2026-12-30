@@ -66,32 +66,52 @@
   import Icon from "./Icon.svelte";
 
   const {
+    /** メニュー項目および区切り線（`{ kind: "separator" }`）のフラット定義配列 */
     items,
+    /** トリガーボタンの表示ラベル（省略して `triggerIcon` のみ渡すと正円アイコンボタン化） */
     label,
+    /** トリガーボタンに表示するベクターアイコン名 */
     triggerIcon,
+    /** トリガーボタンのアクセシブル名（アイコンのみの場合は指定必須） */
     ariaLabel,
+    /** トリガーボタンの視覚バリアント（未指定時はラベル有り `"outlined"`、アイコンのみ `"text"`） */
     variant,
+    /** トリガーボタンのサイズ段階（`"sm"` / `"md"` / `"lg"`） */
     size = "md",
+    /** メニューパネルの基準展開方向（画面端では自動反転） */
     placement = "bottom-start",
+    /** トリガーボタンの無効化フラグ */
     disabled = false,
   }: MenuProps = $props();
 
+  /** コンポーネントインスタンス固有のベース ID */
   const uid = $props.id();
+  /** CSS `anchor-name` 用の英数字・ハイフン正規化済みトークン */
   const safeToken = uid.replace(/[^a-zA-Z0-9_-]/g, "");
+  /** トリガーとメニューパネルを結ぶ一意の CSS アンカー名 */
   const anchorName = `--aq-menu-${safeToken}`;
+  /** `[popover="auto"]` メニューパネルの要素 ID（`aria-controls` 参照先） */
   const panelId = `${uid}-menu-panel`;
 
+  /** トリガー `<button>` 要素参照（座標計測および閉鎖時のフォーカス復帰先） */
   let triggerEl = $state<HTMLButtonElement | null>(null);
+  /** `[popover="auto"]` メニューパネル要素参照 */
   let panelEl = $state<HTMLDivElement | null>(null);
+  /** メニューが現在開いているかどうか */
   let isOpen = $state<boolean>(false);
+  /** CSS Anchor Positioning 未対応エンジン向けに JS 算出したパネル表示座標 */
   let jsPos = $state<AnchoredPositionResult | null>(null);
 
+  /** 実行ブラウザがネイティブ CSS Anchor Positioning に対応しているかどうか */
   const useCssAnchor = $derived(supportsCssAnchorPositioning());
+  /** `label` を持たずアイコン単独でトリガーを描画するかどうか */
   const isIconOnly = $derived(!label && Boolean(triggerIcon));
+  /** `variant` 明示指定があればそれを使い、未指定時はトリガー種別に応じた既定バリアントを返す */
   const resolvedVariant = $derived(
     variant ?? (isIconOnly ? "text" : "outlined"),
   );
 
+  /** パネル内の全メニュー項目 `<button>` を DOM 順で取得する */
   function collectActionButtons(): HTMLButtonElement[] {
     if (!panelEl) return [];
     return Array.from(
@@ -99,6 +119,7 @@
     );
   }
 
+  /** CSS Anchor Positioning 未対応エンジン向けにトリガー矩形からビューポート端反転付きの表示座標を算出する */
   function updatePosition(): void {
     if (useCssAnchor || !triggerEl || !panelEl) return;
     const tRect = triggerEl.getBoundingClientRect();
@@ -114,6 +135,7 @@
     );
   }
 
+  /** メニューを Top Layer で開き、先頭または末尾の有効メニュー項目へ初期フォーカスを移動する */
   function openMenu(focusPosition: "first" | "last" = "first"): void {
     if (disabled || !panelEl) return;
     if (!panelEl.matches(":popover-open")) {
@@ -129,6 +151,7 @@
     });
   }
 
+  /** メニューを閉じ、必要に応じてトリガーボタンへフォーカスを戻す */
   function closeMenu(restoreFocus: boolean): void {
     if (panelEl?.matches(":popover-open")) {
       panelEl.hidePopover();
@@ -139,6 +162,7 @@
     }
   }
 
+  /** トリガーボタン押下時にメニュー開閉をトグルする */
   function toggleMenu(): void {
     if (isOpen) {
       closeMenu(true);
@@ -147,6 +171,7 @@
     }
   }
 
+  /** 閉じた状態のトリガー上で下矢印なら先頭項目、上矢印なら末尾項目にフォーカスしてメニューを開く */
   function handleTriggerKeyDown(event: KeyboardEvent): void {
     if (event.key === "ArrowDown") {
       event.preventDefault();
@@ -157,6 +182,7 @@
     }
   }
 
+  /** 展開中メニュー内での `Escape` 閉鎖、および上下矢印・`Home`・`End` によるフォーカス循環移動を処理する */
   function handlePanelKeyDown(event: KeyboardEvent): void {
     if (event.key === "Escape") {
       event.preventDefault();
@@ -183,6 +209,7 @@
     }
   }
 
+  /** 選択されたメニュー項目の `onSelect` を実行し、`keepOpenOnSelect` でなければメニューを閉じる */
   function activateItem(item: MenuActionItem): void {
     if (item.disabled) return;
     item.onSelect?.();
@@ -191,6 +218,7 @@
     }
   }
 
+  /** 項目がチェック状態（`menuitemcheckbox` / `menuitemradio`）を持つロールかどうかを判定する */
   function isCheckableEntry(item: MenuActionItem): boolean {
     return item.role === "menuitemcheckbox" || item.role === "menuitemradio";
   }

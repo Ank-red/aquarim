@@ -58,32 +58,44 @@
   import Icon from "./Icon.svelte";
 
   let {
+    /** タブ項目定義配列 */
     tabs,
+    /** 現在アクティブなタブ ID（`bind:activeId` 双方向バインド対応） */
     activeId = $bindable(),
+    /** `role="tablist"` に付与するアクセシブル名 */
     ariaLabel,
+    /** 非アクティブパネルを `hidden="until-found"` にし、ブラウザの `Ctrl+F` 検索ヒット時に自動展開させるか */
     searchableHiddenPanels = true,
+    /** アクティブタブ切替時のコールバック */
     onchange,
+    /** 各タブに対応するパネル内容を描画するスニペット */
     panel,
   }: TabsProps = $props();
 
+  /** コンポーネントインスタンス固有のベース ID（タブボタンと `tabpanel` の双方向 ARIA 結線用） */
   const uid = $props.id();
+  /** `role="tablist"` 要素参照（矢印キー移動時のボタンフォーカス制御用） */
   let tablistEl = $state<HTMLDivElement | null>(null);
 
+  /** `activeId` が未指定や存在しない ID の場合でも最初の有効タブへ安全にフォールバックした実効タブ ID */
   const resolvedActiveId = $derived(
     tabs.some((t) => t.id === activeId)
       ? activeId
       : (tabs.find((t) => !t.disabled)?.id ?? tabs[0]?.id ?? ""),
   );
 
+  /** `resolvedActiveId` に対応する `tabs` 配列上のインデックス */
   const selectedIndex = $derived(
     tabs.findIndex((t) => t.id === resolvedActiveId),
   );
+  /** Roving Tabindex で `tabindex="0"` を付与する単一 Tab ストップ対象のタブインデックス */
   const activeStopIndex = $derived(
     resolveActiveTabStopIndex(tabs.length, selectedIndex, (idx) =>
       Boolean(tabs[idx]?.disabled),
     ),
   );
 
+  /** 指定 ID のタブをアクティブ化し、キーボード移動時は対応するタブボタンへフォーカスを移す */
   function selectTab(id: string, focusButton: boolean): void {
     const idx = tabs.findIndex((t) => t.id === id);
     const target = tabs[idx];
@@ -98,6 +110,7 @@
     }
   }
 
+  /** タブバー上での左右矢印キー・`Home`・`End` によるタブ切替とフォーカス移動を処理する */
   function handleKeyDown(event: KeyboardEvent, index: number): void {
     const nextIdx = resolveRovingKeyIndex({
       key: event.key,

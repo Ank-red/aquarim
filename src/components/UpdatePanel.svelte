@@ -64,26 +64,45 @@
   import SegmentedButton from "./SegmentedButton.svelte";
 
   const {
+    /** 現在稼働中のアプリバージョン文字列 */
     currentVersion,
+    /** 現在選択されている配信チャンネル（`"stable"` / `"pre-release"` / `"lts"`） */
     channel,
+    /** セグメントボタンに並べる選択可能な更新チャンネル一覧 */
     channels = UPDATE_CHANNEL_OPTIONS,
+    /** 実行環境が自動アップデート機構に対応しているか（Web ブラウザ版等では `false` 指定で案内表示） */
     isSupported = true,
+    /** サーバーへ更新確認リクエスト中かどうか */
     isChecking = false,
+    /** アップデートパッケージをダウンロード・適用中かどうか */
     isUpdating = false,
+    /** ダウンロード進捗率（`0`〜`100`、`0` 以下の間は不定プログレスバーを表示） */
     progressPercent = 0,
+    /** 進捗バー右上に表示する詳細テキスト（例: `"4.2 MB / 10.5 MB"`、省略時は `%` 表示） */
     progressDetail,
+    /** 検出された同一メジャー系統の更新候補（なければ `null`） */
     availableUpdate = null,
+    /** 検出された次期メジャーアップグレード候補（なければ `null`） */
     availableMajorUpdate = null,
+    /** 現在利用中のメジャー系統が保守終了（EOL）に達しているかどうかの警告フラグ */
     isLtsEol = false,
+    /** 更新確認・適用失敗時のエラーメッセージ */
     errorMessage,
+    /** 「最新バージョンです」等の通常ステータスメッセージ */
     statusMessage,
+    /** `isSupported={false}` の環境で表示する案内文 */
     unsupportedMessage = "自動アップデートはデスクトップアプリ版で利用できます。Web 版はページ再読み込みで最新版が反映されます。",
+    /** 配信チャンネル変更時のコールバック */
     onChannelChange,
+    /** 「更新を確認」ボタン押下時のコールバック */
     onCheck,
+    /** 更新適用ボタン押下時のコールバック（`"same-major"` または `"major"` を渡す） */
     onInstall,
   }: UpdatePanelProps = $props();
 
+  /** 更新確認中またはインストール処理中に重複操作をロックするためのビジー状態フラグ */
   const isBusy = $derived(isChecking || isUpdating);
+  /** `channels` 配列を `<SegmentedButton>` が受け取る `{ value, label }` 形式へ変換した選択肢配列 */
   const segmentedOptions = $derived(
     channels.map((opt) => ({
       value: opt.value,

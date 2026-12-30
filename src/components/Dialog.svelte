@@ -65,38 +65,68 @@
   import IconButton from "./IconButton.svelte";
 
   let {
+    /** モーダルの開閉状態（`bind:open` 双方向バインド対応） */
     open = $bindable(false),
+    /** ヘッダーに表示するダイアログ見出し（自動で `aria-labelledby` に結線） */
     title,
+    /** 見出し先頭に表示するベクターアイコン名 */
     icon,
+    /** `title` 未指定時のスクリーンリーダー向けアクセシブル名 */
     ariaLabel,
+    /** ダイアログの最大幅プリセット（`"sm"` / `"md"` / `"lg"` / `"xl"` / `"full"`） */
     size = "md",
+    /** 確認ダイアログ時の強調トーン（`"danger"` は赤色、`"warning"` は警告色の確定ボタンを描画） */
     tone = "default",
+    /** 背景クリック・`Escape` キー・右上閉じるボタンでの閉鎖を許可するか */
     dismissible = true,
+    /** 狭幅画面（760px 未満）で画面いっぱいのフルスクリーンシートにするか */
     mobileFullscreen = false,
+    /** 本文領域の高さをビューポート上限近くまで広げるか（`SettingsDialog` 等の固定ペイン向け） */
     fillHeight = false,
+    /** 本文 `.aq-dialog-body` の内側パディングをゼロにするか */
     flushBody = false,
+    /** ヘッダー右端に閉じる（`×`）ボタンを表示するか */
     showCloseButton = true,
+    /** 閉じるボタンの `aria-label` */
     closeLabel = "閉じる",
+    /** 確認ダイアログとして使う場合の確定ボタンラベル（指定時は標準フッターを自動描画） */
     confirmLabel,
+    /** 確認ダイアログのキャンセルボタンラベル */
     cancelLabel = "キャンセル",
+    /** 自動描画された確定ボタン押下時のコールバック */
     onConfirm,
+    /** ダイアログが閉じた後に呼ばれるコールバック */
     onClose,
+    /** ヘッダー見出しの手前に差し込むカスタムスニペット */
     headerLeading,
+    /** ヘッダー閉じるボタンの手前に差し込むカスタムスニペット */
     headerActions,
+    /** ダイアログ本文を描画するスニペット */
     children,
+    /** フッター領域を独自ボタン群で上書きするカスタムスニペット */
     footer,
   }: DialogProps = $props();
 
+  /** コンポーネントインスタンス固有のベース ID */
   const uid = $props.id();
+  /** 見出し `<h2>` と `<dialog aria-labelledby>` を結ぶ一意 ID */
   const titleId = `${uid}-dialog-title`;
+  /** ネイティブ `<dialog>` 要素参照（`.showModal()` / `.close()` 制御用） */
   let dialogEl = $state<HTMLDialogElement | null>(null);
+  /** `pointerdown` がダイアログ矩形外（バックドロップ領域）で始まったかを記録するフラグ */
   let pressedOutside = false;
 
+  /** 実行ブラウザがネイティブ `<dialog closedby="any">` に対応しているかどうか */
   const hasNativeClosedBy = $derived(supportsNativeDialogClosedBy());
+  /**
+   * `dismissible` に応じて `<dialog>` に展開付与する `closedby` 属性マップ（`"any"` または
+   * `"none"`）
+   */
   const closedByAttr = $derived({
     closedby: resolveDialogClosedBy(dismissible),
   } as Record<string, string>);
 
+  /** `open` Prop の真偽値に合わせてネイティブ `<dialog>` の `.showModal()` / `.close()` を同期する */
   $effect(() => {
     const el = dialogEl;
     if (!el) return;
@@ -109,11 +139,13 @@
     }
   });
 
+  /** `dismissible` 許可時のみ `open` を `false` に落として閉鎖を開始する */
   function requestDismiss(): void {
     if (!dismissible) return;
     open = false;
   }
 
+  /** `Escape` キー等によるネイティブ `cancel` イベントを制御し、`dismissible={false}` 時は閉鎖を阻止する */
   function handleCancel(event: Event): void {
     if (!dismissible) {
       event.preventDefault();
@@ -122,6 +154,7 @@
     open = false;
   }
 
+  /** ネイティブ `<dialog>` が完全に閉じた際に `returnValue` をクリアし、`open` 状態と `onClose` を同期する */
   function handleNativeClose(): void {
     if (dialogEl) {
       dialogEl.returnValue = "";
@@ -133,7 +166,7 @@
     }
   }
 
-  // closedby 未対応エンジン向けフォールバック: 押下開始と解放の両方が外側のときのみ閉じる
+  /** `closedby` 未対応エンジン向けに、バックドロップ上のポインタ押下開始位置がダイアログ外かを記録する */
   function handlePointerDown(event: PointerEvent): void {
     if (!dismissible || hasNativeClosedBy || !dialogEl) {
       pressedOutside = false;
@@ -148,6 +181,7 @@
       );
   }
 
+  /** 押下開始と解放の両方がバックドロップ外側だった場合のみ閉じる（本文テキスト選択ドラッグのはみ出し誤閉鎖を防止） */
   function handlePointerUp(event: PointerEvent): void {
     if (!pressedOutside || !dismissible || hasNativeClosedBy || !dialogEl) {
       pressedOutside = false;

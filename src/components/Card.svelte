@@ -51,14 +51,23 @@
   import Icon from "./Icon.svelte";
 
   const {
+    /** Material 3 カード視覚バリアント（`"outlined"` / `"filled"` / `"elevated"`） */
     variant = "outlined",
+    /** ルート要素の HTML タグ（`"div"` / `"section"` / `"article"`） */
     as = "div",
+    /** `title` を見出し要素（`<h2>`〜`<h4>`）で出力する場合の階層レベル（未指定時は `<strong>`） */
     headingLevel,
+    /** カードヘッダーの見出し文字列 */
     title,
+    /** 見出し下に表示する補足サブタイトル */
     subtitle,
+    /** ヘッダー先頭に表示するベクターアイコン名 */
     icon,
+    /** ヘッダー右端に並べるバッジや操作ボタンのスニペット */
     headerActions,
+    /** カード本文を描画するスニペット */
     children,
+    /** カード下部のフッター領域を描画するスニペット */
     footer,
   }: CardProps = $props();
 </script>

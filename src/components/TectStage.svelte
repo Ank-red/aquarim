@@ -53,15 +53,25 @@
   import type { TectStageProps } from "../core/svelteComponentProps.ts";
 
   const {
+    /** ステージ領域のアクセシビリティラベル（指定時は `role="region"` ランドマークとして公開） */
     ariaLabel,
+    /** 背面 100% ステージ（地図・Canvas・WebGL 等）を描画するスニペット */
     stage,
+    /** 左上 HUD スロット */
     hudTopStart,
+    /** 上中央 HUD スロット */
     hudTopCenter,
+    /** 右上 HUD スロット */
     hudTopEnd,
+    /** 左中央 HUD スロット */
     hudCenterStart,
+    /** 右中央 HUD スロット */
     hudCenterEnd,
+    /** 左下 HUD スロット */
     hudBottomStart,
+    /** 下中央 HUD スロット */
     hudBottomCenter,
+    /** 右下 HUD スロット */
     hudBottomEnd,
   }: TectStageProps = $props();
 </script>

@@ -51,30 +51,42 @@
   import IconButton from "./IconButton.svelte";
 
   const {
+    /** `ToastState` インスタンス（指定時はリアクティブ配列・自動消去一時停止・個別消去が自動連携） */
     store,
+    /** `store` を使わず直接配列を渡す場合のトースト一覧 */
     items,
+    /** 通知リージョン要素の `aria-label` */
     ariaLabel = "通知",
+    /** 直接配列モード時に個別トーストを閉じる際のコールバック */
     onDismiss,
   }: ToastRegionProps = $props();
 
+  /** `[popover="manual"]` トースト表示領域の DOM 参照 */
   let regionEl = $state<HTMLDivElement | null>(null);
 
+  /** `store.items` または `items` Prop から解決した現在表示対象のトースト配列 */
   const activeItems = $derived<readonly ToastItem[]>(
     store ? store.items : (items ?? []),
   );
 
+  /** 通常通知用（`aria-live="polite"`）の常駐 Live Region に流す最新非エラートーストの読み上げ文 */
   const latestPoliteText = $derived.by(() => {
     const polite = activeItems.filter((t) => t.tone !== "error").at(-1);
     if (!polite) return "";
     return [polite.title, polite.message].filter(Boolean).join(": ");
   });
 
+  /**
+   * 緊急エラー用（`role="alert"` / `aria-live="assertive"`）の常駐 Live Region
+   * に流す最新エラートーストの読み上げ文
+   */
   const latestAlertText = $derived.by(() => {
     const urgent = activeItems.filter((t) => t.tone === "error").at(-1);
     if (!urgent) return "";
     return [urgent.title, urgent.message].filter(Boolean).join(": ");
   });
 
+  /** 表示中トーストが 1 件以上ある間のみリージョンを Top Layer へ昇格させ、0 件になったら隠す */
   $effect(() => {
     const el = regionEl;
     if (!el) return;
@@ -87,6 +99,7 @@
     }
   });
 
+  /** 指定 ID のトースト通知を `store.dismiss` または `onDismiss` 経由で閉じる */
   function dismissItem(id: string): void {
     if (store) {
       store.dismiss(id);
@@ -95,6 +108,7 @@
     }
   }
 
+  /** トースト領域の外部へ完全にフォーカスが抜けたときのみ自動消去タイマーを再開する */
   function handleFocusOut(event: FocusEvent): void {
     if (
       regionEl &&

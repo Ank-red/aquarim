@@ -33,7 +33,17 @@
 <script lang="ts">
   import type { BadgeProps } from "../core/svelteComponentProps.ts";
 
-  const { value, tone = "primary", ariaLabel }: BadgeProps = $props();
+  const {
+    /** バッジ内に表示する文字列または数値 */
+    value,
+    /**
+     * 意味的ステータストーン（`"primary"` / `"secondary"` / `"success"` / `"warning"` /
+     * `"error"` 等）
+     */
+    tone = "primary",
+    /** 単独で意味を伝える場合のアクセシブル名（指定時のみ `role="status"` を付与） */
+    ariaLabel,
+  }: BadgeProps = $props();
 </script>
 
 <span

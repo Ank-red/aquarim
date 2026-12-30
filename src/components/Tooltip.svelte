@@ -42,24 +42,38 @@
   import type { AnchoredPositionResult } from "../core/types.ts";
 
   const {
+    /** ツールチップ内に表示する補足説明テキスト（空文字時はポップオーバー自体を出さない） */
     text,
+    /** トリガーに対する基準表示位置（画面端では自動反転） */
     placement = "top-center",
+    /** ポインタホバー開始から表示するまでの遅延ミリ秒（キーボードフォーカス時は即時表示） */
     delayMs = 280,
+    /** ツールチップを付与する対象トリガー要素のスニペット */
     children,
   }: TooltipProps = $props();
 
+  /** コンポーネントインスタンス固有のベース ID */
   const uid = $props.id();
+  /** CSS `anchor-name` 用の英数字・ハイフン正規化済みトークン */
   const safeToken = uid.replace(/[^a-zA-Z0-9_-]/g, "");
+  /** トリガー枠とツールチップを結ぶ一意の CSS アンカー名 */
   const anchorName = `--aq-tip-${safeToken}`;
+  /** `role="tooltip"` 要素の ID（内部フォーカス要素の `aria-describedby` に自動結線） */
   const tipId = `${uid}-tooltip`;
 
+  /** 子トリガー要素を包む `<span>` 参照（内部ボタン検出およびアンカー位置計測用） */
   let hostEl = $state<HTMLSpanElement | null>(null);
+  /** `[popover="manual"]` ツールチップ要素参照 */
   let tipEl = $state<HTMLDivElement | null>(null);
+  /** CSS Anchor Positioning 未対応エンジン向けに JS 算出した表示座標 */
   let jsPos = $state<AnchoredPositionResult | null>(null);
+  /** ホバー遅延表示用の `setTimeout` ハンドル */
   let delayTimer: ReturnType<typeof setTimeout> | null = null;
 
+  /** 実行ブラウザがネイティブ CSS Anchor Positioning に対応しているかどうか */
   const useCssAnchor = $derived(supportsCssAnchorPositioning());
 
+  /** 待機中のホバー表示タイマーがあればキャンセルする */
   function clearDelayTimer(): void {
     if (delayTimer !== null) {
       clearTimeout(delayTimer);
@@ -67,6 +81,10 @@
     }
   }
 
+  /**
+   * ツールチップを `popover="manual"`（既存の `popover="auto"` メニューを閉じない）で Top Layer
+   * 表示し座標を合わせる
+   */
   function showTip(): void {
     if (!text.trim() || !tipEl || !hostEl) return;
     if (!tipEl.matches(":popover-open")) {
@@ -87,6 +105,7 @@
     }
   }
 
+  /** キーボードフォーカス時は即時、ポインタホバー時は `delayMs` 経過後にツールチップを表示予約する */
   function scheduleShow(immediate: boolean): void {
     clearDelayTimer();
     if (immediate || delayMs <= 0) {
@@ -96,6 +115,7 @@
     }
   }
 
+  /** タイマーを解除し、表示中のツールチップを隠す */
   function hideTip(): void {
     clearDelayTimer();
     if (tipEl?.matches(":popover-open")) {
@@ -103,6 +123,10 @@
     }
   }
 
+  /**
+   * WCGA 1.4.13（Hover or Focus Content）に従い、`Escape`
+   * キー単体でフォーカスを動かさずツールチップのみを消せるようにする
+   */
   function handleKeyDown(event: KeyboardEvent): void {
     if (event.key === "Escape" && tipEl?.matches(":popover-open")) {
       event.stopPropagation();
@@ -110,7 +134,7 @@
     }
   }
 
-  // ロールを持たない外側 span ではなく、内側の実際のフォーカス可能要素へ aria-describedby を結線する
+  /** 外側のロールなし `<span>` ではなく、内側の実際のフォーカス可能要素へ `aria-describedby` を自動付与・解除する */
   $effect(() => {
     const container = hostEl;
     const hasTip = Boolean(text.trim());

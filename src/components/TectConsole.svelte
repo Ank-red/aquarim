@@ -33,9 +33,13 @@
   import type { TectConsoleProps } from "../core/svelteComponentProps.ts";
 
   const {
+    /** コンソール領域の HTML 要素 ID（スキップリンク先等に利用可能） */
     id,
+    /** ルート要素の HTML タグ（ページの主領域なら `"main"` を指定） */
     as = "div",
+    /** 内側パディングをゼロにするかどうか */
     flush = false,
+    /** コンソール内部に配置するコンテンツスニペット */
     children,
   }: TectConsoleProps = $props();
 </script>

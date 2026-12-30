@@ -50,35 +50,52 @@
   import type { CheckboxProps } from "../core/svelteComponentProps.ts";
 
   let {
+    /** チェック状態（`bind:checked` 双方向バインド対応） */
     checked = $bindable(false),
+    /** 不確定・一部選択状態（`bind:indeterminate` 双方向バインド対応） */
     indeterminate = $bindable(false),
+    /** 無効化フラグ */
     disabled = false,
+    /** `label` 未指定時のスクリーンリーダー向けアクセシブル名 */
     ariaLabel,
+    /** チェック横（または左列）に表示する見出しラベル */
     label,
+    /** 補足説明テキスト（自動で `aria-describedby` 結線） */
     description,
+    /** バリデーションエラー文（自動で `aria-invalid`・`aria-describedby` 結線） */
     error,
+    /** フィールド全体の並び方向（`"stacked"` = チェック右にラベル、`"row"` = 左ラベル・右端チェック） */
     layout = "stacked",
+    /** チェック状態変更時のコールバック */
     onchange,
   }: CheckboxProps = $props();
 
+  /** コンポーネントインスタンス固有のベース ID */
   const uid = $props.id();
+  /** `<input type="checkbox">` と `<label for>` を結ぶ一意 ID */
   const inputId = `${uid}-check`;
+  /** `indeterminate` プロパティ反映用の `<input>` DOM 参照 */
   let inputEl = $state<HTMLInputElement | null>(null);
 
+  /** `label`・`description`・`error` のいずれかが指定されているか（未指定時は素の `<input>` 単体で描画） */
   const hasMeta = $derived(Boolean(label || description || error));
+  /** 補足説明要素の ID（`description` 指定時のみ生成） */
   const descId = $derived(description ? `${uid}-desc` : undefined);
+  /** エラー `<p>` の要素 ID（`error` 指定時のみ生成） */
   const errId = $derived(error ? `${uid}-err` : undefined);
+  /** 補足説明とエラーの ID を空白連結した `aria-describedby` 属性値 */
   const describedBy = $derived(
     [descId, errId].filter(Boolean).join(" ") || undefined,
   );
 
-  // HTML 属性に存在しない indeterminate 状態を DOM プロパティへ同期する
+  /** HTML 属性では表現できない `indeterminate`（一部選択ハイフン表示）を DOM プロパティへ同期する */
   $effect(() => {
     if (inputEl) {
       inputEl.indeterminate = Boolean(indeterminate);
     }
   });
 
+  /** ユーザー操作によるチェック切替時に `checked` を更新し、`indeterminate` を解除して `onchange` を通知する */
   function handleChange(event: Event): void {
     const el = event.currentTarget;
     if (el instanceof HTMLInputElement) {

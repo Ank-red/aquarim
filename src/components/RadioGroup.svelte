@@ -49,28 +49,49 @@
   import Icon from "./Icon.svelte";
 
   let {
+    /** ラジオ選択肢の定義配列 */
     options,
+    /** 現在選択されている値（`bind:value` 双方向バインド対応） */
     value = $bindable(),
+    /** 選択肢の視覚スタイル（`"standard"` = 標準ラジオ行、`"card"` = アイコン・説明付き選択カード） */
     variant = "standard",
+    /** 選択肢リストの並び方向（`"vertical"` / `"horizontal"`） */
     orientation = "vertical",
+    /** `label` 未指定時に `role="radiogroup"` へ付与するアクセシブル名 */
     ariaLabel,
+    /** グループ全体の無効化フラグ */
     disabled = false,
+    /** グループ見出し（指定時は `<fieldset>` 直下第 1 子の `<legend>` として出力） */
     label,
+    /** 補足説明テキスト（自動で `aria-describedby` 結線） */
     description,
+    /** バリデーションエラー文（自動で `aria-invalid`・`aria-describedby` 結線） */
     error,
+    /** グループ見出しと選択肢群の並び方向（`"stacked"` / `"row"`） */
     layout = "stacked",
+    /** 選択値変更時のコールバック */
     onchange,
   }: RadioGroupProps = $props();
 
+  /** コンポーネントインスタンス固有のベース ID */
   const uid = $props.id();
+  /** 同一グループ内の `<input type="radio">` を束ねる一意の `name` 属性値 */
   const groupName = `${uid}-radios`;
+  /** 補足説明 `<p>` の要素 ID（`description` 指定時のみ生成） */
   const descId = $derived(description ? `${uid}-desc` : undefined);
+  /** エラー `<p>` の要素 ID（`error` 指定時のみ生成） */
   const errId = $derived(error ? `${uid}-err` : undefined);
+  /** 補足説明とエラーの ID を空白連結した `aria-describedby` 属性値 */
   const describedBy = $derived(
     [descId, errId].filter(Boolean).join(" ") || undefined,
   );
+  /**
+   * `<fieldset>` + `<legend>` を使わない `label` 省略時のみ内側リストに `role="radiogroup"`
+   * を付与するフラグ
+   */
   const needsAriaGroup = $derived(!label);
 
+  /** ラジオ項目選択時に `value` を更新し `onchange` コールバックを発火する */
   function selectValue(next: string): void {
     if (disabled) return;
     if (value !== next) {

@@ -38,8 +38,24 @@ Web フォント読み込み待ち（FOIT / アイコン文字化け）が発生
   import { resolveAquarimIconPath } from "../core/icons.ts";
   import type { IconProps } from "../core/svelteComponentProps.ts";
 
-  const { name, path, size, ariaLabel }: IconProps = $props();
+  const {
+    /**
+     * 内蔵レジストリまたは `registerAquarimIcons()` 登録済みのアイコン名（`arrow_back` /
+     * `arrow-back` 両対応）
+     */
+    name,
+    /** レジストリを介さず `viewBox="0 0 24 24"` の SVG `d` パス文字列を直接描画する場合の指定 */
+    path,
+    /**
+     * アイコンの表示サイズ CSS 値（例: `"1.25rem"`, `"20px"`、未指定時は `--aq-icon-size` 既定の
+     * `1.2rem`）
+     */
+    size,
+    /** 単独で意味を持つ画像アイコンとしてのアクセシブル名（省略時は装飾扱い `aria-hidden="true"`） */
+    ariaLabel,
+  }: IconProps = $props();
 
+  /** `path` 直接指定を優先し、未指定時は `name` からアイコンレジストリを引いて解決した SVG パスデータ */
   const resolvedPath = $derived(
     path?.trim() || (name ? resolveAquarimIconPath(name) : null),
   );

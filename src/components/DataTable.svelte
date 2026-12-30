@@ -44,14 +44,21 @@
   import type { DataTableColumn } from "../core/types.ts";
 
   const {
+    /** テーブルの列スキーマ配列（キー・見出し・数値右揃え・行ヘッダー指定・フォーマッタ等） */
     columns,
+    /** 表示する行オブジェクト配列 */
     rows,
+    /** `<caption>` として出力するテーブルの表題 */
     caption,
+    /** `caption` を視覚的に隠してスクリーンリーダー読み上げ専用（`.aq-sr-only`）にするか */
     hideCaption = false,
+    /** 各行の一意キーを取り出すプロパティ名 */
     rowKey = "id",
+    /** `rows` が 0 件のときに表示する空状態メッセージ */
     emptyMessage = "データがありません",
   }: DataTableProps = $props();
 
+  /** 列定義の `format` 関数があれば適用し、なければ該当プロパティ値を安全な文字列へ変換する */
   function formatCell(
     col: DataTableColumn,
     row: Record<string, unknown>,
@@ -64,6 +71,7 @@
     return String(raw);
   }
 
+  /** `#each` の差分更新用に `row[rowKey]` から安定した一意キー文字列を取得する（未設定時は行インデックスで補完） */
   function getRowKey(row: Record<string, unknown>, index: number): string {
     const candidate = row[rowKey];
     if (typeof candidate === "string" || typeof candidate === "number") {

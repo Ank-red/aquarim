@@ -40,14 +40,20 @@
   import type { ToolbarProps } from "../core/svelteComponentProps.ts";
 
   const {
+    /** ツールバーの用途を示す必須アクセシビリティラベル */
     ariaLabel,
+    /** ツールバーの並び方向（`"horizontal"` = 左右矢印移動、`"vertical"` = 上下矢印移動） */
     orientation = "horizontal",
+    /** ツールバー内に配置するボタンや区切り線のスニペット */
     children,
   }: ToolbarProps = $props();
 
+  /** ツールバールート要素参照（内部フォーカス可能要素の走査用） */
   let toolbarEl = $state<HTMLDivElement | null>(null);
+  /** 現在 Roving Tabindex で単一 Tab ストップ（`tabindex="0"`）を持つ子要素インデックス */
   let activeIndex = $state<number>(0);
 
+  /** ツールバー内の有効なフォーカス対象要素（ボタン・リンク・入力欄等）を DOM 順で収集する */
   function collectItems(): HTMLElement[] {
     if (!toolbarEl) return [];
     return Array.from(
@@ -57,6 +63,7 @@
     );
   }
 
+  /** 指定インデックスの子要素のみ `tabindex="0"` とし、他を `tabindex="-1"` に揃える */
   function syncTabStops(preferred: number): void {
     const items = collectItems();
     if (items.length === 0) return;
@@ -67,12 +74,14 @@
     }
   }
 
+  /** マウント直後および再描画時に子要素の `tabindex` を初期同期する */
   $effect(() => {
     if (toolbarEl) {
       syncTabStops(activeIndex);
     }
   });
 
+  /** マウスクリック等で任意の子要素にフォーカスが入った際、その要素へ単一 Tab ストップを更新する */
   function handleFocusIn(event: FocusEvent): void {
     const items = collectItems();
     const target = event.target;
@@ -83,6 +92,7 @@
     }
   }
 
+  /** `orientation` に応じた矢印キー・`Home`・`End` でツールバー内フォーカスを循環移動する */
   function handleKeyDown(event: KeyboardEvent): void {
     const items = collectItems();
     if (items.length === 0) return;

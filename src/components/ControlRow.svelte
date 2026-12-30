@@ -44,7 +44,16 @@
   import type { ControlRowProps } from "../core/svelteComponentProps.ts";
   import Icon from "./Icon.svelte";
 
-  const { label, description, icon, children }: ControlRowProps = $props();
+  const {
+    /** 左側に表示する設定項目の見出しテキスト */
+    label,
+    /** 見出し下に表示する補足説明テキスト */
+    description,
+    /** 左端に表示するベクターアイコン名 */
+    icon,
+    /** 右側に横並び配置するボタン・バッジ等の任意スニペット */
+    children,
+  }: ControlRowProps = $props();
 </script>
 
 <div class="aq-field is-row">

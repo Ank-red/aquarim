@@ -64,49 +64,83 @@ Top Layer（`[popover="auto"]`）上で展開されるドロップダウン選�
   import Icon from "./Icon.svelte";
 
   let {
+    /** 現在選択されている値（`bind:value` 双方向バインド対応） */
     value = $bindable(),
+    /** 選択肢オブジェクト配列 */
     options,
+    /** 未選択時にトリガーへ表示するプレースホルダー文字列 */
     placeholder = "選択してください",
+    /** パネル先頭にインクリメンタル絞り込み検索欄（Combobox 機能）を表示するか */
     searchable = false,
+    /** `searchable` 有効時の検索入力欄プレースホルダー */
     searchPlaceholder = "選択肢を絞り込み...",
+    /** トリガーボタン幅を親コンテナ 100% に広げるか */
     full = false,
+    /** ドロップダウンパネルの基準展開方向（画面端では自動反転） */
     placement = "bottom-start",
+    /** 無効化フラグ */
     disabled = false,
+    /** `label` 未指定時のスクリーンリーダー向けアクセシブル名 */
     ariaLabel,
+    /** フィールド見出しラベル（自動で `<label for>` 結線） */
     label,
+    /** 補足説明テキスト（自動で `aria-describedby` 結線） */
     description,
+    /** バリデーションエラー文（自動で `data-invalid`・`aria-describedby` 結線） */
     error,
+    /** フィールド全体の並び方向（`"stacked"` / `"row"`） */
     layout = "stacked",
+    /** 選択値変更時のコールバック */
     onchange,
   }: SelectProps = $props();
 
+  /** コンポーネントインスタンス固有のベース ID */
   const uid = $props.id();
+  /** CSS `anchor-name` に使えるよう英数字・ハイフン以外を除去した識別トークン */
   const safeAnchorToken = uid.replace(/[^a-zA-Z0-9_-]/g, "");
+  /** トリガーボタンと `[popover]` パネルを関連付ける一意の CSS アンカー名 */
   const anchorName = `--aq-sel-${safeAnchorToken}`;
+  /** トリガー `<button>` の要素 ID（`<label for>` の参照先） */
   const triggerId = `${uid}-trigger`;
+  /** ポップオーバーパネル要素の ID（トリガーの `aria-controls` 参照先） */
   const panelId = `${uid}-panel`;
 
+  /** トリガー `<button>` 要素参照（幅計測および閉鎖時のフォーカス復帰先） */
   let triggerEl = $state<HTMLButtonElement | null>(null);
+  /** `[popover="auto"]` ドロップダウンパネル要素参照 */
   let panelEl = $state<HTMLDivElement | null>(null);
+  /** `searchable` 有効時の絞り込み `<input>` 要素参照（展開直後の初期フォーカス先） */
   let searchInputEl = $state<HTMLInputElement | null>(null);
+  /** ドロップダウンパネルが現在開いているかどうか */
   let isOpen = $state<boolean>(false);
+  /** `searchable` 検索欄に入力中のフィルタ文字列 */
   let filterText = $state<string>("");
+  /** キーボード上下移動で現在ハイライトされている `filteredOptions` 上のインデックス */
   let highlightedIndex = $state<number>(-1);
+  /** CSS Anchor Positioning 未対応エンジン向けに JS 計算したパネル表示座標 */
   let jsPos = $state<AnchoredPositionResult | null>(null);
+  /** トリガー実幅に合わせてパネルの最小幅を揃えるための px 値 */
   let minWidthPx = $state<number>(176);
 
+  /** 実行ブラウザがネイティブ CSS Anchor Positioning に対応しているかどうか */
   const useCssAnchor = $derived(supportsCssAnchorPositioning());
+  /** `label`・`description`・`error` のいずれかが指定されているかどうか（幅 100% 調整の判定用） */
   const hasMeta = $derived(Boolean(label || description || error));
+  /** 補足説明 `<p>` の要素 ID（`description` 指定時のみ生成） */
   const descId = $derived(description ? `${uid}-desc` : undefined);
+  /** エラー `<p>` の要素 ID（`error` 指定時のみ生成） */
   const errId = $derived(error ? `${uid}-err` : undefined);
+  /** 補足説明とエラーの ID を空白連結した `aria-describedby` 属性値 */
   const describedBy = $derived(
     [descId, errId].filter(Boolean).join(" ") || undefined,
   );
 
+  /** 現在の `value` に一致する選択済み `SelectOption`（未選択・未一致時は `null`） */
   const selectedOption = $derived(
     options.find((opt) => opt.value === value) ?? null,
   );
 
+  /** `searchable` と `filterText` に基づきラベル・値・説明文で部分一致絞り込みした選択肢配列 */
   const filteredOptions = $derived.by((): readonly SelectOption[] => {
     const query = filterText.trim().toLowerCase();
     if (!searchable || !query) return options;
@@ -118,7 +152,7 @@ Top Layer（`[popover="auto"]`）上で展開されるドロップダウン選�
     );
   });
 
-  // CSS Anchor Positioning 未対応エンジン向けにトリガー矩形から fixed 座標・端反転を算出する
+  /** トリガー幅からパネル最小幅を同期し、CSS Anchor 未対応環境ではビューポート端反転付きの fixed 座標を算出する */
   function updatePosition(): void {
     if (!triggerEl || !panelEl) return;
     const triggerRect = triggerEl.getBoundingClientRect();
@@ -137,6 +171,7 @@ Top Layer（`[popover="auto"]`）上で展開されるドロップダウン選�
     }
   }
 
+  /** ハイライト対象の選択肢をパネル表示域内へスクロールさせ、非検索モード時はボタン自体へフォーカスを移す */
   function focusHighlightedOption(idx: number): void {
     if (!panelEl) return;
     const optButtons =
@@ -147,6 +182,7 @@ Top Layer（`[popover="auto"]`）上で展開されるドロップダウン選�
     }
   }
 
+  /** ポップオーバーを展開し、現在選択値（または先頭有効項目）を初期ハイライトのうえ適切な要素へフォーカスする */
   function openPanel(): void {
     if (disabled || !panelEl || isOpen) return;
     filterText = "";
@@ -168,6 +204,7 @@ Top Layer（`[popover="auto"]`）上で展開されるドロップダウン選�
     });
   }
 
+  /** ポップオーバーを閉じ、キーボード閉鎖や項目確定時はトリガーボタンへフォーカスを戻す */
   function closePanel(restoreFocus: boolean): void {
     if (panelEl?.matches(":popover-open")) {
       panelEl.hidePopover();
@@ -178,6 +215,7 @@ Top Layer（`[popover="auto"]`）上で展開されるドロップダウン選�
     }
   }
 
+  /** トリガー押下時にポップオーバーの開閉を切り替える */
   function togglePanel(): void {
     if (isOpen) {
       closePanel(true);
@@ -186,6 +224,7 @@ Top Layer（`[popover="auto"]`）上で展開されるドロップダウン選�
     }
   }
 
+  /** 指定された選択肢の値で `value` を確定して `onchange` を通知し、パネルを閉じる */
   function selectValue(nextVal: SelectValue): void {
     if (value !== nextVal) {
       value = nextVal;
@@ -194,10 +233,12 @@ Top Layer（`[popover="auto"]`）上で展開されるドロップダウン選�
     closePanel(true);
   }
 
+  /** 外側クリック（Light Dismiss）を含むブラウザネイティブの Popover 開閉状態を `isOpen` へ同期する */
   function handlePopoverToggle(event: ToggleEvent): void {
     isOpen = event.newState === "open";
   }
 
+  /** 閉じた状態のトリガー上で上下矢印・`Space`・`Enter` が押された際にパネルを開く */
   function handleTriggerKeyDown(event: KeyboardEvent): void {
     if (
       event.key === "ArrowDown" ||
@@ -210,6 +251,7 @@ Top Layer（`[popover="auto"]`）上で展開されるドロップダウン選�
     }
   }
 
+  /** 展開中パネル内での `Escape` 閉鎖、検索中 `Enter` 確定、および上下矢印・`Home`・`End` による候補移動を処理する */
   function handlePanelKeyDown(event: KeyboardEvent): void {
     if (isImeComposing(event)) return;
     if (event.key === "Escape") {

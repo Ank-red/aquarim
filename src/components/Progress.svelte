@@ -34,20 +34,29 @@
   import type { ProgressProps } from "../core/svelteComponentProps.ts";
 
   const {
+    /** 視覚形状（`"bar"` = 水平プログレスバー、`"ring"` = 円形プログレスリング／スピナー） */
     variant = "bar",
+    /** 現在の進捗値（省略または `undefined` の場合は不定アニメーション `:indeterminate` として動作） */
     value,
+    /** 完了に相当する最大値（正の有限数） */
     max = 100,
+    /** スクリーンリーダー向けのアクセシブル名 */
     ariaLabel = "読み込み中",
+    /** `variant="ring"` 時の直径サイズ CSS 値（例: `"2.25rem"`, `"1.5rem"`） */
     size,
   }: ProgressProps = $props();
 
+  /** `0` 以下や `NaN` が渡された場合でもゼロ除算を起こさない安全な最大値 */
   const safeMax = $derived(Number.isFinite(max) && max > 0 ? max : 100);
+  /** `value` が有効な数値として与えられているか（`true` = 確定進捗、`false` = 不定スピナー） */
   const isDeterminate = $derived(
     typeof value === "number" && Number.isFinite(value),
   );
+  /** `0` 〜 `safeMax` の範囲にクランプした進捗値（不定モード時は属性自体を外すため `undefined`） */
   const clampedValue = $derived(
     isDeterminate ? Math.min(safeMax, Math.max(0, value ?? 0)) : undefined,
   );
+  /** 円形リング描画（CSS `conic-gradient`）に渡す `0%`〜`100%` の角度割合文字列 */
   const ringPct = $derived(
     isDeterminate
       ? `${Math.round(((clampedValue ?? 0) / safeMax) * 100)}%`

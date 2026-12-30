@@ -72,46 +72,80 @@
   import IconButton from "./IconButton.svelte";
 
   let {
+    /** 中央メイン領域の最小保証幅 (px) */
     mainMin = DEFAULT_TECT_MAIN_MIN_PX,
+    /** 左（`start`）カラムの最小保証幅 (px) */
     startMin = DEFAULT_TECT_START_MIN_PX,
+    /** 右（`end`）カラムの最小保証幅 (px) */
     endMin = DEFAULT_TECT_END_MIN_PX,
+    /** 左（`start`）カラムの現在の推奨幅 (px、`bind:startWidth` 対応) */
     startWidth = $bindable(260),
+    /** 右（`end`）カラムの現在の推奨幅 (px、`bind:endWidth` 対応) */
     endWidth = $bindable(300),
+    /** 幅不足時にどちらのサイドカラムから先にドロワーへ退避させるか（`"end-first"` / `"start-first"`） */
     priority = "end-first",
+    /** インライン並列時にドラッグ＆矢印キー操作可能なリサイズスプリッタを表示するか */
     resizable = true,
+    /** 左カラムの表示名（ドロワー退避時の自動開閉トリガー・ダイアログ見出しに使用） */
     startLabel = "左パネル",
+    /** 右カラムの表示名（ドロワー退避時の自動開閉トリガー・ダイアログ見出しに使用） */
     endLabel = "右パネル",
+    /** 左カラム退避トリガーボタンのアイコン名 */
     startIcon = "dock_to_left",
+    /** 右カラム退避トリガーボタンのアイコン名 */
     endIcon = "dock_to_right",
+    /** 退避発生時に上部の自動ドロワー開閉トリガーバーを表示するか */
     showDockBar = true,
+    /** 中央メイン領域の HTML タグ（ページの主コンテンツ領域なら `"main"` を指定） */
     mainAs = "div",
+    /** 外部テストやプレビュー用にコンテナ実測幅を上書きする仮想幅 (px) */
     simulatedWidth,
+    /**
+     * レイアウト退避ステージ（`full-inline` / `end-docked` / `start-docked` /
+     * `both-docked`）変化時の通知コールバック
+     */
     onModeChange,
+    /** 左（`start`）ペインを描画するスニペット */
     start,
+    /** 中央メイン領域を描画するスニペット */
     children,
+    /** 右（`end`）ペインを描画するスニペット */
     end,
   }: TectLayoutProps = $props();
 
+  /** コンポーネントインスタンス固有のベース ID */
   const uid = $props.id();
+  /** 左ペイン `<aside>` の要素 ID（スプリッタの `aria-controls` や見出し結線に使用） */
   const startPaneId = `${uid}-tect-start`;
+  /** 右ペイン `<aside>` の要素 ID（スプリッタの `aria-controls` や見出し結線に使用） */
   const endPaneId = `${uid}-tect-end`;
 
+  /** ルート `.aq-tect` 要素参照（`ResizeObserver` の実幅計測対象） */
   let rootEl = $state<HTMLDivElement | null>(null);
+  /** 左ペイン `<aside>` 要素参照（`popover="manual"` 昇格制御用） */
   let startPaneEl = $state<HTMLElement | null>(null);
+  /** 右ペイン `<aside>` 要素参照（`popover="manual"` 昇格制御用） */
   let endPaneEl = $state<HTMLElement | null>(null);
+  /** 退避トリガーボタン群を収める上部ドックバー要素参照（閉鎖時のフォーカス復帰用） */
   let dockBarEl = $state<HTMLDivElement | null>(null);
 
+  /** `ResizeObserver` で計測されたコンテナの現在実幅 (px) */
   let measuredWidth = $state<number>(1280);
+  /** ドロワー退避中に現在オーバーレイ展開されているサイド（未展開時は `null`） */
   let openDrawer = $state<"start" | "end" | null>(null);
+  /** 現在ポインタドラッグ中のスプリッタ側（ドラッグ中でなければ `null`） */
   let draggingSide = $state<"start" | "end" | null>(null);
+  /** `onModeChange` の重複発火を防ぐための直近通知済みステージモード */
   let lastReportedMode: TectStageMode | null = null;
 
+  /** `simulatedWidth` 指定時はそれを優先し、未指定時は実測幅 `measuredWidth` を採用する実効コンテナ幅 (px) */
   const effectiveWidth = $derived(
     typeof simulatedWidth === "number" && simulatedWidth > 0
       ? simulatedWidth
       : measuredWidth,
   );
 
+  /** 実効幅と各ペイン最小幅から算出された現在のインライン／ドロワー退避判定結果 */
   const tectState = $derived(
     resolveTectState({
       containerWidth: effectiveWidth,
@@ -124,7 +158,7 @@
     }),
   );
 
-  // ResizeObserver でコンテナ自身の実幅を監視する（メディアクエリ不要）
+  /** `ResizeObserver` でコンテナ自身の実幅を監視し、`measuredWidth` をリアクティブに更新する */
   $effect(() => {
     const el = rootEl;
     if (!el || typeof ResizeObserver === "undefined") return;
@@ -143,7 +177,7 @@
     };
   });
 
-  // ステージ変化通知
+  /** 退避ステージが切り替わったときのみ `onModeChange` コールバックへ通知する */
   $effect(() => {
     const currentMode = tectState.mode;
     if (lastReportedMode !== currentMode) {
@@ -152,7 +186,7 @@
     }
   });
 
-  // 単一 DOM のまま inline <-> popover="manual" Top Layer ドロワーへ切り替える
+  /** 単一 DOM を維持したまま、ペイン要素を通常インライン配置と `popover="manual"` Top Layer ドロワーの間で切り替える */
   function syncPanePopover(
     paneEl: HTMLElement | null,
     isDocked: boolean,
@@ -180,6 +214,7 @@
     }
   }
 
+  /** 画面幅が広がってインラインへ復帰したドロワーを自動で閉じ、左右ペインの Popover 状態を同期する */
   $effect(() => {
     if (!tectState.startDocked && openDrawer === "start") {
       openDrawer = null;
@@ -191,6 +226,7 @@
     syncPanePopover(endPaneEl, tectState.endDocked, openDrawer === "end");
   });
 
+  /** 現在開いている退避ドロワーを閉じ、必要に応じてドックバーの開閉トリガーボタンへフォーカスを戻す */
   function closeActiveDrawer(restoreTriggerFocus: boolean): void {
     const closingSide = openDrawer;
     if (!closingSide) return;
@@ -208,6 +244,7 @@
     }
   }
 
+  /** 指定サイドの退避ドロワー開閉をトグルする */
   function toggleDrawer(side: "start" | "end"): void {
     if (openDrawer === side) {
       closeActiveDrawer(true);
@@ -216,7 +253,7 @@
     }
   }
 
-  // ドロワー展開中の Escape 閉鎖
+  /** 退避ドロワー展開中の `Escape` キー押下でドロワーを閉じてトリガーへフォーカスを戻す */
   $effect(() => {
     if (openDrawer === null || typeof window === "undefined") return;
     const onKeyDown = (event: KeyboardEvent): void => {
@@ -232,6 +269,7 @@
     };
   });
 
+  /** 中央領域と右インラインペインの予約幅を守りながら左ペイン幅 `startWidth` をクランプ更新する */
   function resizeStartTo(requested: number): void {
     const reserved =
       mainMin + (tectState.endInline ? Math.max(endMin, endWidth) : 0);
@@ -243,12 +281,14 @@
     );
   }
 
+  /** 中央領域と左インラインペインの予約幅を守りながら右ペイン幅 `endWidth` をクランプ更新する */
   function resizeEndTo(requested: number): void {
     const reserved =
       mainMin + (tectState.startInline ? Math.max(startMin, startWidth) : 0);
     endWidth = clampTectPaneWidth(requested, endMin, effectiveWidth, reserved);
   }
 
+  /** スプリッタのポインタキャプチャを開始し、ドラッグ移動に応じて左右ペイン幅を連続更新する */
   function startSplitterDrag(event: PointerEvent, side: "start" | "end"): void {
     const splitter = event.currentTarget;
     if (!(splitter instanceof HTMLElement) || !rootEl) return;
@@ -275,6 +315,7 @@
     splitter.addEventListener("pointercancel", onEnd);
   }
 
+  /** スプリッタ上での左右矢印キー操作（`Shift` 併用で 40px、通常 16px 刻み）でペイン幅を増減する */
   function handleSplitterKeyDown(
     event: KeyboardEvent,
     side: "start" | "end",

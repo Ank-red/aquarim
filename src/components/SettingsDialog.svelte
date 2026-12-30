@@ -67,33 +67,46 @@
   import Icon from "./Icon.svelte";
 
   let {
+    /** 設定ダイアログの開閉状態（`bind:open` 双方向バインド対応） */
     open = $bindable(false),
+    /** 左ナビ（モバイルでは一覧画面）に並べる設定カテゴリ配列 */
     categories,
+    /** 現在選択されているカテゴリ ID（`bind:activeCategoryId` 双方向バインド対応） */
     activeCategoryId = $bindable(),
+    /** ダイアログ上部の見出しタイトル */
     title = "設定",
+    /** 背景クリック・`Escape` キーでの閉鎖を許可するか */
     dismissible = true,
+    /** ダイアログ閉鎖時のコールバック */
     onClose,
+    /** 現在アクティブなカテゴリ情報を受け取り右側詳細ペインを描画するスニペット */
     panel,
+    /** ヘッダー右上に追加する任意アクションスニペット */
     headerActions,
   }: SettingsDialogProps = $props();
 
+  /** 狭幅（モバイル 1 カラム）表示時の画面階層（`"categories"` = 一覧、`"detail"` = 個別設定画面） */
   let mobileView = $state<SettingsMobileView>("categories");
 
+  /** `activeCategoryId` に一致するカテゴリ（未指定・無効 ID 時は先頭カテゴリへ安全にフォールバック） */
   const activeCategory = $derived(
     resolveActiveSettingsCategory(categories, activeCategoryId),
   );
 
+  /** ダイアログを開いた時点で `activeCategoryId` が未設定なら解決済みの初期カテゴリ ID へ同期する */
   $effect(() => {
     if (open && activeCategory && activeCategoryId !== activeCategory.id) {
       activeCategoryId = activeCategory.id;
     }
   });
 
+  /** カテゴリを選択し、モバイル表示時は詳細ペイン画面（`"detail"`）へドリルダウン遷移させる */
   function selectCategory(id: string): void {
     activeCategoryId = id;
     mobileView = "detail";
   }
 
+  /** ダイアログ閉鎖時に次回オープン用としてモバイル階層を一覧へ戻し `onClose` を通知する */
   function handleDialogClose(): void {
     mobileView = "categories";
     onClose?.();

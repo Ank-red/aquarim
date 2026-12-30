@@ -64,26 +64,45 @@
   import Icon from "./Icon.svelte";
 
   const {
+    /** アプリケーションの表示名 */
     appName,
+    /** アプリケーションの現在バージョン文字列 */
     version,
+    /** アプリケーションの概要説明文 */
     description,
+    /** アプリ本体のライセンス識別子（例: `"MPL-2.0"`） */
     license,
+    /** ライセンス本文の外部 URL */
     licenseUrl,
+    /** 開発者名または組織名 */
     author,
+    /** 開発者・組織の Web サイト URL */
     authorUrl,
+    /** ソースコードリポジトリの外部 URL */
     repositoryUrl,
+    /** リポジトリリンクの表示ラベル */
     repositoryLabel = "リポジトリ",
+    /** `iconSrc` 未指定時に表示するベクターアイコン名 */
     icon = "apps",
+    /** アプリアイコン画像の URL */
     iconSrc,
+    /** アプリアイコン画像の `alt` 属性（装飾扱いなら既定 `""`） */
     iconAlt = "",
+    /** 同梱・利用している OSS パッケージのライセンス一覧 */
     licenses = [],
+    /** バージョンごとのリリース履歴配列 */
     releases = [],
+    /** ヒーローカード直下に差し込む任意セクションスニペット */
     extraSection,
   }: AboutPanelProps = $props();
 
+  /** `https:` / `http:` / `mailto:` のみを許可して無害化したライセンス URL（不正スキーム時は `null`） */
   const safeLicenseUrl = $derived(sanitizeExternalUrl(licenseUrl));
+  /** 無害化済みの開発者サイト URL（不正スキーム時は `null`） */
   const safeAuthorUrl = $derived(sanitizeExternalUrl(authorUrl));
+  /** 無害化済みのリポジトリ URL（不正スキーム時は `null`） */
   const safeRepoUrl = $derived(sanitizeExternalUrl(repositoryUrl));
+  /** 先頭 `v` を補完した表示用バージョン文字列（例: `"v1.2.0"`） */
   const versionLabel = $derived(formatVersionLabel(version));
 </script>
 

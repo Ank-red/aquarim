@@ -35,10 +35,15 @@
   import type { TectScrollProps } from "../core/svelteComponentProps.ts";
 
   const {
+    /** スクロール領域の HTML 要素 ID（スキップリンク先等に利用可能） */
     id,
+    /** ルート要素の HTML タグ（ページの主領域なら `"main"` を指定） */
     as = "div",
+    /** 内側コンテンツの最大幅プリセット（`"narrow"` / `"standard"` / `"wide"` / `"full"`） */
     maxWidth = "standard",
+    /** 内側余白をゼロにするかどうか */
     flush = false,
+    /** スクロール領域内のコンテンツスニペット */
     children,
   }: TectScrollProps = $props();
 </script>

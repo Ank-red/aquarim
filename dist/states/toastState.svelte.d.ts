@@ -25,9 +25,13 @@ export interface PushToastInput {
 export declare class ToastState implements ToastStoreLike {
   /** 現在表示中のトースト一覧 */
   items: ToastItem[];
+  /** 画面上に同時表示する最大トースト件数（超過時は古いものから自動退場） */
   private readonly maxVisible;
+  /** トースト ID ごとの自動消去タイマー管理マップ */
   private readonly timers;
+  /** ホバーまたはフォーカスにより全タイマーが一時停止中かどうか */
   private paused;
+  /** 自動採番 ID 用の連番カウンタ */
   private seq;
   constructor(options?: { readonly maxVisible?: number });
   /** 新しいトースト通知を追加し、採番された ID を返す */

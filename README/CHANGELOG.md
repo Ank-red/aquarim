@@ -1,3 +1,8 @@
-# Changelog
+# 更新履歴
 
-All notable changes to `aquarim` are documented in this file.
+## [Unreleased]
+
+### ✨ 追加
+
+- 汎用画面コンポーネントと自律ドロワー退避レイアウトを追加 ([`bada916`](https://github.com/Ank-red/aquarim/commit/bada916))
+- カラートークン生成と自律レイアウト計算の基盤を追加 ([`bced7f6`](https://github.com/Ank-red/aquarim/commit/bced7f6))

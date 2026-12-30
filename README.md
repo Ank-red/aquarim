@@ -61,10 +61,10 @@ mount(App, { target: document.body });
 </script>
 
 <TectShell>
-  {#snippet header()}
+  {#snippet titlebar()}
     <BarTitle
       title="My Application"
-      version="1.0.0"
+      version="0.0.1"
       position="flow"
       showThemeToggle
     />

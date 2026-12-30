@@ -116,7 +116,7 @@
 
   const SAMPLE_RELEASES: readonly ReleaseNoteEntry[] = [
     {
-      version: "1.0.0-pre.1",
+      version: "0.0.1-pre.1",
       date: "2026-12-30",
       summary: "独立 OSS UI ライブラリ Aquarim 初回プレビュービルド",
       groups: [
@@ -397,7 +397,7 @@
   {#snippet titlebar()}
     <BarTitle
       title="Aquarim UI"
-      version="1.0.0-pre.1"
+      version="0.0.1-pre.1"
       subtitle="Autonomous Tect Design System"
       icon="water_drop"
       titleAlign="left"
@@ -1333,7 +1333,7 @@
       </div>
     {:else if category.id === "update"}
       <UpdatePanel
-        currentVersion="1.0.0-pre.1"
+        currentVersion="0.0.1-pre.1"
         channel={updateChannel}
         isSupported={true}
         statusMessage="現在ご利用中のプレビュービルドは最新です。"
@@ -1350,7 +1350,7 @@
     {:else}
       <AboutPanel
         appName="Aquarim UI"
-        version="1.0.0-pre.1"
+        version="0.0.1-pre.1"
         description="Material 3 (HCT) カラートークンと自律構造レイアウト基盤 Tect を備えた汎用 Web アプリケーション UI ライブラリ"
         license="MPL-2.0"
         licenseUrl="https://www.mozilla.org/en-US/MPL/2.0/"

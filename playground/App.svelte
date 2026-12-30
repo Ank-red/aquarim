@@ -1,0 +1,1389 @@
+<script lang="ts">
+  import type {
+    AppNavItem,
+    DataTableColumn,
+    DensityMode,
+    MenuEntry,
+    ReleaseNoteEntry,
+    SelectValue,
+    SettingsCategoryItem,
+    TabItem,
+    TectStageMode,
+    ThemeMode,
+    TitlebarMenu,
+    UpdateChannel,
+  } from "../src/index.ts";
+  import {
+    DEFAULT_SEED_COLOR,
+    generateM3ColorPair,
+    ThemeController,
+    wcagContrastRatio,
+  } from "../src/index.ts";
+  import {
+    AboutPanel,
+    Accordion,
+    AppNav,
+    Badge,
+    BarTitle,
+    Button,
+    Callout,
+    Card,
+    Checkbox,
+    Chip,
+    ControlField,
+    ControlRow,
+    DataTable,
+    Dialog,
+    Drawer,
+    FileTrigger,
+    Icon,
+    IconButton,
+    Menu,
+    NumberInput,
+    Progress,
+    RadioGroup,
+    runViewTransition,
+    SearchInput,
+    SegmentedButton,
+    Select,
+    SettingsDialog,
+    Slider,
+    Switch,
+    Tabs,
+    TectConsole,
+    TectLayout,
+    TectScroll,
+    TectShell,
+    TectStage,
+    TextArea,
+    TextInput,
+    ToastRegion,
+    ToastState,
+    Toolbar,
+    Tooltip,
+    UpdatePanel,
+  } from "../src/svelte.ts";
+
+  const SEED_PRESETS = [
+    { hex: "#006494", label: "オーシャン" },
+    { hex: "#0f766e", label: "エメラルド" },
+    { hex: "#6d28d9", label: "アメジスト" },
+    { hex: "#b45309", label: "アンバー" },
+    { hex: "#be123c", label: "ルビー" },
+  ] as const;
+
+  const NAV_ITEMS: readonly AppNavItem[] = [
+    { id: "tect", label: "Tect 構造", icon: "layers" },
+    { id: "controls", label: "コントロール", icon: "tune" },
+    { id: "overlays", label: "オーバーレイ", icon: "apps", badge: 3 },
+    { id: "tokens", label: "HCT カラー", icon: "palette" },
+  ];
+
+  const SETTINGS_CATEGORIES: readonly SettingsCategoryItem[] = [
+    { id: "appearance", label: "外観とテーマ", icon: "palette" },
+    { id: "layout", label: "Tect レイアウト", icon: "layers" },
+    { id: "update", label: "アップデート", icon: "system_update", badge: "1" },
+    { id: "about", label: "ソフトウェア情報", icon: "info" },
+  ];
+
+  const REGION_OPTIONS = [
+    {
+      value: "tokyo",
+      label: "東京メトロポリタン",
+      description: "標準交通テレメトリ拠点",
+      icon: "explore",
+    },
+    {
+      value: "sapporo",
+      label: "札幌ノースグリッド",
+      description: "寒冷地実証ノード",
+      icon: "map",
+    },
+    {
+      value: "fukuoka",
+      label: "福岡ベイゲート",
+      description: "広域トランジット接続",
+      icon: "route",
+      badge: "新規",
+    },
+    {
+      value: "okinawa",
+      label: "那覇マリンリンク",
+      description: "離島航路ネットワーク",
+      icon: "water_drop",
+    },
+  ] as const;
+
+  const SAMPLE_RELEASES: readonly ReleaseNoteEntry[] = [
+    {
+      version: "1.0.0-pre.1",
+      date: "2026-12-30",
+      summary: "独立 OSS UI ライブラリ Aquarim 初回プレビュービルド",
+      groups: [
+        {
+          id: "features",
+          label: "主な新機能",
+          icon: "add_circle",
+          tone: "primary",
+          items: [
+            "単一 DOM のままサイドカラムを左右ドロワーへ自律退避する TectLayout を搭載",
+            "外部依存ゼロの純粋 TS 製 HCT カラートークン生成エンジンを搭載",
+            "全フォーム部品を 1 タグでラベル・エラー結線できる FieldMetaProps に対応",
+          ],
+        },
+      ],
+    },
+  ];
+
+  const TABLE_COLUMNS: readonly DataTableColumn[] = [
+    { key: "node", label: "観測ノード", rowHeader: true },
+    { key: "status", label: "稼働状態" },
+    { key: "latency", label: "応答遅延 (ms)", numeric: true },
+    { key: "load", label: "負荷率 (%)", numeric: true },
+  ];
+
+  const TABLE_ROWS: readonly Record<string, unknown>[] = [
+    {
+      id: "n1",
+      node: "Tect-Core-01",
+      status: "正常稼働",
+      latency: 12.4,
+      load: 34,
+    },
+    {
+      id: "n2",
+      node: "Anchor-Edge-02",
+      status: "正常稼働",
+      latency: 18.9,
+      load: 51,
+    },
+    {
+      id: "n3",
+      node: "HCT-Token-03",
+      status: "同期完了",
+      latency: 8.2,
+      load: 19,
+    },
+    {
+      id: "n4",
+      node: "TopLayer-04",
+      status: "待機中",
+      latency: 24.1,
+      load: 12,
+    },
+  ];
+
+  const TAB_ITEMS: readonly TabItem[] = [
+    { id: "overview", label: "アーキテクチャ概要", icon: "dashboard" },
+    { id: "a11y", label: "アクセシビリティ", icon: "verified_user" },
+    { id: "perf", label: "軽量バンドル指標", icon: "speed", badge: "0 Font" },
+  ];
+
+  const themeCtrl = new ThemeController({
+    defaultMode: "system",
+    defaultSeedColor: DEFAULT_SEED_COLOR,
+  });
+  const toasts = new ToastState({ maxVisible: 4 });
+
+  let activeSection = $state<string>("tect");
+  let themeMode = $state<ThemeMode>("system");
+  let seedColor = $state<string>(DEFAULT_SEED_COLOR);
+  let density = $state<DensityMode>("default");
+
+  // TectLayout 実証用 State（単一 DOM 維持の証明用）
+  let useSimulatedWidth = $state<boolean>(false);
+  let simulatedWidthPx = $state<number>(1040);
+  let currentTectMode = $state<TectStageMode>("full-inline");
+  let leftPaneDraft = $state<string>(
+    "ドロワー退避中も入力状態と Canvas が保持されます",
+  );
+  let leftCanvasClicks = $state<number>(3);
+  let leftCanvasEl = $state<HTMLCanvasElement | null>(null);
+  let stageZoom = $state<number>(12);
+  let stageClicks = $state<number>(0);
+  let autoFollow = $state<boolean>(true);
+  let selectedRegion = $state<SelectValue>("tokyo");
+
+  // 1タグ完結コントロール検証用 State
+  let projectName = $state<string>("Aquarim Studio");
+  let maxConcurrency = $state<number>(8);
+  let searchKeyword = $state<string>("");
+  let notesText = $state<string>(
+    "改行を入力すると field-sizing: content によってテキストエリアの高さが自然に伸縮します。",
+  );
+  let transportMode = $state<string>("rail");
+  let enableTelemetry = $state<boolean>(true);
+  let acceptLicense = $state<boolean>(true);
+  let partialSelection = $state<boolean>(true);
+  let opacityPercent = $state<number>(85);
+  let pickedFileNames = $state<string[]>([]);
+
+  // オーバーレイ検証用 State
+  let modalOpen = $state<boolean>(false);
+  let dialogRegion = $state<SelectValue>("sapporo");
+  let confirmOpen = $state<boolean>(false);
+  let settingsOpen = $state<boolean>(false);
+  let settingsCategory = $state<string>("appearance");
+  let drawerOpen = $state<boolean>(false);
+  let drawerSide = $state<"start" | "end" | "bottom">("end");
+  let activeTab = $state<string>("overview");
+  let progressValue = $state<number>(64);
+  let updateChannel = $state<UpdateChannel>("stable");
+  let autoCloseMenuCheck = $state<boolean>(true);
+
+  $effect(() => {
+    themeMode = themeCtrl.restore();
+    seedColor = themeCtrl.seedColor ?? DEFAULT_SEED_COLOR;
+  });
+
+  // 左ペイン内 Canvas の描画（単一 DOM アンマウント非発生の実証）
+  function drawLeftCanvas(count: number, accentHex: string): void {
+    const canvas = leftCanvasEl;
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = "#101820";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    for (let i = 0; i < count; i += 1) {
+      const x = 24 + ((i * 43) % (canvas.width - 48));
+      const y = 22 + ((i * 29) % (canvas.height - 44));
+      ctx.beginPath();
+      ctx.arc(x, y, 11, 0, Math.PI * 2);
+      ctx.fillStyle = accentHex;
+      ctx.fill();
+    }
+  }
+
+  $effect(() => {
+    drawLeftCanvas(leftCanvasClicks, seedColor);
+  });
+
+  function applyThemeMode(next: ThemeMode): void {
+    themeMode = next;
+    themeCtrl.setMode(next);
+  }
+
+  function applySeed(nextHex: string): void {
+    const normalized = themeCtrl.setSeedColor(nextHex);
+    if (normalized) {
+      seedColor = normalized;
+    }
+  }
+
+  function switchSection(id: string): void {
+    runViewTransition(() => {
+      activeSection = id;
+    });
+  }
+
+  const m3Pair = $derived(generateM3ColorPair(seedColor));
+  const lightPrimaryContrast = $derived(
+    wcagContrastRatio(m3Pair.light.primary, m3Pair.light.onPrimary).toFixed(2),
+  );
+  const darkPrimaryContrast = $derived(
+    wcagContrastRatio(m3Pair.dark.primary, m3Pair.dark.onPrimary).toFixed(2),
+  );
+
+  const TITLEBAR_MENUS: readonly TitlebarMenu[] = $derived([
+    {
+      id: "file",
+      label: "ファイル",
+      items: [
+        {
+          id: "open-settings",
+          label: "環境設定を開く",
+          icon: "settings",
+          shortcut: "Ctrl+,",
+          onSelect: () => {
+            settingsOpen = true;
+          },
+        },
+        { kind: "separator" },
+        {
+          id: "notify-save",
+          label: "スナップショットを保存",
+          icon: "save",
+          shortcut: "Ctrl+S",
+          onSelect: () => {
+            toasts.push({
+              title: "保存完了",
+              message: "ワークスペース構成をローカルに保存しました。",
+              tone: "success",
+            });
+          },
+        },
+      ],
+    },
+    {
+      id: "view",
+      label: "表示",
+      items: [
+        {
+          id: "sec-tect",
+          label: "Tect レイアウトスタジオ",
+          icon: "layers",
+          onSelect: () => switchSection("tect"),
+        },
+        {
+          id: "sec-controls",
+          label: "1タグ完結コントロール",
+          icon: "tune",
+          onSelect: () => switchSection("controls"),
+        },
+        {
+          id: "sec-overlays",
+          label: "Top Layer オーバーレイ",
+          icon: "apps",
+          onSelect: () => switchSection("overlays"),
+        },
+        {
+          id: "sec-tokens",
+          label: "HCT カラートークン",
+          icon: "palette",
+          onSelect: () => switchSection("tokens"),
+        },
+      ],
+    },
+  ]);
+
+  const CONTEXT_MENU_ITEMS: readonly MenuEntry[] = $derived([
+    {
+      id: "copy-config",
+      label: "トークン CSS をコピー通知",
+      icon: "content_copy",
+      shortcut: "Ctrl+C",
+      onSelect: () => {
+        toasts.push({
+          message: `シード ${seedColor} のカラートークンを生成しました。`,
+          tone: "info",
+        });
+      },
+    },
+    {
+      id: "toggle-live-sync",
+      role: "menuitemcheckbox",
+      label: "自動テレメトリ同期",
+      checked: autoCloseMenuCheck,
+      keepOpenOnSelect: true,
+      onSelect: () => {
+        autoCloseMenuCheck = !autoCloseMenuCheck;
+      },
+    },
+    { kind: "separator" },
+    {
+      id: "danger-reset",
+      label: "テーマを初期値へリセット",
+      icon: "refresh",
+      tone: "danger",
+      onSelect: () => {
+        applySeed(DEFAULT_SEED_COLOR);
+        applyThemeMode("system");
+      },
+    },
+  ]);
+
+  const filteredRegions = $derived(
+    REGION_OPTIONS.filter((r) =>
+      !searchKeyword.trim()
+        ? true
+        : r.label.toLowerCase().includes(searchKeyword.trim().toLowerCase()) ||
+          r.description.includes(searchKeyword.trim()),
+    ),
+  );
+</script>
+
+<TectShell navMode="rail" {density} skipToId="playground-workspace">
+  {#snippet titlebar()}
+    <BarTitle
+      title="Aquarim UI"
+      version="1.0.0-pre.1"
+      subtitle="Autonomous Tect Design System"
+      icon="water_drop"
+      titleAlign="left"
+      visibility="always"
+      menus={TITLEBAR_MENUS}
+      showThemeToggle={true}
+      {themeMode}
+      onToggleTheme={() => {
+        const next: ThemeMode =
+          themeMode === "light"
+            ? "dark"
+            : themeMode === "dark"
+              ? "system"
+              : "light";
+        applyThemeMode(next);
+      }}
+      badges={[
+        {
+          id: "tect-stage-badge",
+          label: `Tect: ${currentTectMode}`,
+          icon: "layers",
+          tone:
+            currentTectMode === "full-inline"
+              ? "success"
+              : currentTectMode === "both-docked"
+                ? "warning"
+                : "info",
+        },
+      ]}
+      actions={[
+        {
+          id: "open-settings-btn",
+          icon: "settings",
+          ariaLabel: "設定ダイアログを開く",
+          title: "設定 (Ctrl+,)",
+          onClick: () => {
+            settingsOpen = true;
+          },
+        },
+      ]}
+    />
+  {/snippet}
+
+  {#snippet nav()}
+    <AppNav
+      items={NAV_ITEMS}
+      bind:activeId={activeSection}
+      layout="rail-to-bottom"
+      onSelect={(id) => switchSection(id)}
+    />
+  {/snippet}
+
+  {#if activeSection === "tect"}
+    <div
+      id="playground-workspace"
+      style:display="flex"
+      style:flex="1 1 auto"
+      style:flex-direction="column"
+      style:min-inline-size="0"
+      style:min-block-size="0"
+      style:overflow="hidden"
+    >
+      <!-- 上部シミュレーション制御バー -->
+      <div
+        class="aq-cluster aq-surface"
+        style:justify-content="space-between"
+        style:padding="var(--aq-space-2) var(--aq-space-4)"
+        style:border-block-end="1px solid var(--outline-variant)"
+      >
+        <div class="aq-cluster">
+          <h1 style:margin="0" style:font-size="1rem">
+            自律構造レイアウト基盤 Tect
+          </h1>
+          <Chip
+            label={`ステージ: ${currentTectMode}`}
+            tone={currentTectMode === "full-inline" ? "primary" : "warning"}
+          />
+        </div>
+
+        <div class="aq-cluster">
+          <Switch
+            bind:checked={useSimulatedWidth}
+            label="コンテナ幅シミュレータ"
+          />
+          {#if useSimulatedWidth}
+            <div style:inline-size="15rem">
+              <Slider
+                bind:value={simulatedWidthPx}
+                min={320}
+                max={1240}
+                step={10}
+                unit="px"
+                ariaLabel="シミュレート幅"
+              />
+            </div>
+          {/if}
+        </div>
+      </div>
+
+      <TectLayout
+        startMin={220}
+        mainMin={340}
+        endMin={260}
+        startLabel="レイヤー & Canvas 保持検証"
+        endLabel="テレメトリ計器コンソール"
+        simulatedWidth={useSimulatedWidth ? simulatedWidthPx : undefined}
+        onModeChange={(m) => {
+          currentTectMode = m;
+        }}
+      >
+        {#snippet start()}
+          <div class="aq-stack aq-p-3">
+            <h2 style:margin="0" style:font-size="0.92rem">
+              左カラム（単一 DOM 維持）
+            </h2>
+            <p class="aq-muted" style:margin="0" style:font-size="0.78rem">
+              幅不足で左ドロワーへ退避してもアンマウントされず、Canvas
+              描画と入力中の文字列がそのまま保持されます。
+            </p>
+            <canvas
+              bind:this={leftCanvasEl}
+              width="220"
+              height="96"
+              style:inline-size="100%"
+              style:border="1px solid var(--outline-variant)"
+              style:border-radius="var(--aq-radius-sm)"
+            ></canvas>
+            <Button
+              variant="tonal"
+              size="sm"
+              icon="add"
+              onclick={() => {
+                leftCanvasClicks += 1;
+              }}
+            >
+              Canvas ノード追加 ({leftCanvasClicks})
+            </Button>
+            <TextInput
+              bind:value={leftPaneDraft}
+              label="一時メモ（退避耐性テスト）"
+            />
+          </div>
+        {/snippet}
+
+        <TectStage ariaLabel="インタラクティブ地図・レーダーステージ">
+          {#snippet stage()}
+            <!-- svelte-ignore a11y_click_events_have_key_events -->
+            <!-- svelte-ignore a11y_no_static_element_interactions -->
+            <div
+              class="demo-radar-stage"
+              onclick={() => {
+                stageClicks += 1;
+              }}
+            >
+              <Icon name="explore" size="3rem" />
+              <strong style:margin-block-start="0.5rem">
+                背面 100% ステージ（HUD 空白部はポインタ透過）
+              </strong>
+              <span class="aq-muted aq-mono" style:font-size="0.82rem">
+                ズーム Lv.{stageZoom} / ステージ直接クリック数: {stageClicks}
+              </span>
+            </div>
+          {/snippet}
+
+          {#snippet hudTopStart()}
+            <Card variant="elevated">
+              <div class="aq-cluster">
+                <Icon name="my_location" />
+                <strong style:font-size="0.84rem">HUD Top-Start</strong>
+                <Badge value={stageZoom} />
+              </div>
+            </Card>
+          {/snippet}
+
+          {#snippet hudTopEnd()}
+            <div class="aq-cluster">
+              <Tooltip text="ズームイン">
+                <IconButton
+                  icon="add"
+                  variant="elevated"
+                  ariaLabel="ステージを拡大"
+                  onclick={() => {
+                    stageZoom = Math.min(22, stageZoom + 1);
+                  }}
+                />
+              </Tooltip>
+              <Tooltip text="ズームアウト">
+                <IconButton
+                  icon="remove"
+                  variant="elevated"
+                  ariaLabel="ステージを縮小"
+                  onclick={() => {
+                    stageZoom = Math.max(1, stageZoom - 1);
+                  }}
+                />
+              </Tooltip>
+            </div>
+          {/snippet}
+
+          {#snippet hudBottomStart()}
+            <Chip
+              label={`観測拠点: ${REGION_OPTIONS.find((r) => r.value === selectedRegion)?.label ?? ""}`}
+              icon="map"
+              tone="primary"
+            />
+          {/snippet}
+
+          {#snippet hudBottomEnd()}
+            <Button
+              variant="filled"
+              size="sm"
+              icon="notifications"
+              onclick={() => {
+                toasts.push({
+                  title: "ステージ計測",
+                  message: `ズーム Lv.${stageZoom} でテレメトリを取得しました。`,
+                  tone: "primary",
+                });
+              }}
+            >
+              HUD トースト通知
+            </Button>
+          {/snippet}
+        </TectStage>
+
+        {#snippet end()}
+          <TectConsole>
+            <h2 style:margin="0" style:font-size="0.92rem">
+              右カラム（優先ドロワー退避）
+            </h2>
+            <Select
+              bind:value={selectedRegion}
+              options={REGION_OPTIONS}
+              label="監視リージョン"
+              searchable={true}
+            />
+            <Switch
+              bind:checked={autoFollow}
+              label="現在地へ自動追従"
+              description="GPS 更新時にカメラ中心を同期"
+            />
+            <Slider
+              bind:value={stageZoom}
+              min={1}
+              max={22}
+              label="ズームレベル"
+            />
+            <Callout tone="success" title="単一 DOM 保証">
+              コンテナ幅が狭まると本ペインが最初に右ドロワーへ退避します。
+            </Callout>
+          </TectConsole>
+        {/snippet}
+      </TectLayout>
+    </div>
+  {:else if activeSection === "controls"}
+    <TectScroll id="playground-workspace" maxWidth="wide">
+      <div class="aq-stack aq-gap-6">
+        <div class="aq-cluster" style:justify-content="space-between">
+          <div>
+            <h1 style:margin="0" style:font-size="1.4rem">
+              1タグ完結コントロール & アクション部品
+            </h1>
+            <p
+              class="aq-muted"
+              style:margin="0.25rem 0 0"
+              style:font-size="0.88rem"
+            >
+              すべての入力・選択部品が label / description / error
+              を直接受け取り、ラッパー不要で ARIA 結線を完結します。
+            </p>
+          </div>
+
+          <SegmentedButton
+            value={density}
+            options={[
+              { value: "compact", label: "高密度" },
+              { value: "default", label: "標準" },
+              { value: "comfortable", label: "ゆったり" },
+            ]}
+            ariaLabel="UI 密度切替"
+            onchange={(v) => {
+              density = v as DensityMode;
+            }}
+          />
+        </div>
+
+        <div class="aq-grid" style:--aq-col-min="21rem">
+          <Card title="ボタン 5 バリアント & ツールバー" icon="apps">
+            <div class="aq-cluster">
+              <Button variant="filled" icon="check">Filled</Button>
+              <Button variant="tonal" icon="edit">Tonal</Button>
+              <Button variant="elevated">Elevated</Button>
+              <Button variant="outlined">Outlined</Button>
+              <Button variant="text">Text</Button>
+            </div>
+            <div class="aq-cluster">
+              <Button variant="filled" tone="success" icon="check_circle">
+                完了
+              </Button>
+              <Button variant="tonal" tone="error" icon="delete">削除</Button>
+              <Button variant="tonal" loading={true}>通信中</Button>
+            </div>
+            <Toolbar ariaLabel="テキスト編集ツールバー">
+              <IconButton icon="edit" ariaLabel="編集" />
+              <IconButton icon="content_copy" ariaLabel="コピー" />
+              <IconButton icon="save" ariaLabel="保存" />
+              <hr class="aq-toolbar-sep" aria-hidden="true" />
+              <IconButton icon="refresh" ariaLabel="再読み込み" />
+            </Toolbar>
+          </Card>
+
+          <Card title="テキスト・数値・検索（IME セーフ）" icon="edit">
+            <TextInput
+              bind:value={projectName}
+              label="プロジェクト名"
+              description="公開マニフェストに表示される名称です"
+              error={projectName.trim().length === 0
+                ? "プロジェクト名を入力してください"
+                : undefined}
+              icon="folder_open"
+            />
+            <NumberInput
+              bind:value={maxConcurrency}
+              min={1}
+              max={64}
+              unit="並列"
+              label="最大ワーカー並列数"
+              layout="row"
+            />
+            <SearchInput
+              bind:value={searchKeyword}
+              label="リージョン即時フィルタ"
+              placeholder="東京、札幌、航路..."
+            />
+            <div class="aq-cluster">
+              {#each filteredRegions as reg (reg.value)}
+                <Chip label={reg.label} icon={reg.icon} tone="secondary" />
+              {/each}
+            </div>
+          </Card>
+
+          <Card title="Popover Select & 自動伸縮 TextArea" icon="tune">
+            <Select
+              bind:value={selectedRegion}
+              options={REGION_OPTIONS}
+              searchable={true}
+              label="接続先クラスター（検索フィルタ内蔵）"
+              description="Top Layer Popover + Anchor 自動端反転"
+            />
+            <TextArea
+              bind:value={notesText}
+              label="運用メモ"
+              description="入力行数に応じて自動リサイズします"
+            />
+          </Card>
+
+          <Card
+            title="Switch / Checkbox / Slider / FileTrigger"
+            icon="check_circle"
+          >
+            <Switch
+              bind:checked={enableTelemetry}
+              label="リアルタイム計測を有効化"
+              description="<button role=switch> ベースで全 WebView 均一描画"
+            />
+            <Checkbox
+              bind:checked={acceptLicense}
+              label="MPL-2.0 ライセンス条項に同意する"
+            />
+            <Checkbox
+              bind:checked={partialSelection}
+              indeterminate={true}
+              label="サブモジュールの一部を選択中（indeterminate）"
+            />
+            <Slider
+              bind:value={opacityPercent}
+              min={0}
+              max={100}
+              unit="%"
+              label="HUD 不透明度"
+            />
+            <FileTrigger
+              mode="dropzone"
+              multiple={true}
+              label="設定プロファイル読み込み"
+              buttonLabel="JSON または画像をドロップ"
+              onFiles={(files) => {
+                pickedFileNames = files.map((f) => f.name);
+              }}
+            />
+            {#if pickedFileNames.length > 0}
+              <div class="aq-cluster">
+                {#each pickedFileNames as fname (fname)}
+                  <Chip label={fname} tone="primary" />
+                {/each}
+              </div>
+            {/if}
+          </Card>
+        </div>
+
+        <Card
+          title="カード型 RadioGroup & ControlField / ControlRow"
+          icon="route"
+        >
+          <RadioGroup
+            bind:value={transportMode}
+            variant="card"
+            orientation="horizontal"
+            label="優先ルーティングプロファイル"
+            options={[
+              {
+                value: "rail",
+                label: "鉄道・都市交通",
+                description: "定時性と乗換効率を優先",
+                icon: "directions_bus",
+              },
+              {
+                value: "car",
+                label: "幹線道路ナビ",
+                description: "高速道路と渋滞回避を優先",
+                icon: "directions_car",
+              },
+              {
+                value: "walk",
+                label: "歩行者ネットワーク",
+                description: "バリアフリー経路を優先",
+                icon: "directions_walk",
+              },
+            ]}
+          />
+          <ControlRow
+            label="カスタム複合コントロール行"
+            description="ControlRow と ControlField で任意の独自ウィジェットも綺麗に整列します"
+            icon="build"
+          >
+            <ControlField label="ターゲット">
+              <Chip label="WebView2 / WebKitGTK / Firefox" tone="info" />
+            </ControlField>
+          </ControlRow>
+        </Card>
+      </div>
+    </TectScroll>
+  {:else if activeSection === "overlays"}
+    <TectScroll id="playground-workspace" maxWidth="wide">
+      <div class="aq-stack aq-gap-6">
+        <div>
+          <h1 style:margin="0" style:font-size="1.4rem">
+            Top Layer オーバーレイ・統合 Progress・データ表示
+          </h1>
+          <p
+            class="aq-muted"
+            style:margin="0.25rem 0 0"
+            style:font-size="0.88rem"
+          >
+            z-index 競争や overflow: hidden
+            クリップから完全に解放されたネイティブ &lt;dialog&gt; / [popover]
+            群です。
+          </p>
+        </div>
+
+        <div class="aq-grid" style:--aq-col-min="20rem">
+          <Card title="Dialog / SettingsDialog / Drawer" icon="desktop_windows">
+            <div class="aq-cluster">
+              <Button
+                variant="filled"
+                icon="open_in_new"
+                onclick={() => {
+                  modalOpen = true;
+                }}
+              >
+                Select 内包モーダル
+              </Button>
+              <Button
+                variant="tonal"
+                icon="settings"
+                onclick={() => {
+                  settingsOpen = true;
+                }}
+              >
+                共通設定ダイアログ
+              </Button>
+              <Button
+                variant="outlined"
+                tone="error"
+                icon="warning"
+                onclick={() => {
+                  confirmOpen = true;
+                }}
+              >
+                破壊的確認モーダル
+              </Button>
+            </div>
+
+            <div class="aq-cluster">
+              <Button
+                variant="outlined"
+                size="sm"
+                icon="dock_to_left"
+                onclick={() => {
+                  drawerSide = "start";
+                  drawerOpen = true;
+                }}
+              >
+                左 Drawer
+              </Button>
+              <Button
+                variant="outlined"
+                size="sm"
+                icon="dock_to_right"
+                onclick={() => {
+                  drawerSide = "end";
+                  drawerOpen = true;
+                }}
+              >
+                右 Drawer
+              </Button>
+              <Button
+                variant="outlined"
+                size="sm"
+                icon="expand_more"
+                onclick={() => {
+                  drawerSide = "bottom";
+                  drawerOpen = true;
+                }}
+              >
+                下シート Drawer
+              </Button>
+            </div>
+          </Card>
+
+          <Card title="Menu / Tooltip / ToastRegion" icon="notifications">
+            <div class="aq-cluster">
+              <Menu
+                label="アクションメニュー"
+                triggerIcon="more_horiz"
+                items={CONTEXT_MENU_ITEMS}
+              />
+              <Tooltip
+                text="popover=manual のため開いているメニューを閉じません"
+              >
+                <Button variant="tonal" icon="help">Tooltip ホバー確認</Button>
+              </Tooltip>
+            </div>
+
+            <div class="aq-cluster">
+              <Button
+                variant="outlined"
+                size="sm"
+                onclick={() => {
+                  toasts.push({
+                    title: "バックグラウンド同期",
+                    message: "4 台の観測ノードから最新データを受信しました。",
+                    tone: "success",
+                    actionLabel: "詳細",
+                    onAction: () => switchSection("tect"),
+                  });
+                }}
+              >
+                成功トーストを追加
+              </Button>
+              <Button
+                variant="outlined"
+                tone="error"
+                size="sm"
+                onclick={() => {
+                  toasts.push({
+                    title: "接続タイムアウト",
+                    message:
+                      "セカンダリゲートウェイへの再接続を待機しています。",
+                    tone: "error",
+                  });
+                }}
+              >
+                緊急アラート通知
+              </Button>
+            </div>
+          </Card>
+
+          <Card
+            title="統合 Progress（バー・リング・不定スピナー）"
+            icon="speed"
+          >
+            <Slider
+              bind:value={progressValue}
+              min={0}
+              max={100}
+              unit="%"
+              label="確定進捗値"
+            />
+            <Progress
+              variant="bar"
+              value={progressValue}
+              ariaLabel="確定バー進捗"
+            />
+            <Progress variant="bar" ariaLabel="不定バー進捗" />
+            <div class="aq-cluster" style:gap="var(--aq-space-4)">
+              <Progress
+                variant="ring"
+                value={progressValue}
+                ariaLabel="確定リング進捗"
+              />
+              <Progress variant="ring" ariaLabel="不定リングスピナー" />
+              <span class="aq-muted" style:font-size="0.82rem">
+                単一の &lt;Progress&gt; コンポーネントで 4 形態すべてを表現
+              </span>
+            </div>
+          </Card>
+        </div>
+
+        <Card title="Tabs (hidden=until-found) & 排他 Accordion" icon="layers">
+          <Tabs
+            tabs={TAB_ITEMS}
+            bind:activeId={activeTab}
+            ariaLabel="設計仕様タブ"
+          >
+            {#snippet panel(tab)}
+              {#if tab.id === "overview"}
+                <Callout tone="info" title="カスケード 6 層分離">
+                  reset / tokens / base / layouts / components / utilities の 6
+                  層構成により、素の HTML タグを一切汚染しません。
+                </Callout>
+              {:else if tab.id === "a11y"}
+                <Callout tone="success" title="ページ内検索で自動展開">
+                  非アクティブなタブも hidden=&quot;until-found&quot;
+                  で保持されるため、ブラウザのページ内検索ヒット時に自動でタブが切り替わります。
+                </Callout>
+              {:else}
+                <Callout tone="primary" title="464 KB アイコンフォント廃止">
+                  内蔵ベクター SVG と Vite 仮想モジュールにより
+                  FOIT（アイコン文字化け一瞬表示）ゼロで即座に描画されます。
+                </Callout>
+              {/if}
+            {/snippet}
+          </Tabs>
+
+          <div class="aq-stack aq-gap-2">
+            <Accordion
+              title="Q1. なぜ実験的な focusgroup や base-select を使わないのですか？"
+              icon="help"
+              groupName="faq"
+              open={true}
+            >
+              Firefox や Linux Tauri (WebKitGTK)
+              を含む全環境で長期的に一貫した動作とデザイン品質を保証するため、純粋
+              TS の Roving Focus と Popover + Anchor
+              フォールバックを採用しています。
+            </Accordion>
+            <Accordion
+              title="Q2. 既存の @ankred/toolkit-ui はどうなりますか？"
+              icon="history"
+              groupName="faq"
+            >
+              BeerCSS 依存アプリの安定保守用として凍結され、全アプリが aquarim
+              へ段階移行した後に非推奨化（deprecate）されます。
+            </Accordion>
+          </div>
+        </Card>
+
+        <Card
+          title="セマンティック DataTable（tabular-nums / Sticky 対応）"
+          icon="table_chart"
+        >
+          <DataTable
+            caption="エッジクラスター稼働テレメトリ一覧"
+            columns={TABLE_COLUMNS}
+            rows={TABLE_ROWS}
+          />
+        </Card>
+      </div>
+    </TectScroll>
+  {:else}
+    <TectScroll id="playground-workspace" maxWidth="wide">
+      <div class="aq-stack aq-gap-6">
+        <div>
+          <h1 style:margin="0" style:font-size="1.4rem">
+            純粋 TS 製 Material 3 (HCT) カラートークンエンジン
+          </h1>
+          <p
+            class="aq-muted"
+            style:margin="0.25rem 0 0"
+            style:font-size="0.88rem"
+          >
+            任意のシード HEX カラー 1 色から、Light / Dark 両モードで WCAG AA
+            コントラスト比 4.5:1 以上を満たす `light-dark()`
+            トークンを即時生成します。
+          </p>
+        </div>
+
+        <Card
+          title="シードカラー & テーマモード切替（localStorage 永続化）"
+          icon="palette"
+        >
+          <div class="aq-cluster" style:justify-content="space-between">
+            <div class="aq-cluster">
+              {#each SEED_PRESETS as preset (preset.hex)}
+                <Chip
+                  label={`${preset.label} (${preset.hex})`}
+                  selected={seedColor.toLowerCase() === preset.hex}
+                  onclick={() => applySeed(preset.hex)}
+                />
+              {/each}
+              <label
+                class="aq-cluster"
+                for="custom-seed-picker"
+                style:cursor="pointer"
+              >
+                <span style:font-size="0.82rem" style:font-weight="600">
+                  自由選択:
+                </span>
+                <input
+                  id="custom-seed-picker"
+                  type="color"
+                  value={seedColor}
+                  aria-label="カスタムシードカラーを選択"
+                  oninput={(e) => applySeed(e.currentTarget.value)}
+                />
+              </label>
+            </div>
+
+            <SegmentedButton
+              value={themeMode}
+              options={[
+                { value: "light", label: "ライト", icon: "light_mode" },
+                { value: "dark", label: "ダーク", icon: "dark_mode" },
+                { value: "system", label: "システム", icon: "brightness_auto" },
+              ]}
+              ariaLabel="カラーモード切替"
+              onchange={(m) => applyThemeMode(m as ThemeMode)}
+            />
+          </div>
+
+          <div class="aq-cluster">
+            <Chip
+              label={`Light Primary Contrast: ${lightPrimaryContrast}:1`}
+              tone="success"
+              icon="verified_user"
+            />
+            <Chip
+              label={`Dark Primary Contrast: ${darkPrimaryContrast}:1`}
+              tone="success"
+              icon="verified_user"
+            />
+          </div>
+        </Card>
+
+        <Card title="生成カラートークン ライブスウォッチ" icon="apps">
+          <div class="demo-swatch-grid">
+            <div
+              class="demo-swatch"
+              style:color="var(--on-primary)"
+              style:background-color="var(--primary)"
+            >
+              <span>--primary</span>
+              <span class="aq-mono">--on-primary</span>
+            </div>
+            <div
+              class="demo-swatch"
+              style:color="var(--on-primary-container)"
+              style:background-color="var(--primary-container)"
+            >
+              <span>--primary-container</span>
+              <span class="aq-mono">--on-primary-container</span>
+            </div>
+            <div
+              class="demo-swatch"
+              style:color="var(--on-secondary)"
+              style:background-color="var(--secondary)"
+            >
+              <span>--secondary</span>
+              <span class="aq-mono">--on-secondary</span>
+            </div>
+            <div
+              class="demo-swatch"
+              style:color="var(--on-tertiary)"
+              style:background-color="var(--tertiary)"
+            >
+              <span>--tertiary</span>
+              <span class="aq-mono">--on-tertiary</span>
+            </div>
+            <div
+              class="demo-swatch"
+              style:color="var(--on-success)"
+              style:background-color="var(--success)"
+            >
+              <span>--success (Harmonized)</span>
+              <span class="aq-mono">--on-success</span>
+            </div>
+            <div
+              class="demo-swatch"
+              style:color="var(--on-warning)"
+              style:background-color="var(--warning)"
+            >
+              <span>--warning (Harmonized)</span>
+              <span class="aq-mono">--on-warning</span>
+            </div>
+            <div
+              class="demo-swatch"
+              style:color="var(--on-info)"
+              style:background-color="var(--info)"
+            >
+              <span>--info (Harmonized)</span>
+              <span class="aq-mono">--on-info</span>
+            </div>
+            <div
+              class="demo-swatch"
+              style:color="var(--on-error)"
+              style:background-color="var(--error)"
+            >
+              <span>--error (Harmonized)</span>
+              <span class="aq-mono">--on-error</span>
+            </div>
+          </div>
+        </Card>
+      </div>
+    </TectScroll>
+  {/if}
+</TectShell>
+
+<!-- Top Layer モーダル内での Popover Select 重なり・非クリップ検証ダイアログ -->
+<Dialog
+  bind:open={modalOpen}
+  title="モーダル内 Top Layer Select 検証"
+  icon="layers"
+  size="sm"
+>
+  <p style:margin="0" style:font-size="0.88rem">
+    &lt;dialog&gt; の内部から `[popover=&quot;auto&quot;]` の Select
+    を開いても、`overflow: hidden`
+    にクリップされず最上位レイヤーに展開され、項目クリックで誤ってダイアログが閉じることもありません。
+  </p>
+  <Select
+    bind:value={dialogRegion}
+    options={REGION_OPTIONS}
+    searchable={true}
+    label="ダイアログ内リージョン選択"
+  />
+  {#snippet footer()}
+    <Button
+      variant="text"
+      onclick={() => {
+        modalOpen = false;
+      }}
+    >
+      閉じる
+    </Button>
+    <Button
+      variant="filled"
+      icon="check"
+      onclick={() => {
+        selectedRegion = dialogRegion;
+        modalOpen = false;
+        toasts.push({
+          message: "リージョン設定を更新しました。",
+          tone: "success",
+        });
+      }}
+    >
+      適用する
+    </Button>
+  {/snippet}
+</Dialog>
+
+<!-- 確認ダイアログプリセット -->
+<Dialog
+  bind:open={confirmOpen}
+  title="テーマ設定を初期化しますか？"
+  icon="warning"
+  size="sm"
+  tone="danger"
+  confirmLabel="初期化する"
+  onConfirm={() => {
+    applySeed(DEFAULT_SEED_COLOR);
+    applyThemeMode("system");
+    confirmOpen = false;
+    toasts.push({
+      message: "テーマ設定を初期値へ戻しました。",
+      tone: "info",
+    });
+  }}
+>
+  <p style:margin="0" style:font-size="0.88rem">
+    カスタムシードカラーと明暗モード固定を解除し、オーシャンブルー既定テーマへ戻します。
+  </p>
+</Dialog>
+
+<!-- 単一 DOM 2ペイン <-> モバイル遷移 SettingsDialog -->
+<SettingsDialog
+  bind:open={settingsOpen}
+  categories={SETTINGS_CATEGORIES}
+  bind:activeCategoryId={settingsCategory}
+>
+  {#snippet panel(category)}
+    {#if category.id === "appearance"}
+      <div class="aq-stack aq-gap-4">
+        <SegmentedButton
+          value={themeMode}
+          label="カラーモード"
+          options={[
+            { value: "light", label: "ライト", icon: "light_mode" },
+            { value: "dark", label: "ダーク", icon: "dark_mode" },
+            { value: "system", label: "システム", icon: "brightness_auto" },
+          ]}
+          onchange={(m) => applyThemeMode(m as ThemeMode)}
+        />
+        <SegmentedButton
+          value={density}
+          label="情報密度"
+          options={[
+            { value: "compact", label: "高密度" },
+            { value: "default", label: "標準" },
+            { value: "comfortable", label: "ゆったり" },
+          ]}
+          onchange={(d) => {
+            density = d as DensityMode;
+          }}
+        />
+      </div>
+    {:else if category.id === "layout"}
+      <div class="aq-stack aq-gap-4">
+        <Switch
+          bind:checked={useSimulatedWidth}
+          label="Tect コンテナ幅シミュレータを有効化"
+          description="ON にすると任意のピクセル幅でのドロワー自動退避を検証できます"
+        />
+        <Slider
+          bind:value={simulatedWidthPx}
+          min={320}
+          max={1240}
+          step={10}
+          unit="px"
+          label="シミュレート幅"
+        />
+      </div>
+    {:else if category.id === "update"}
+      <UpdatePanel
+        currentVersion="1.0.0-pre.1"
+        channel={updateChannel}
+        isSupported={true}
+        statusMessage="現在ご利用中のプレビュービルドは最新です。"
+        onChannelChange={(ch) => {
+          updateChannel = ch;
+        }}
+        onCheck={() => {
+          toasts.push({
+            message: `${updateChannel} チャンネルの更新を確認しました。`,
+            tone: "info",
+          });
+        }}
+      />
+    {:else}
+      <AboutPanel
+        appName="Aquarim UI"
+        version="1.0.0-pre.1"
+        description="Material 3 (HCT) カラートークンと自律構造レイアウト基盤 Tect を備えた汎用 Web アプリケーション UI ライブラリ"
+        license="MPL-2.0"
+        licenseUrl="https://www.mozilla.org/en-US/MPL/2.0/"
+        author="ANKRED"
+        authorUrl="https://ank.red"
+        repositoryUrl="https://github.com/Ank-red/aquarim"
+        icon="water_drop"
+        releases={SAMPLE_RELEASES}
+        licenses={[
+          {
+            name: "Svelte",
+            version: "5.63.1",
+            license: "MIT",
+            url: "https://svelte.dev",
+          },
+        ]}
+      />
+    {/if}
+  {/snippet}
+</SettingsDialog>
+
+<!-- 単体エッジ Drawer -->
+<Drawer
+  bind:open={drawerOpen}
+  side={drawerSide}
+  title={`エッジドロワー (${drawerSide})`}
+>
+  <p style:margin="0" style:font-size="0.88rem">
+    単体で左・右・下シートとして呼び出せるネイティブ &lt;dialog&gt;
+    ベースのモーダルドロワーです。
+  </p>
+  <Switch bind:checked={autoFollow} label="ドロワー内即時トグル設定" />
+</Drawer>
+
+<!-- 常駐 Live Region 付き Top Layer トーストリージョン -->
+<ToastRegion store={toasts} />

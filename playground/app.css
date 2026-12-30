@@ -1,0 +1,47 @@
+/**
+ * プレイグラウンド固有の最小補助スタイル（デモ用のレーダーステージ装飾のみ）
+ */
+.demo-radar-stage {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  inline-size: 100%;
+  block-size: 100%;
+  background:
+    radial-gradient(
+      circle at 50% 50%,
+      color-mix(in oklab, var(--primary) 18%, transparent) 0%,
+      transparent 68%
+    ),
+    repeating-linear-gradient(
+      0deg,
+      color-mix(in oklab, var(--outline-variant) 35%, transparent) 0 1px,
+      transparent 1px 32px
+    ),
+    repeating-linear-gradient(
+      90deg,
+      color-mix(in oklab, var(--outline-variant) 35%, transparent) 0 1px,
+      transparent 1px 32px
+    ),
+    var(--surface-container-lowest);
+  user-select: none;
+}
+
+.demo-swatch-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+  gap: var(--aq-space-2);
+}
+
+.demo-swatch {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-block-size: 4.25rem;
+  padding: var(--aq-space-2) var(--aq-space-3);
+  font-size: 0.76rem;
+  font-weight: 600;
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--aq-radius-md);
+}

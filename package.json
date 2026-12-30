@@ -24,7 +24,8 @@
     "dist",
     "LICENSE",
     "README.md",
-    "README/COMPONENTS.md"
+    "README/COMPONENTS.md",
+    "README/components"
   ],
   "type": "module",
   "sideEffects": [

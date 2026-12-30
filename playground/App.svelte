@@ -129,7 +129,7 @@
           items: [
             "全コンポーネントの HTML 階層・ARIA 結線・ControlField 共通化を実施",
             "Badge / Button / Toast / Callout の全トーン定義を網羅し CSS 重複を解消",
-            "全 40 コンポーネントの DOM / CSS リファレンス README/COMPONENTS.md を同梱",
+            "全 40 コンポーネントの使い方早見表 README/COMPONENTS.md と個別ページを同梱",
           ],
         },
       ],

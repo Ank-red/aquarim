@@ -5,6 +5,7 @@
   } from "../core/rovingFocus.ts";
   import type { SegmentedButtonProps } from "../core/svelteComponentProps.ts";
   import Badge from "./Badge.svelte";
+  import ControlField from "./ControlField.svelte";
   import Icon from "./Icon.svelte";
 
   let {
@@ -23,7 +24,6 @@
   const uid = $props.id();
   let groupEl = $state<HTMLDivElement | null>(null);
 
-  const hasMeta = $derived(Boolean(label || description || error));
   const labelId = $derived(label ? `${uid}-label` : undefined);
   const descId = $derived(description ? `${uid}-desc` : undefined);
   const errId = $derived(error ? `${uid}-err` : undefined);
@@ -71,7 +71,16 @@
   }
 </script>
 
-{#snippet groupContent()}
+<ControlField
+  {label}
+  {description}
+  {error}
+  {layout}
+  {labelId}
+  descriptionId={descId}
+  errorId={errId}
+  bareWhenEmpty
+>
   <div
     bind:this={groupEl}
     class="aq-segmented"
@@ -108,28 +117,4 @@
       </button>
     {/each}
   </div>
-{/snippet}
-
-{#if hasMeta}
-  <div class={["aq-field", layout === "row" && "is-row"]}>
-    <div class="aq-field-meta">
-      {#if label}
-        <span id={labelId} class="aq-field-label">{label}</span>
-      {/if}
-      {#if description}
-        <p id={descId} class="aq-field-desc">{description}</p>
-      {/if}
-      {#if error && layout === "row"}
-        <p id={errId} class="aq-field-error">{error}</p>
-      {/if}
-    </div>
-    <div class="aq-field-control">
-      {@render groupContent()}
-    </div>
-    {#if error && layout !== "row"}
-      <p id={errId} class="aq-field-error">{error}</p>
-    {/if}
-  </div>
-{:else}
-  {@render groupContent()}
-{/if}
+</ControlField>

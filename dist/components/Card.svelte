@@ -2,6 +2,8 @@
   import Icon from "./Icon.svelte";
   const {
     variant = "outlined",
+    as = "div",
+    headingLevel,
     title,
     subtitle,
     icon,
@@ -11,25 +13,27 @@
   } = $props();
 </script>
 
-<div class="aq-card" data-variant={variant}>
+<svelte:element this={as} class="aq-card" data-variant={variant}>
   {#if title || subtitle || icon || headerActions}
-    <div
-      class="aq-cluster"
-      style:justify-content="space-between"
-      style:align-items="flex-start"
-    >
-      <div class="aq-cluster" style:align-items="center">
+    <div class="aq-card-header">
+      <div class="aq-cluster">
         {#if icon}
           <Icon name={icon} size="1.35rem" />
         {/if}
-        <div class="aq-stack" style:--aq-gap="0.1rem">
+        <div class="aq-stack aq-card-heading">
           {#if title}
-            <strong style:font-size="1rem" style:line-height="1.35">
-              {title}
-            </strong>
+            {#if headingLevel === 2}
+              <h2 class="aq-card-title">{title}</h2>
+            {:else if headingLevel === 3}
+              <h3 class="aq-card-title">{title}</h3>
+            {:else if headingLevel === 4}
+              <h4 class="aq-card-title">{title}</h4>
+            {:else}
+              <strong class="aq-card-title">{title}</strong>
+            {/if}
           {/if}
           {#if subtitle}
-            <span class="aq-muted" style:font-size="0.8rem">{subtitle}</span>
+            <span class="aq-card-subtitle">{subtitle}</span>
           {/if}
         </div>
       </div>
@@ -46,13 +50,8 @@
   </div>
 
   {#if footer}
-    <div
-      class="aq-cluster"
-      style:justify-content="flex-end"
-      style:padding-block-start="var(--aq-space-2)"
-      style:border-block-start="1px solid var(--outline-variant)"
-    >
+    <div class="aq-card-footer">
       {@render footer()}
     </div>
   {/if}
-</div>
+</svelte:element>

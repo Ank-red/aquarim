@@ -24,7 +24,7 @@
   ontoggle={handleToggle}
 >
   <summary class="aq-accordion-summary">
-    <span class="aq-cluster" style:flex="1 1 auto">
+    <span class="aq-cluster aq-accordion-heading">
       {#if icon}
         <Icon name={icon} />
       {/if}

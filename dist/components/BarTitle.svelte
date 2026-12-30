@@ -366,9 +366,9 @@
                       {#if isCheckableEntry(entry)}
                         <Icon name={entry.checked ? "check" : ""} size="1rem" />
                       {:else if entry.icon}
-                        <Icon name={entry.icon} size="1.05rem" />
+                        <Icon name={entry.icon} size="1.1rem" />
                       {/if}
-                      <span class="aq-truncate" style:flex="1 1 auto">
+                      <span class="aq-truncate aq-menu-item-label">
                         {entry.label}
                       </span>
                       {#if entry.dot}
@@ -378,11 +378,7 @@
                         <Badge value={entry.badge} tone="secondary" />
                       {/if}
                       {#if entry.shortcut}
-                        <kbd
-                          class="aq-muted aq-mono"
-                          style:margin-inline-start="var(--aq-space-3)"
-                          style:font-size="0.72rem"
-                        >
+                        <kbd class="aq-muted aq-mono aq-menu-shortcut">
                           {entry.shortcut}
                         </kbd>
                       {/if}
@@ -412,7 +408,7 @@
 
     <div class="aq-titlebar-end">
       {#if badges.length > 0}
-        <div class="aq-cluster aq-titlebar-badges" style:--aq-gap="0.25rem">
+        <div class="aq-cluster aq-titlebar-badges">
           {#each badges as badge (badge.id)}
             <Chip
               label={badge.label}

@@ -93,15 +93,15 @@
               : "notifications"}
         size="1.2rem"
       />
-      <div class="aq-stack" style:flex="1 1 auto" style:--aq-gap="0.15rem">
+      <div class="aq-stack aq-toast-body">
         {#if toast.title}
-          <strong style:font-size="0.86rem">{toast.title}</strong>
+          <strong class="aq-toast-title">{toast.title}</strong>
         {/if}
-        <span style:font-size="0.84rem" style:line-height="1.4">
+        <span class="aq-toast-msg">
           {toast.message}
         </span>
         {#if toast.actionLabel && toast.onAction}
-          <div style:margin-block-start="0.25rem">
+          <div class="aq-toast-actions">
             <Button
               variant="tonal"
               size="sm"

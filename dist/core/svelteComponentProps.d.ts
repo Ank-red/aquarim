@@ -45,6 +45,8 @@ export interface TectShellProps {
   readonly navMode?: "rail" | "top" | "none";
   /** UI 全体の情報密度プリセット */
   readonly density?: DensityMode;
+  /** メインワークスペース枠の HTML タグ（単一領域アプリでは `"main"` 指定でランドマーク化可能、既定: `"div"`） */
+  readonly workspaceAs?: "div" | "main";
   /** スキップリンクの移動先要素 ID（指定時は先頭に視覚非表示スキップリンクを配置） */
   readonly skipToId?: string;
   /** スキップリンクの表示テキスト（既定: `"メインコンテンツへ移動"`） */
@@ -104,6 +106,8 @@ export interface TectLayoutProps {
   readonly endIcon?: string;
   /** 退避発生時に上部の自動ドロワートリガーバーを表示するか（既定: `true`） */
   readonly showDockBar?: boolean;
+  /** 中央メイン領域の HTML タグ（既定: `"div"`、ページの主コンテンツ領域である場合は `"main"` 指定推奨） */
+  readonly mainAs?: "div" | "main";
   /** 外部テストやシミュレーション用にコンテナ幅を上書き指定するオプション (px) */
   readonly simulatedWidth?: number;
   /** レイアウト退避ステージ変化時の通知コールバック */
@@ -142,6 +146,8 @@ export interface TectStageProps {
 export interface TectConsoleProps {
   /** コンソール領域の HTML 要素 ID（スキップリンク先等に利用可能） */
   readonly id?: string;
+  /** ルート要素の HTML タグ（既定: `"div"`） */
+  readonly as?: "div" | "main" | "section";
   /** 内側パディングをゼロにするか（既定: `false`） */
   readonly flush?: boolean;
   /** コンソール内コンテンツスニペット */
@@ -151,6 +157,8 @@ export interface TectConsoleProps {
 export interface TectScrollProps {
   /** スクロール領域の HTML 要素 ID（スキップリンク先等に利用可能） */
   readonly id?: string;
+  /** ルート要素の HTML タグ（既定: `"div"`） */
+  readonly as?: "div" | "main" | "section";
   /** 内側コンテンツの最大幅プリセット（既定: `"standard"`） */
   readonly maxWidth?: WorkspaceMaxWidth;
   /** 内側余白をゼロにするか（既定: `false`） */
@@ -160,6 +168,8 @@ export interface TectScrollProps {
 }
 /** `Button` コンポーネントが受け取る Props */
 export interface ButtonProps {
+  /** HTML 要素 ID（外部 `<label for>` 等との結線用） */
+  readonly id?: string;
   /** Material 3 ボタン視覚バリアント（既定: `"filled"`） */
   readonly variant?: ButtonVariant;
   /** 意味的ステータストーン */
@@ -182,6 +192,8 @@ export interface ButtonProps {
   readonly pressed?: boolean;
   /** アクセシビリティ用ラベル */
   readonly ariaLabel?: string;
+  /** 補足説明・エラー要素との関連付け ID 文字列 */
+  readonly ariaDescribedBy?: string;
   /** ホバー時の補足タイトル */
   readonly title?: string;
   /** クリック時コールバック */
@@ -191,10 +203,14 @@ export interface ButtonProps {
 }
 /** `IconButton` コンポーネントが受け取る Props */
 export interface IconButtonProps {
+  /** HTML 要素 ID */
+  readonly id?: string;
   /** 表示するベクターアイコン名 */
   readonly icon: string;
   /** スクリーンリーダー向けの必須アクセシブル名 */
   readonly ariaLabel: string;
+  /** 補足説明要素との関連付け ID 文字列 */
+  readonly ariaDescribedBy?: string;
   /** 視覚バリアント（既定: `"text"`） */
   readonly variant?: ButtonVariant;
   /** 意味的ステータストーン */
@@ -236,8 +252,18 @@ export interface ToolbarProps {
 }
 /** `ControlField` コンポーネントが受け取る Props */
 export interface ControlFieldProps extends FieldMetaProps {
-  /** 紐付ける対象コントロールの `id`（省略可） */
+  /** 紐付ける対象コントロールの `id`（省略時は `<span>` ラベルとして描画） */
   readonly htmlFor?: string;
+  /** ラベル要素に付与する `id`（`role="radiogroup"` 等の `aria-labelledby` 参照用） */
+  readonly labelId?: string;
+  /** 補足説明 `<p>` に付与する `id`（`aria-describedby` 結線用） */
+  readonly descriptionId?: string;
+  /** エラー `<p>` に付与する `id`（`aria-describedby` 結線用） */
+  readonly errorId?: string;
+  /** `.aq-field-control` に追加する補助 CSS クラス名 */
+  readonly controlClass?: string;
+  /** `label` / `description` / `error` がすべて未指定のとき外枠 `.aq-field` を省略して子要素のみ出力するか */
+  readonly bareWhenEmpty?: boolean;
   /** 必須マークを表示するか */
   readonly required?: boolean;
   /** フィールド内のコントロールスニペット */
@@ -401,6 +427,8 @@ export interface RadioGroupProps extends FieldMetaProps {
   readonly variant?: "standard" | "card";
   /** 選択肢の並び方向（既定: `"vertical"`） */
   readonly orientation?: "vertical" | "horizontal";
+  /** `label` 未指定時のアクセシブル名 */
+  readonly ariaLabel?: string;
   /** 全体無効化フラグ */
   readonly disabled?: boolean;
   /** 値変更時のコールバック */
@@ -704,6 +732,10 @@ export interface DataTableProps {
 export interface CardProps {
   /** Material 3 カード視覚バリアント（既定: `"outlined"`） */
   readonly variant?: "outlined" | "filled" | "elevated";
+  /** ルート要素の HTML タグ（既定: `"div"`） */
+  readonly as?: "div" | "section" | "article";
+  /** `title` 指定時に見出し要素（`<h2>`〜`<h4>`）として描画する場合の見出しレベル（省略時は `<strong>`） */
+  readonly headingLevel?: 2 | 3 | 4;
   /** カード見出しテキスト（省略可） */
   readonly title?: string;
   /** カード補足サブタイトル（省略可） */

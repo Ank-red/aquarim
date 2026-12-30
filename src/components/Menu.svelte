@@ -215,7 +215,7 @@
           {:else if entry.icon}
             <Icon name={entry.icon} size="1.1rem" />
           {/if}
-          <span class="aq-truncate" style:flex="1 1 auto">{entry.label}</span>
+          <span class="aq-truncate aq-menu-item-label">{entry.label}</span>
           {#if entry.dot}
             <span class="aq-titlebar-dot" aria-hidden="true"></span>
           {/if}
@@ -223,11 +223,7 @@
             <Badge value={entry.badge} tone="secondary" />
           {/if}
           {#if entry.shortcut}
-            <kbd
-              class="aq-muted aq-mono"
-              style:margin-inline-start="var(--aq-space-3)"
-              style:font-size="0.73rem"
-            >
+            <kbd class="aq-muted aq-mono aq-menu-shortcut">
               {entry.shortcut}
             </kbd>
           {/if}

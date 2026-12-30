@@ -498,6 +498,7 @@
       </div>
 
       <TectLayout
+        mainAs="main"
         startMin={220}
         mainMin={340}
         endMin={260}
@@ -653,7 +654,7 @@
       </TectLayout>
     </div>
   {:else if activeSection === "controls"}
-    <TectScroll id="playground-workspace" maxWidth="wide">
+    <TectScroll as="main" id="playground-workspace" maxWidth="wide">
       <div class="aq-stack aq-gap-6">
         <div class="aq-cluster" style:justify-content="space-between">
           <div>
@@ -841,7 +842,7 @@
       </div>
     </TectScroll>
   {:else if activeSection === "overlays"}
-    <TectScroll id="playground-workspace" maxWidth="wide">
+    <TectScroll as="main" id="playground-workspace" maxWidth="wide">
       <div class="aq-stack aq-gap-6">
         <div>
           <h1 style:margin="0" style:font-size="1.4rem">
@@ -1069,7 +1070,7 @@
       </div>
     </TectScroll>
   {:else}
-    <TectScroll id="playground-workspace" maxWidth="wide">
+    <TectScroll as="main" id="playground-workspace" maxWidth="wide">
       <div class="aq-stack aq-gap-6">
         <div>
           <h1 style:margin="0" style:font-size="1.4rem">

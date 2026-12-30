@@ -43,6 +43,7 @@
 
 <div class="aq-stack aq-gap-4">
   <Card
+    headingLevel={3}
     title="ソフトウェア更新"
     subtitle={`現在のバージョン: ${formatVersionLabel(currentVersion)}`}
     icon="system_update"
@@ -99,12 +100,12 @@
       {/if}
 
       {#if isUpdating}
-        <div class="aq-stack" style:--aq-gap="0.35rem">
-          <div class="aq-cluster" style:justify-content="space-between">
-            <span style:font-size="0.84rem" style:font-weight="600">
+        <div class="aq-stack aq-update-progress">
+          <div class="aq-cluster aq-update-progress-row">
+            <span class="aq-update-progress-label">
               アップデートをダウンロード・適用中...
             </span>
-            <span class="aq-mono" style:font-size="0.8rem">
+            <span class="aq-mono aq-update-progress-pct">
               {progressDetail ?? `${Math.round(progressPercent)}%`}
             </span>
           </div>
@@ -119,16 +120,13 @@
       {#if availableUpdate}
         <Card
           variant="filled"
+          headingLevel={4}
           title={`新しいバージョン ${formatVersionLabel(availableUpdate.version)} が利用可能です`}
           subtitle={availableUpdate.date ?? undefined}
           icon="download"
         >
           {#if availableUpdate.body}
-            <p
-              style:margin="0"
-              style:font-size="0.84rem"
-              style:white-space="pre-wrap"
-            >
+            <p class="aq-update-note">
               {availableUpdate.body}
             </p>
           {/if}
@@ -149,6 +147,7 @@
       {#if availableMajorUpdate}
         <Card
           variant="outlined"
+          headingLevel={4}
           title={`次期メジャー版 ${formatVersionLabel(availableMajorUpdate.version)}`}
           subtitle="大型アップデート"
           icon="upgrade"
@@ -157,11 +156,7 @@
             <Chip label="Major" tone="tertiary" />
           {/snippet}
           {#if availableMajorUpdate.body}
-            <p
-              style:margin="0"
-              style:font-size="0.84rem"
-              style:white-space="pre-wrap"
-            >
+            <p class="aq-update-note">
               {availableMajorUpdate.body}
             </p>
           {/if}

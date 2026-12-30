@@ -7,43 +7,54 @@
     error,
     layout = "stacked",
     htmlFor,
+    labelId,
+    descriptionId,
+    errorId,
+    controlClass,
+    bareWhenEmpty = false,
     required = false,
     children,
   }: ControlFieldProps = $props();
+
+  const hasMeta = $derived(Boolean(label || description || error));
 </script>
 
-<div class={["aq-field", layout === "row" && "is-row"]}>
-  {#if label || description || (error && layout === "row")}
-    <div class="aq-field-meta">
-      {#if label}
-        {#if htmlFor}
-          <label class="aq-field-label" for={htmlFor}>
-            {label}
-            {#if required}
-              <span style:color="var(--error)" aria-hidden="true"> *</span>
-            {/if}
-          </label>
-        {:else}
-          <span class="aq-field-label">
-            {label}
-            {#if required}
-              <span style:color="var(--error)" aria-hidden="true"> *</span>
-            {/if}
-          </span>
+{#if bareWhenEmpty && !hasMeta}
+  {@render children()}
+{:else}
+  <div class={["aq-field", layout === "row" && "is-row"]}>
+    {#if label || description || (error && layout === "row")}
+      <div class="aq-field-meta">
+        {#if label}
+          {#if htmlFor}
+            <label id={labelId} class="aq-field-label" for={htmlFor}>
+              {label}
+              {#if required}
+                <span class="aq-field-required" aria-hidden="true"> *</span>
+              {/if}
+            </label>
+          {:else}
+            <span id={labelId} class="aq-field-label">
+              {label}
+              {#if required}
+                <span class="aq-field-required" aria-hidden="true"> *</span>
+              {/if}
+            </span>
+          {/if}
         {/if}
-      {/if}
-      {#if description}
-        <p class="aq-field-desc">{description}</p>
-      {/if}
-      {#if error && layout === "row"}
-        <p class="aq-field-error">{error}</p>
-      {/if}
+        {#if description}
+          <p id={descriptionId} class="aq-field-desc">{description}</p>
+        {/if}
+        {#if error && layout === "row"}
+          <p id={errorId} class="aq-field-error">{error}</p>
+        {/if}
+      </div>
+    {/if}
+    <div class={["aq-field-control", controlClass]}>
+      {@render children()}
     </div>
-  {/if}
-  <div class="aq-field-control">
-    {@render children()}
+    {#if error && layout !== "row"}
+      <p id={errorId} class="aq-field-error">{error}</p>
+    {/if}
   </div>
-  {#if error && layout !== "row"}
-    <p class="aq-field-error">{error}</p>
-  {/if}
-</div>
+{/if}

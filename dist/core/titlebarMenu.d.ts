@@ -6,7 +6,9 @@ import type {
 } from "./types.js";
 /** 指定メニューに関連付くトリガーボタンと有効な項目ボタン群 */
 export interface MenuDomElements {
+  /** メニューを開閉するトリガー `<button>` 要素 */
   readonly trigger: HTMLButtonElement | null;
+  /** ドロップダウン内の有効なメニュー項目 `<button>` 要素配列 */
   readonly items: HTMLButtonElement[];
 }
 /** メニューエントリが区切り線かどうかを判定する型ガード */

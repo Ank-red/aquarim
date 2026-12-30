@@ -1,3 +1,41 @@
+<!--
+@component
+ネイティブ `<details>` / `<summary>` ベースの折りたたみアコーディオンです。複数の `<Accordion>` に同じ `groupName` を渡すだけで、JS 制御なしの **排他アコーディオン（1 つ開くと他が自動で閉じる）** になります。
+
+@category display
+@when 折りたたみ詳細パネル（同じ `groupName` 指定で排他開閉に対応）
+@quick `<Accordion title="詳細設定" groupName="faq">...</Accordion>`
+
+## 基本的な使い方
+
+```svelte
+<script lang="ts">
+  import { Accordion } from "aquarim/svelte";
+</script>
+
+<div class="aq-stack aq-gap-2">
+  <Accordion title="接続設定の詳細" icon="tune" groupName="faq" open>
+    <p>ポート番号と TLS 証明書パスを指定できます。</p>
+  </Accordion>
+
+  <Accordion title="トラブルシューティング" icon="help" groupName="faq">
+    <p>ファイアウォール設定を確認してください。</p>
+  </Accordion>
+</div>
+```
+
+## 技術仕様（出力 HTML・ARIA・CSS クラス）
+
+- `<summary>` 内に見出しタグを入れるとスクリーンリーダーの展開ボタン意味が損なわれるため、`title` は平文 `<span>` として安全に描画します。
+- CSS `interpolate-size: allow-keywords` と `::details-content` による滑らかな開閉トランジションに対応しています。
+
+```html
+<details class="aq-accordion-item" name="faq" open>
+  <summary class="aq-accordion-summary">...</summary>
+  <div class="aq-accordion-body">...</div>
+</details>
+```
+-->
 <script lang="ts">
   import type { AccordionProps } from "../core/svelteComponentProps.ts";
   import Icon from "./Icon.svelte";

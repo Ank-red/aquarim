@@ -3,6 +3,6 @@ import type { IconButtonProps } from "../core/svelteComponentProps.js";
 
 export type { IconButtonProps };
 
-/** アクセシブル名（ariaLabel）を型レベルで必須化した正方形アイコンボタン */
+/** アイコン単独で操作を表すコンパクトな正円ボタンです。スクリーンリーダー利用者が用途を識別できるよう、型レベルで `ariaLabel` を必須としています。 */
 declare const IconButton: Component<IconButtonProps>;
 export default IconButton;

@@ -3,6 +3,6 @@ import type { SelectProps } from "../core/svelteComponentProps.js";
 
 export type { SelectProps };
 
-/** Top Layer Popover + Anchor 自動反転 + 任意検索フィルタ（Combobox 統合）を備えたカスタムセレクト */
+/** Top Layer（`[popover="auto"]`）上で展開されるドロップダウン選択コントロールです。`<dialog>` モーダルや `overflow: hidden` のパネル内部に置いても切り抜かれず、`searchable` を付けるだけでインクリメンタル絞り込み検索（Combobox 機能）が有効になります。 */
 declare const Select: Component<SelectProps>;
 export default Select;

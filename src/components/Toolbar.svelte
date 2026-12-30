@@ -1,3 +1,40 @@
+<!--
+@component
+複数のアクションボタンやトグルボタンを 1 つの操作バーにまとめ、**単一 Tab ストップ ＋ 矢印キー移動（Roving Tabindex）** を自動付与するツールバーコンテナです。
+
+@category action
+@when 複数ボタンを単一 Tab ストップ＋矢印キー移動の操作バーにまとめるとき
+@quick `<Toolbar ariaLabel="編集操作"><IconButton ... /></Toolbar>`
+
+## 基本的な使い方
+
+内部に `<IconButton>` や `<Button>` を並べるだけでフォーカス可能要素を自動検出し、キーボード移動を統合します。区切り線には `<hr class="aq-toolbar-sep" aria-hidden="true" />` を置きます。
+
+```svelte
+<script lang="ts">
+  import { Button, IconButton, Toolbar } from "aquarim/svelte";
+</script>
+
+<Toolbar ariaLabel="エディタ操作">
+  <IconButton icon="edit" ariaLabel="編集" />
+  <IconButton icon="content_copy" ariaLabel="コピー" />
+  <hr class="aq-toolbar-sep" aria-hidden="true" />
+  <Button size="sm" variant="tonal" icon="save">保存</Button>
+</Toolbar>
+```
+
+縦並びにしたい場合は `orientation="vertical"` を指定します（上下矢印キー移動に切り替わります）。
+
+## 技術仕様（出力 HTML・ARIA・CSS クラス）
+
+- WAI-ARIA Toolbar パターンに準拠し、`Tab` キーでは直前にアクティブだった 1 要素のみにフォーカスが入り、内部移動は矢印キー・`Home`・`End` で行います。
+
+```html
+<div class="aq-toolbar" role="toolbar" tabindex="-1" aria-label="エディタ操作" aria-orientation="horizontal">
+  ...
+</div>
+```
+-->
 <script lang="ts">
   import { resolveRovingKeyIndex } from "../core/rovingFocus.ts";
   import type { ToolbarProps } from "../core/svelteComponentProps.ts";

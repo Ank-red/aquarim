@@ -2,11 +2,13 @@
 
 # `ControlRow`
 
-左側に「アイコン ＋ 項目名 ＋ 説明文」、右側に「ボタン群・バッジ・複数のウィジェットなど任意の要素」を綺麗に整列させる設定行レイアウト部品です。
+> 本ページはソースコード内の `<!-- @component -->` コメントおよび `svelteComponentProps.ts` の JSDoc から自動生成されます。
 
-> 単一の `Switch` や `Select` を横並びにするだけなら、それぞれのコンポーネントに `layout="row"`（`Switch` は既定で `"row"`）を渡すだけで済むため `<ControlRow>` で囲む必要はありません。複数のボタンやステータス表示を組み合わせる行に使います。
+左側に「アイコン ＋ 項目名 ＋ 説明文」、右側に「複数のボタンやステータスバッジ等の任意要素」を綺麗に横並び整列させる設定行レイアウト部品です。
 
 ## 基本的な使い方
+
+単一の `Switch` や `Select` を横並びにするだけなら各部品の `layout="row"` で完結します。右側に複数のアクションや表示を組み合わせたい行に `<ControlRow>` を使います。
 
 ```svelte
 <script lang="ts">
@@ -23,14 +25,14 @@
 </ControlRow>
 ```
 
-## Props / Snippets
+## Props / Snippets (`ControlRowProps`)
 
-| 名前          | 型        | 既定値      | 説明                               |
-| :------------ | :-------- | :---------- | :--------------------------------- |
-| `label`       | `string`  | **必須**    | 左側の項目見出し                   |
-| `description` | `string`  | `undefined` | 左側の補足説明文                   |
-| `icon`        | `string`  | `undefined` | 左端に表示するアイコン名           |
-| `children`    | `Snippet` | **必須**    | 右側に並べるボタンやステータス要素 |
+| 名前          | 型        | 既定値      | 説明                                 |
+| :------------ | :-------- | :---------- | :----------------------------------- |
+| `label`       | `string`  | **必須**    | 左側の設定項目見出し                 |
+| `description` | `string`  | `undefined` | 左側の補足説明文                     |
+| `icon`        | `string`  | `undefined` | 先頭アイコン名                       |
+| `children`    | `Snippet` | **必須**    | 右側に配置するコントロールスニペット |
 
 ## 技術仕様（出力 HTML・ARIA・CSS クラス）
 
@@ -40,11 +42,9 @@
     <svg class="aq-icon" aria-hidden="true">...</svg>
     <div class="aq-field-meta">
       <span class="aq-field-label">ローカルキャッシュの同期</span>
-      <span class="aq-field-desc">最終同期: 3 分前</span>
+      <p class="aq-field-desc">最終同期: 3 分前</p>
     </div>
   </div>
-  <div class="aq-field-control aq-cluster">
-    <!-- children() -->
-  </div>
+  <div class="aq-field-control">...</div>
 </div>
 ```

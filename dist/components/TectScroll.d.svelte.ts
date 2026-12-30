@@ -3,6 +3,6 @@ import type { TectScrollProps } from "../core/svelteComponentProps.js";
 
 export type { TectScrollProps };
 
-/** コンテナクエリ対応・最大幅プリセット付きの独立縦スクロールワークスペース */
+/** `<TectShell>` や `<TectLayout>` の内部で、読みやすい最大コンテンツ幅プリセットと独立した縦スクロール領域を提供するワークスペースコンテナです。 */
 declare const TectScroll: Component<TectScrollProps>;
 export default TectScroll;

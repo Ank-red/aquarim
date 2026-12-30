@@ -2,6 +2,8 @@
 
 # `Callout`
 
+> 本ページはソースコード内の `<!-- @component -->` コメントおよび `svelteComponentProps.ts` の JSDoc から自動生成されます。
+
 画面内に常設して注意喚起・ヒント・エラー原因・次のアクションを伝えるインライン通知バナーです。`tone` を指定するだけで対応する標準アイコンと色相調和（Harmonized）配色が自動適用されます。
 
 ## 基本的な使い方
@@ -23,15 +25,15 @@
 </Callout>
 ```
 
-## Props / Snippets
+## Props / Snippets (`CalloutProps`)
 
-| 名前       | 型         | 既定値             | 説明                                                                                                                 |
-| :--------- | :--------- | :----------------- | :------------------------------------------------------------------------------------------------------------------- |
-| `tone`     | `ToneRole` | `"info"`           | カラートーン（`"info" \| "success" \| "warning" \| "error" \| "primary" \| "secondary" \| "tertiary" \| "neutral"`） |
-| `title`    | `string`   | `undefined`        | 太字の見出し文字列                                                                                                   |
-| `icon`     | `string`   | トーン連動アイコン | 先頭アイコン名の手動上書き（省略時は `success`→`check_circle`, `warning`→`warning`, `error`→`error`, 他→`info`）     |
-| `children` | `Snippet`  | **必須**           | メッセージ本文                                                                                                       |
-| `actions`  | `Snippet`  | `undefined`        | 右側（狭幅時は下部）に配置するアクションボタン領域                                                                   |
+| 名前       | 型         | 既定値      | 説明                                                         |
+| :--------- | :--------- | :---------- | :----------------------------------------------------------- |
+| `tone`     | `ToneRole` | `"info"`    | ステータストーン                                             |
+| `title`    | `string`   | `undefined` | 見出し文字列                                                 |
+| `icon`     | `string`   | `undefined` | アイコン名（省略時は `tone` に応じた標準アイコンを自動選択） |
+| `children` | `Snippet`  | **必須**    | 本文スニペット                                               |
+| `actions`  | `Snippet`  | `undefined` | 右端または下部のアクションスニペット                         |
 
 ## 技術仕様（出力 HTML・ARIA・CSS クラス）
 
@@ -39,11 +41,8 @@
 
 ```html
 <div class="aq-callout" data-tone="error" role="alert">
-  <svg class="aq-icon aq-callout-icon" aria-hidden="true">...</svg>
-  <div class="aq-callout-body">
-    <strong class="aq-callout-title">見出し</strong>
-    <!-- children() -->
-  </div>
-  <div class="aq-cluster"><!-- actions() --></div>
+  <svg class="aq-icon" aria-hidden="true">...</svg>
+  <div class="aq-stack aq-callout-body">...</div>
+  <div class="aq-cluster">...</div>
 </div>
 ```

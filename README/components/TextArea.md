@@ -2,6 +2,8 @@
 
 # `TextArea`
 
+> 本ページはソースコード内の `<!-- @component -->` コメントおよび `svelteComponentProps.ts` の JSDoc から自動生成されます。
+
 入力された行数に応じて高さが自然に自動伸縮（CSS `field-sizing: content`）する複数行テキスト入力エリアです。
 
 ## 基本的な使い方
@@ -23,19 +25,23 @@
 />
 ```
 
-## Props
+## Props / Snippets (`TextAreaProps`)
 
-| 名前                                 | 型                        | 既定値      | 説明                                                                   |
-| :----------------------------------- | :------------------------ | :---------- | :--------------------------------------------------------------------- |
-| `value`                              | `string` (`bind:value`)   | `""`        | 入力テキスト                                                           |
-| `rows`                               | `number`                  | `3`         | 初期最小行数（`field-sizing: content` 未対応ブラウザでの初期高さ基準） |
-| `placeholder`                        | `string`                  | `undefined` | プレースホルダー                                                       |
-| `maxlength`                          | `number`                  | `undefined` | 最大文字数                                                             |
-| `label` / `description` / `error`    | `string`                  | `undefined` | 1 タグ完結フィールドメタ情報                                           |
-| `layout`                             | `"stacked" \| "row"`      | `"stacked"` | ラベルと入力欄の並び方向                                               |
-| `required` / `readonly` / `disabled` | `boolean`                 | `false`     | 必須・読み取り専用・無効化フラグ                                       |
-| `ariaLabel`                          | `string`                  | `undefined` | `label` 省略時のアクセシブル名                                         |
-| `oninput`                            | `(value: string) => void` | `undefined` | 入力変化時のコールバック                                               |
+| 名前                   | 型                        | 既定値      | 説明                                                                                                |
+| :--------------------- | :------------------------ | :---------- | :-------------------------------------------------------------------------------------------------- |
+| `value` (`bind:value`) | `string`                  | `""`        | テキスト内容                                                                                        |
+| `placeholder`          | `string`                  | `undefined` | プレースホルダー                                                                                    |
+| `rows`                 | `number`                  | `3`         | 初期最小行数（CSS `field-sizing: content` 非対応環境での基準行数）                                  |
+| `maxlength`            | `number`                  | `undefined` | 最大文字数                                                                                          |
+| `readonly`             | `boolean`                 | `false`     | 読み取り専用フラグ                                                                                  |
+| `required`             | `boolean`                 | `false`     | 必須フラグ                                                                                          |
+| `disabled`             | `boolean`                 | `false`     | 無効化フラグ                                                                                        |
+| `ariaLabel`            | `string`                  | `undefined` | `label` 未指定時のアクセシブル名                                                                    |
+| `oninput`              | `(value: string) => void` | `undefined` | 入力変化時のコールバック                                                                            |
+| `label`                | `string`                  | `undefined` | ラベル文字列（指定時は `<label>` または `aria-labelledby` を自動結線）                              |
+| `description`          | `string`                  | `undefined` | 補足説明テキスト（自動で `aria-describedby` に結線）                                                |
+| `error`                | `string`                  | `undefined` | バリデーションエラーメッセージ（指定時は `aria-invalid="true"` と `aria-describedby` を自動結線）   |
+| `layout`               | `FieldLayout`             | `"stacked"` | フィールド全体の並び方向（既定はコントロール種別ごとに最適化: 入力系 `"stacked"` / Switch `"row"`） |
 
 ## 技術仕様（出力 HTML・ARIA・CSS クラス）
 
@@ -45,17 +51,9 @@
 <div class="aq-field">
   <div class="aq-field-meta">
     <label class="aq-field-label" for="{id}">運用メモ</label>
-    <p id="{descId}" class="aq-field-desc">
-      改行に合わせて入力欄が自動的に広がります
-    </p>
   </div>
   <div class="aq-field-control">
-    <textarea
-      id="{id}"
-      class="aq-textarea"
-      rows="3"
-      aria-describedby="{descId}"
-    ></textarea>
+    <textarea id="{id}" class="aq-textarea" rows="3"></textarea>
   </div>
 </div>
 ```

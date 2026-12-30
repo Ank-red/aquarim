@@ -7,13 +7,27 @@ import {
   verifyPackageJsonFiles,
 } from "@ankred/toolkit-dev/packageVerify";
 import { compile, compileModule } from "svelte/compiler";
-import { buildAquarimExports } from "../scripts/buildExports.ts";
+import {
+  buildAquarimExports,
+  SVELTE_COMPONENT_LIST,
+} from "../scripts/buildExports.ts";
+import {
+  buildComponentDocsAndSpecs,
+  syncComponentDocFiles,
+} from "../scripts/componentDocs.ts";
 
 const ROOT_DIR = path.resolve(import.meta.dir, "..");
 const DIST_DIR = path.resolve(ROOT_DIR, "dist");
 
 describe("公開パッケージ成果物 (dist/) 同期・互換性検証", () => {
-  test("src/ からビルドされる成果物と dist/ および package.json#exports が完全に一致する", async () => {
+  test("src/ のコード・JSDoc・@component と dist/ および README リファレンスが完全に一致する", async () => {
+    const { markdownFiles } = buildComponentDocsAndSpecs(
+      ROOT_DIR,
+      SVELTE_COMPONENT_LIST,
+    );
+    expect(Object.keys(markdownFiles).length).toBe(41);
+    syncComponentDocFiles(ROOT_DIR, markdownFiles, true);
+
     const expectedFiles = await buildAquarimExports(ROOT_DIR, {
       write: false,
       format: true,

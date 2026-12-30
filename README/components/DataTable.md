@@ -2,7 +2,9 @@
 
 # `DataTable`
 
-列定義と行オブジェクト配列を渡すだけで、Sticky 列ヘッダー、横スクロール時の左端行ヘッダー固定（`rowHeader`）、数値列の右揃え等幅表示（`numeric`）、およびカスタムセルフォーマットを備えたセマンティックなデータ表を描画します。
+> 本ページはソースコード内の `<!-- @component -->` コメントおよび `svelteComponentProps.ts` の JSDoc から自動生成されます。
+
+列スキーマと行オブジェクト配列を渡すだけで、Sticky 列ヘッダー、横スクロール時の左端行ヘッダー固定（`rowHeader`）、数値列の右揃え等幅表示（`numeric`）、およびカスタムセルフォーマットを備えたセマンティックなデータ表を描画します。
 
 ## 基本的な使い方
 
@@ -19,40 +21,27 @@
       numeric: true,
       format: (r) => `${r.latency} ms`,
     },
-    { key: "load", label: "負荷率 (%)", numeric: true },
   ];
 
   const rows = [
-    { id: "n1", node: "Core-01", status: "正常稼働", latency: 12.4, load: 34 },
-    { id: "n2", node: "Edge-02", status: "待機中", latency: 24.1, load: 12 },
+    { id: "n1", node: "Core-01", status: "正常稼働", latency: 12.4 },
+    { id: "n2", node: "Edge-02", status: "待機中", latency: 24.1 },
   ];
 </script>
 
 <DataTable {columns} {rows} caption="クラスター稼働状況一覧" />
 ```
 
-## Props
+## Props / Snippets (`DataTableProps`)
 
-| 名前           | 型                                   | 既定値                 | 説明                                                                                        |
-| :------------- | :----------------------------------- | :--------------------- | :------------------------------------------------------------------------------------------ |
-| `columns`      | `readonly DataTableColumn[]`         | **必須**               | 列スキーマ配列                                                                              |
-| `rows`         | `readonly Record<string, unknown>[]` | **必須**               | 行データ配列                                                                                |
-| `caption`      | `string`                             | `undefined`            | 表のタイトル（`<caption>` 要素として出力）                                                  |
-| `hideCaption`  | `boolean`                            | `false`                | `true` にすると `caption` を視覚的には隠してスクリーンリーダー専用（`.aq-sr-only`）にします |
-| `rowKey`       | `string`                             | `"id"`                 | 各行の一意キーとして参照するプロパティ名                                                    |
-| `emptyMessage` | `string`                             | `"データがありません"` | `rows` が 0 件のときに表示する空状態メッセージ                                              |
-
-### `DataTableColumn` のプロパティ
-
-| プロパティ  | 型                             | 説明                                                                          |
-| :---------- | :----------------------------- | :---------------------------------------------------------------------------- |
-| `key`       | `string`                       | 行オブジェクトから値を読み取るキー名                                          |
-| `label`     | `string`                       | ヘッダーセル表示名                                                            |
-| `numeric`   | `boolean`                      | `true` で等幅数字（`tabular-nums`）＋右揃えを自動適用                         |
-| `rowHeader` | `boolean`                      | `true` で `<th scope="row">` として描画し、横スクロール時に左端へ Sticky 固定 |
-| `align`     | `"start" \| "center" \| "end"` | テキスト整列位置の手動上書き                                                  |
-| `width`     | `string`                       | 列幅の CSS 値（例: `"10rem"`）                                                |
-| `format`    | `(row) => string`              | 表示文字列のカスタム整形関数                                                  |
+| 名前           | 型                                   | 既定値                 | 説明                                                       |
+| :------------- | :----------------------------------- | :--------------------- | :--------------------------------------------------------- |
+| `columns`      | `readonly DataTableColumn[]`         | **必須**               | 列スキーマ配列                                             |
+| `rows`         | `readonly Record<string, unknown>[]` | **必須**               | 行データ配列                                               |
+| `caption`      | `string`                             | `undefined`            | テーブルのアクセシブルな表題（`<caption>` として出力）     |
+| `hideCaption`  | `boolean`                            | `false`                | `caption` を視覚的には隠してスクリーンリーダー専用にするか |
+| `rowKey`       | `string`                             | `"id"`                 | 行の一意キー抽出プロパティ名                               |
+| `emptyMessage` | `string`                             | `"データがありません"` | 行が 0 件のときに表示する空状態テキスト                    |
 
 ## 技術仕様（出力 HTML・ARIA・CSS クラス）
 

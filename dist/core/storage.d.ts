@@ -1,9 +1,10 @@
 /** 安全な `localStorage` 読み書きヘルパー（ストレージ非対応・容量超過時の例外吸収・プロトタイプ汚染遮断） */
-/** `localStorage` から文字列値を安全に読み込む */
+/** `localStorage` から文字列値を安全に読み込む（未保存・例外時は `fallback` を返す） */
 export declare function readStorageString(
   key: string,
   fallback: string,
 ): string;
+/** `localStorage` から文字列値を安全に読み込む（未保存・例外時は `null` を返す） */
 export declare function readStorageString(key: string): string | null;
 /** `localStorage` へ文字列値を安全に書き込む */
 export declare function writeStorageString(key: string, value: string): void;

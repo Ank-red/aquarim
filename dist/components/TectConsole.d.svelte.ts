@@ -3,6 +3,6 @@ import type { TectConsoleProps } from "../core/svelteComponentProps.js";
 
 export type { TectConsoleProps };
 
-/** ページスクロールを持たずビューポート 100% を充填する計器・テレメトリコンソールコンテナ */
+/** ページ全体の縦スクロールを発生させず、親ワークスペースの高さ・幅 100% にぴったり収める計器盤・ダッシュボード・テレメトリ画面向けの固定領域コンテナです。 */
 declare const TectConsole: Component<TectConsoleProps>;
 export default TectConsole;

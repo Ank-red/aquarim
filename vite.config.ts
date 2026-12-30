@@ -1,3 +1,4 @@
+/** `aquarim` 検証プレイグラウンド用の Vite ビルド・開発サーバー設定 */
 import { svelte } from "@sveltejs/vite-plugin-svelte";
 import { defineConfig } from "vite";
 import { aquarimVitePlugin } from "./src/core/vitePlugin.ts";

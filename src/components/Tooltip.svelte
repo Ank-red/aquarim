@@ -1,3 +1,38 @@
+<!--
+@component
+ボタンやアイコンにホバーまたはキーボードフォーカスした際に短い補足説明を浮かび上がらせる Top Layer ツールチップです。`popover="manual"` で動作するため、開いているメニュー（`popover="auto"`）を誤って閉じてしまうことがありません。
+
+@category overlay
+@when ボタンやアイコンのホバー／フォーカス時に補足テキストを表示するとき
+@quick `<Tooltip text="Ctrl+S で保存"><IconButton icon="save" ariaLabel="保存" /></Tooltip>`
+
+## 基本的な使い方
+
+```svelte
+<script lang="ts">
+  import { Button, IconButton, Tooltip } from "aquarim/svelte";
+</script>
+
+<Tooltip text="変更内容をローカルへ即時保存します (Ctrl+S)">
+  <Button variant="tonal" icon="save">保存</Button>
+</Tooltip>
+
+<Tooltip text="接続ステータスを再取得" placement="bottom-center" delayMs={150}>
+  <IconButton icon="refresh" ariaLabel="接続ステータスを再取得" title="" />
+</Tooltip>
+```
+
+## 技術仕様（出力 HTML・ARIA・CSS クラス）
+
+- 外側のロールなし `<span>` ではなく、内部のフォーカス可能要素（`<button>`, `<a>`, `<input>` 等）を自動検出して `aria-describedby="{tipId}"` を動的結線し、アンマウント時にクリーンアップします。
+
+```html
+<span class="aq-tooltip-trigger">
+  <button type="button" class="aq-btn" aria-describedby="{tipId}">...</button>
+</span>
+<div id="{tipId}" popover="manual" role="tooltip" class="aq-tooltip">補足テキスト</div>
+```
+-->
 <script lang="ts">
   import {
     computeAnchoredPosition,
@@ -75,6 +110,7 @@
     }
   }
 
+  // ロールを持たない外側 span ではなく、内側の実際のフォーカス可能要素へ aria-describedby を結線する
   $effect(() => {
     const container = hostEl;
     const hasTip = Boolean(text.trim());
@@ -104,6 +140,7 @@
     };
   });
 
+  // アンマウント時に未発火の遅延タイマーを破棄する
   $effect(() => {
     return () => {
       clearDelayTimer();

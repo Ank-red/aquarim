@@ -1,3 +1,49 @@
+<!--
+@component
+Top Layer（`[popover="auto"]`）上で展開されるドロップダウン選択コントロールです。`<dialog>` モーダルや `overflow: hidden` のパネル内部に置いても切り抜かれず、`searchable` を付けるだけでインクリメンタル絞り込み検索（Combobox 機能）が有効になります。
+
+@category control
+@when モーダル内でも切り抜かれない Top Layer セレクト（`searchable` で絞り込み検索対応）
+@quick `<Select bind:value={region} options={REGIONS} searchable label="接続先" />`
+
+## 基本的な使い方
+
+```svelte
+<script>
+import { Select } from "aquarim/svelte";
+let region = $state("tokyo");
+const REGIONS = [
+  { value: "tokyo", label: "東京メトロポリタン", description: "東日本メイン拠点", icon: "explore" },
+  { value: "osaka", label: "大阪ウエストコア", description: "西日本バックアップ拠点", icon: "layers" },
+  { value: "fukuoka", label: "福岡ベイゲート", badge: "新規", icon: "route" }
+];
+</script>
+
+<Select
+  bind:value={region}
+  options={REGIONS}
+  searchable
+  label="接続先リージョン"
+  description="画面下端では自動的に上方向へ反転して開きます"
+/>
+```
+
+## 技術仕様（出力 HTML・ARIA・CSS クラス）
+
+- CSS Anchor Positioning 対応環境ではネイティブ CSS で追従・端反転し、未対応エンジンでは `computeAnchoredPosition()` でビューポート内に自動反転・クランプします。
+- `ArrowUp` / `ArrowDown` / `Home` / `End` / `Enter` / `Escape` キー操作に対応します。
+
+```html
+<div class="aq-select-host is-full">
+  <button type="button" id="{id}" class="aq-select-trigger" aria-haspopup="listbox" aria-expanded="false">...</button>
+  <div id="{panelId}" popover="auto" class="aq-popover-panel">
+    <div role="listbox" class="aq-stack aq-select-listbox">
+      <button type="button" role="option" class="aq-select-option" aria-selected="true">...</button>
+    </div>
+  </div>
+</div>
+```
+-->
 <script>
   import {
     computeAnchoredPosition,

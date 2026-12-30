@@ -2,11 +2,13 @@
 
 # `UpdatePanel`
 
-デスクトップ／Web アプリの自動更新確認、配信チャンネル切り替え（安定版・プレリリース版・LTS 版）、ダウンロード進捗バー、および同一メジャー更新／次期メジャーアップグレードの案内をまとめた更新管理パネルです。
+> 本ページはソースコード内の `<!-- @component -->` コメントおよび `svelteComponentProps.ts` の JSDoc から自動生成されます。
 
-純粋 TS コアの `createUpdateController()`（`aquarim` ルートから import 可能）と組み合わせて、Tauri Updater 等とそのまま接続できます。
+デスクトップ／Web アプリの自動更新確認、配信チャンネル切り替え（`stable` / `pre-release` / `lts`）、ダウンロード進捗バー、および同一メジャー更新／次期メジャーアップグレードの案内をまとめた更新管理パネルです。
 
 ## 基本的な使い方
+
+純粋 TS コアの `createUpdateController()`（`aquarim` ルートから import 可能）と組み合わせて、Tauri Updater 等のバックエンドとそのまま接続できます。
 
 ```svelte
 <script lang="ts">
@@ -22,11 +24,6 @@
   {channel}
   isChecking={checking}
   statusMessage="現在ご利用中のバージョンは最新です。"
-  availableUpdate={{
-    version: "1.2.1",
-    date: "2026-12-30",
-    notes: "軽微な描画不具合を修正しました。",
-  }}
   onChannelChange={(next) => {
     channel = next;
   }}
@@ -37,33 +34,37 @@
     }, 600);
   }}
   onInstall={(scope) => {
-    // scope: "current" (同一メジャー更新) | "major" (次期メジャーへアップグレード)
+    // scope: "same-major" | "major"
     console.log("インストール開始:", scope);
   }}
 />
 ```
 
-## Props
+## Props / Snippets (`UpdatePanelProps`)
 
-| 名前                                 | 型                                      | 既定値               | 説明                                                                                        |
-| :----------------------------------- | :-------------------------------------- | :------------------- | :------------------------------------------------------------------------------------------ |
-| `currentVersion`                     | `string`                                | **必須**             | 現在のアプリバージョン                                                                      |
-| `channel`                            | `"stable" \| "prerelease" \| "lts"`     | **必須**             | 現在選択中の更新チャンネル                                                                  |
-| `channels`                           | `readonly UpdateChannelOption[]`        | 3 チャンネル標準定義 | 選択可能なチャンネル一覧                                                                    |
-| `isSupported`                        | `boolean`                               | `true`               | `false`（Web ブラウザ版など自動更新非対応環境）のときは案内メッセージのみを表示             |
-| `isChecking` / `isUpdating`          | `boolean`                               | `false`              | 確認中／ダウンロード・適用中フラグ（操作ボタンを自動ロックしスピナー・進捗バーを表示）      |
-| `progressPercent` / `progressDetail` | `number` / `string`                     | `undefined`          | 更新ダウンロード進捗率（`0`〜`100`、省略時は不定バー）と補足文字列（`"4.2 MB / 10 MB"` 等） |
-| `availableUpdate`                    | `AvailableUpdateCandidate \| null`      | `null`               | 同一メジャー系統の利用可能な更新候補（`{ version, date?, notes? }`）                        |
-| `availableMajorUpdate`               | `AvailableUpdateCandidate \| null`      | `null`               | 次期メジャーバージョンのアップグレード候補                                                  |
-| `isLtsEol`                           | `boolean`                               | `false`              | `true` のとき LTS サポート終了（EOL）の警告コールアウトを表示                               |
-| `statusMessage` / `errorMessage`     | `string`                                | `undefined`          | 通常案内メッセージ／エラーメッセージ                                                        |
-| `onChannelChange`                    | `(channel: UpdateChannel) => void`      | `undefined`          | チャンネル変更時コールバック                                                                |
-| `onCheck`                            | `() => void`                            | `undefined`          | 「更新を確認」ボタン押下時コールバック                                                      |
-| `onInstall`                          | `(scope: "current" \| "major") => void` | `undefined`          | 更新適用ボタン押下時コールバック                                                            |
+| 名前                   | 型                                 | 既定値                                                                                                     | 説明                                       |
+| :--------------------- | :--------------------------------- | :--------------------------------------------------------------------------------------------------------- | :----------------------------------------- |
+| `currentVersion`       | `string`                           | **必須**                                                                                                   | 現在のバージョン文字列                     |
+| `channel`              | `UpdateChannel`                    | **必須**                                                                                                   | 現在選択中の更新チャンネル                 |
+| `channels`             | `readonly UpdateChannelOption[]`   | `UPDATE_CHANNEL_OPTIONS`                                                                                   | 選択可能な更新チャンネル一覧               |
+| `isSupported`          | `boolean`                          | `true`                                                                                                     | 自動更新対応環境かどうか                   |
+| `isChecking`           | `boolean`                          | `false`                                                                                                    | 更新確認中フラグ                           |
+| `isUpdating`           | `boolean`                          | `false`                                                                                                    | 更新ダウンロード・適用中フラグ             |
+| `progressPercent`      | `number`                           | `0`                                                                                                        | ダウンロード進捗率（`0`〜`100`）           |
+| `progressDetail`       | `string`                           | `undefined`                                                                                                | 進捗補足文字列（例: `"4.2 MB / 10.5 MB"`） |
+| `availableUpdate`      | `AvailableUpdateCandidate \| null` | `null`                                                                                                     | 同一メジャー系の更新候補                   |
+| `availableMajorUpdate` | `AvailableUpdateCandidate \| null` | `null`                                                                                                     | メジャーアップグレード候補                 |
+| `isLtsEol`             | `boolean`                          | `false`                                                                                                    | LTS サポート終了（EOL）警告フラグ          |
+| `errorMessage`         | `string`                           | `undefined`                                                                                                | エラーメッセージ                           |
+| `statusMessage`        | `string`                           | `undefined`                                                                                                | ステータス案内メッセージ                   |
+| `unsupportedMessage`   | `string`                           | `"自動アップデートはデスクトップアプリ版で利用できます。Web 版はページ再読み込みで最新版が反映されます。"` | 非対応環境向け案内メッセージ               |
+| `onChannelChange`      | `(channel: UpdateChannel) => void` | `undefined`                                                                                                | チャンネル変更コールバック                 |
+| `onCheck`              | `() => void`                       | `undefined`                                                                                                | 更新確認コールバック                       |
+| `onInstall`            | `(scope: UpdateScope) => void`     | `undefined`                                                                                                | 更新インストール実行コールバック           |
 
 ## 技術仕様（出力 HTML・ARIA・CSS クラス）
 
-- `<Card headingLevel={3}>` をルートカードとし、更新候補カードには `headingLevel={4}` を用いることで `<SettingsDialog>`（`<h2>`）内の見出し階層（`h2 → h3 → h4`）を厳密に保ちます。
+- ルートカードを `<Card headingLevel={3}>`、更新候補カードを `headingLevel={4}` とすることで、`<SettingsDialog>`（`<h2>`）内の見出し階層（`h2 → h3 → h4`）を厳密に保ちます。
 
 ```html
 <div class="aq-stack aq-gap-4">
@@ -73,9 +74,7 @@
       <h3 class="aq-card-title">ソフトウェア更新</h3>
       ...
     </div>
-    <div class="aq-stack">
-      <!-- SegmentedButton (更新チャンネル) + Callout + Progress + 更新候補 Card (h4) -->
-    </div>
+    <div class="aq-stack">...</div>
   </div>
 </div>
 ```

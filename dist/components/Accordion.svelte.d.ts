@@ -3,6 +3,6 @@ import type { AccordionProps } from "../core/svelteComponentProps.js";
 
 export type { AccordionProps };
 
-/** ネイティブ <details> と ::details-content 開閉トランジションを活用したアコーディオン */
+/** ネイティブ `<details>` / `<summary>` ベースの折りたたみアコーディオンです。複数の `<Accordion>` に同じ `groupName` を渡すだけで、JS 制御なしの **排他アコーディオン（1 つ開くと他が自動で閉じる）** になります。 */
 declare const Accordion: Component<AccordionProps>;
 export default Accordion;

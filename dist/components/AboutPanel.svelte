@@ -1,3 +1,59 @@
+<!--
+@component
+アプリケーション名・バージョン・開発者リンク・リリース履歴・オープンソースライセンス一覧を整理して表示する情報パネルです。主に [`SettingsDialog`](./SettingsDialog.md) の「ソフトウェア情報」カテゴリ内に配置します。
+
+@category overlay
+@when アプリ概要・外部リンク・更新履歴・OSS ライセンス一覧を表示するとき
+@quick `<AboutPanel appName="My App" version="1.0.0" license="MPL-2.0" {releases} {licenses} />`
+
+## 基本的な使い方
+
+```svelte
+<script>
+import { AboutPanel } from "aquarim/svelte";
+</script>
+
+<AboutPanel
+  appName="Aquarim Studio"
+  version="1.2.0"
+  description="高速テレメトリ可視化ワークベンチ"
+  icon="water_drop"
+  license="MPL-2.0"
+  licenseUrl="https://www.mozilla.org/en-US/MPL/2.0/"
+  author="Example Team"
+  authorUrl="https://example.com"
+  repositoryUrl="https://github.com/example/studio"
+  releases={[
+    {
+      version: "1.2.0",
+      date: "2026-12-30",
+      summary: "マルチペイン自動ドロワー退避に対応",
+      groups: [
+        { label: "新機能", icon: "add_circle", tone: "primary", items: ["TectLayout を追加"] },
+      ],
+    },
+  ]}
+  licenses={[
+    { name: "Svelte", version: "5.63.0", license: "MIT", url: "https://svelte.dev" },
+  ]}
+/>
+```
+
+## 技術仕様（出力 HTML・ARIA・CSS クラス）
+
+- 外部 URL（`licenseUrl`, `authorUrl`, `repositoryUrl`, `licenses[].url`）はすべて `sanitizeExternalUrl()` を通り、`https:` / `http:` / `mailto:` 以外の危険なスキームは自動的に無効化されます。
+- `<Dialog>`（見出し `<h2>`）の内部に置いた際に見出し階層が飛ばないよう、パネル内の見出しは `<h3>` に統一されています。
+
+```html
+<div class="aq-stack aq-gap-4">
+  <div class="aq-card" data-variant="filled">...</div>
+  <section class="aq-stack aq-gap-2" aria-label="リリース履歴">
+    <h3 class="aq-about-section-title">リリース履歴</h3>
+    <details class="aq-accordion-item" open>...</details>
+  </section>
+</div>
+```
+-->
 <script>
   import { sanitizeExternalUrl } from "../core/settingsDialog.js";
   import { formatVersionLabel } from "../core/titlebarLayout.js";

@@ -1,3 +1,54 @@
+<!--
+@component
+デスクトップ／Web アプリの自動更新確認、配信チャンネル切り替え（`stable` / `pre-release` / `lts`）、ダウンロード進捗バー、および同一メジャー更新／次期メジャーアップグレードの案内をまとめた更新管理パネルです。
+
+@category overlay
+@when 自動更新チェック・配信チャンネル切替（安定版 / Pre / LTS）・進捗を表示するとき
+@quick `<UpdatePanel currentVersion="1.0.0" {channel} {availableUpdate} {onCheck} {onInstall} />`
+
+## 基本的な使い方
+
+純粋 TS コアの `createUpdateController()`（`aquarim` ルートから import 可能）と組み合わせて、Tauri Updater 等のバックエンドとそのまま接続できます。
+
+```svelte
+<script lang="ts">
+  import type { UpdateChannel } from "aquarim";
+  import { UpdatePanel } from "aquarim/svelte";
+
+  let channel = $state<UpdateChannel>("stable");
+  let checking = $state(false);
+</script>
+
+<UpdatePanel
+  currentVersion="1.2.0"
+  {channel}
+  isChecking={checking}
+  statusMessage="現在ご利用中のバージョンは最新です。"
+  onChannelChange={(next) => { channel = next; }}
+  onCheck={() => {
+    checking = true;
+    setTimeout(() => { checking = false; }, 600);
+  }}
+  onInstall={(scope) => {
+    // scope: "same-major" | "major"
+    console.log("インストール開始:", scope);
+  }}
+/>
+```
+
+## 技術仕様（出力 HTML・ARIA・CSS クラス）
+
+- ルートカードを `<Card headingLevel={3}>`、更新候補カードを `headingLevel={4}` とすることで、`<SettingsDialog>`（`<h2>`）内の見出し階層（`h2 → h3 → h4`）を厳密に保ちます。
+
+```html
+<div class="aq-stack aq-gap-4">
+  <div class="aq-card" data-variant="outlined">
+    <div class="aq-card-header">...<h3 class="aq-card-title">ソフトウェア更新</h3>...</div>
+    <div class="aq-stack">...</div>
+  </div>
+</div>
+```
+-->
 <script lang="ts">
   import type { UpdatePanelProps } from "../core/svelteComponentProps.ts";
   import { formatVersionLabel } from "../core/titlebarLayout.ts";

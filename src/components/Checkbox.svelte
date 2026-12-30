@@ -1,3 +1,51 @@
+<!--
+@component
+複数選択・規約同意・親子の「一部選択中（`indeterminate`）」状態に対応するチェックボックスです。
+
+@category control
+@when チェック選択・規約同意・親子の一部選択（`indeterminate`）
+@quick `<Checkbox bind:checked={agreed} label="規約に同意する" />`
+
+## 基本的な使い方
+
+```svelte
+<script lang="ts">
+  import { Checkbox } from "aquarim/svelte";
+
+  let agreed = $state(false);
+  let allChecked = $state(false);
+  let partial = $state(true);
+</script>
+
+<Checkbox
+  bind:checked={agreed}
+  label="ライセンス条項に同意する"
+  description="公開前に利用規約をご確認ください"
+/>
+
+<Checkbox
+  bind:checked={allChecked}
+  bind:indeterminate={partial}
+  label="すべてのサブモジュールを選択"
+/>
+```
+
+## 技術仕様（出力 HTML・ARIA・CSS クラス）
+
+- `indeterminate` は HTML 属性ではなく DOM プロパティであるため、`$effect` で `HTMLInputElement.indeterminate` を自動同期します。
+- `label` / `description` / `error` 未指定時は `<input type="checkbox" class="aq-checkbox">` 単一要素のみ出力されます。
+
+```html
+<div class="aq-field">
+  <label class="aq-check-label" for="{id}">
+    <input id="{id}" type="checkbox" class="aq-checkbox" />
+    <span class="aq-field-meta">
+      <span class="aq-field-label">ライセンス条項に同意する</span>
+    </span>
+  </label>
+</div>
+```
+-->
 <script lang="ts">
   import type { CheckboxProps } from "../core/svelteComponentProps.ts";
 
@@ -24,6 +72,7 @@
     [descId, errId].filter(Boolean).join(" ") || undefined,
   );
 
+  // HTML 属性に存在しない indeterminate 状態を DOM プロパティへ同期する
   $effect(() => {
     if (inputEl) {
       inputEl.indeterminate = Boolean(indeterminate);

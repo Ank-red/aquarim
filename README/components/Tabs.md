@@ -2,7 +2,9 @@
 
 # `Tabs`
 
-矢印キー移動（Roving Tabindex）に対応したタブ切り替えコンポーネントです。非表示中のタブパネルにも `hidden="until-found"` を適用するため、**ブラウザのページ内検索（`Ctrl+F`）で隠れているタブ内の文字列がヒットすると、自動的にそのタブへ切り替わります**。
+> 本ページはソースコード内の `<!-- @component -->` コメントおよび `svelteComponentProps.ts` の JSDoc から自動生成されます。
+
+左右矢印キー移動（Roving Tabindex）に対応したタブ切り替えコンポーネントです。非表示中のタブパネルに `hidden="until-found"` を適用するため、**ブラウザのページ内検索（`Ctrl+F`）で隠れているタブ内の文字列がヒットすると自動的にそのタブへ切り替わります**。
 
 ## 基本的な使い方
 
@@ -32,24 +34,24 @@
 </Tabs>
 ```
 
-## Props / Snippets
+## Props / Snippets (`TabsProps`)
 
-| 名前                     | 型                         | 既定値              | 説明                                                                                                      |
-| :----------------------- | :------------------------- | :------------------ | :-------------------------------------------------------------------------------------------------------- |
-| `tabs`                   | `readonly TabItem[]`       | **必須**            | タブ定義配列（`{ id, label, icon?, badge?, disabled? }`）                                                 |
-| `activeId`               | `string` (`bind:activeId`) | 先頭有効タブの `id` | 現在アクティブなタブ `id`                                                                                 |
-| `ariaLabel`              | `string`                   | `undefined`         | タブリスト（`role="tablist"`）のアクセシブル名                                                            |
-| `searchableHiddenPanels` | `boolean`                  | `true`              | 非アクティブパネルを `hidden="until-found"` でページ内検索対象に保つか（`false` の場合は通常の `hidden`） |
-| `onchange`               | `(id: string) => void`     | `undefined`         | タブ切り替え時のコールバック                                                                              |
-| `panel`                  | `Snippet<[TabItem]>`       | **必須**            | 各 `TabItem` に対応するパネル中身を描画するスニペット                                                     |
+| 名前                         | 型                     | 既定値      | 説明                                                                 |
+| :--------------------------- | :--------------------- | :---------- | :------------------------------------------------------------------- |
+| `tabs`                       | `readonly TabItem[]`   | **必須**    | タブ定義一覧                                                         |
+| `activeId` (`bind:activeId`) | `string`               | `undefined` | 現在アクティブなタブ ID                                              |
+| `ariaLabel`                  | `string`               | `undefined` | タブリストのアクセシブル名                                           |
+| `searchableHiddenPanels`     | `boolean`              | `true`      | 非表示タブパネルを `hidden="until-found"` でページ内検索可能に保つか |
+| `onchange`                   | `(id: string) => void` | `undefined` | タブ変更時のコールバック                                             |
+| `panel`                      | `Snippet<[TabItem]>`   | **必須**    | 各タブ ID に対応するパネル内容を描画するスニペット                   |
 
 ## 技術仕様（出力 HTML・ARIA・CSS クラス）
 
-- `role="tablist"` > `<button role="tab" aria-selected aria-controls>` と `<div role="tabpanel" aria-labelledby>` が内部生成 ID で自動結線されます。
+- `role="tablist"` > `<button role="tab" aria-selected aria-controls>` と `<div role="tabpanel" aria-labelledby>` が内部採番 ID で自動結線されます。
 
 ```html
 <div class="aq-tabs">
-  <div class="aq-tablist" role="tablist" aria-label="詳細ビュー切り替え">
+  <div class="aq-tablist" role="tablist">
     <button
       type="button"
       role="tab"
@@ -59,19 +61,8 @@
     >
       ...
     </button>
-    <button
-      type="button"
-      role="tab"
-      class="aq-tab"
-      aria-selected="false"
-      tabindex="-1"
-    >
-      ...
-    </button>
   </div>
-  <div role="tabpanel" class="aq-tabpanel"><!-- アクティブパネル --></div>
-  <div role="tabpanel" class="aq-tabpanel" hidden="until-found">
-    <!-- 非表示パネル -->
-  </div>
+  <div role="tabpanel" class="aq-tabpanel">...</div>
+  <div role="tabpanel" class="aq-tabpanel" hidden="until-found">...</div>
 </div>
 ```

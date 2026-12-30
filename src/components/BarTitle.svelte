@@ -1,3 +1,66 @@
+<!--
+@component
+Web・PWA（Window Controls Overlay 対応）・Tauri v2 デスクトップで共通利用できる統合アプリケーションタイトルバーです。メニューバー（グローバルショートカット対応）、ステータスバッジ、テーマ切替、Tauri ウィンドウ操作（最小化・最大化・閉じる・ドラッグ移動）を 1 つに統合します。
+
+@category layout
+@when メニューバー・テーマ切替・Tauri ウィンドウ操作対応のタイトルバーを置くとき
+@quick `<BarTitle title="My App" version="1.0.0" showThemeToggle />`
+
+## 基本的な使い方
+
+```svelte
+<script lang="ts">
+  import { BarTitle } from "aquarim/svelte";
+  import { createTauriWindowAdapter } from "aquarim/tauri";
+
+  // 非 Tauri 環境（通常ブラウザ・PWA）では自動的に安全な no-op として動作します
+  const windowAdapter = createTauriWindowAdapter();
+</script>
+
+<BarTitle
+  title="Aquarim App"
+  version="1.2.0"
+  icon="water_drop"
+  {windowAdapter}
+  showThemeToggle
+  menus={[
+    {
+      id: "file",
+      label: "ファイル",
+      items: [
+        { id: "save", label: "保存", icon: "save", shortcut: "Ctrl+S", onSelect: () => {} },
+        { kind: "separator" },
+        { id: "settings", label: "設定", icon: "settings", shortcut: "Ctrl+,", onSelect: () => {} },
+      ],
+    },
+  ]}
+  badges={[
+    { id: "sync", label: "同期済み", tone: "success", dot: true },
+  ]}
+/>
+```
+
+Svelte コンポーネント外（Astro や素の TypeScript エントリ等）からは `mountTitlebar({ title: "..." })` で関数マウントも可能です。
+
+## 技術仕様（出力 HTML・ARIA・CSS クラス）
+
+- ルートは `<header class="aq-titlebar">`。メニューバーは WAI-ARIA Menubar パターン（`role="menubar"` + 左右矢印キーでのメニュー間移動 + `popover="manual"` Top Layer 展開）に準拠します。
+- `syncRootCssVars={true}` 指定時は `:root` の `--aq-titlebar-height` と `--aq-safe-top` を自動同期します。
+
+```html
+<header class="aq-titlebar is-flow" data-align="center" aria-label="アプリケーションタイトルバー">
+  <div class="aq-titlebar-start">
+    <div class="aq-titlebar-brand">...</div>
+    <div class="aq-titlebar-menubar" role="menubar" aria-label="アプリケーションメニュー">...</div>
+  </div>
+  <div class="aq-titlebar-center">...</div>
+  <div class="aq-titlebar-end">
+    <div class="aq-cluster aq-titlebar-badges">...</div>
+    <div class="aq-titlebar-caption">...</div>
+  </div>
+</header>
+```
+-->
 <script lang="ts">
   import {
     computeAnchoredPosition,

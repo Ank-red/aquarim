@@ -1,3 +1,40 @@
+<!--
+@component
+連続値やパーセンテージを直感的に調整するレンジスライダーです。右横に現在値（`<output for>`）を自動表示し、`unit` で単位（`%`, `px`, `dB` 等）を添えられます。
+
+@category control
+@when 現在値表示（`<output>`）付きの連続値・パーセンテージ調整スライダー
+@quick `<Slider bind:value={opacity} min={0} max={100} unit="%" label="不透明度" />`
+
+## 基本的な使い方
+
+```svelte
+<script lang="ts">
+  import { Slider } from "aquarim/svelte";
+
+  let opacity = $state(85);
+</script>
+
+<Slider
+  bind:value={opacity}
+  min={0}
+  max={100}
+  step={5}
+  unit="%"
+  label="HUD 不透明度"
+  description="オーバーレイパネルの透過率を調整します"
+/>
+```
+
+## 技術仕様（出力 HTML・ARIA・CSS クラス）
+
+```html
+<div class="aq-slider-wrap">
+  <input id="{id}" type="range" class="aq-slider" min="0" max="100" step="5" value="85" />
+  <output class="aq-slider-value" for="{id}">85%</output>
+</div>
+```
+-->
 <script lang="ts">
   import type { SliderProps } from "../core/svelteComponentProps.ts";
   import ControlField from "./ControlField.svelte";

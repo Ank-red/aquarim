@@ -1,7 +1,9 @@
 /** キーボード入力時の IME 変換中ガードおよび編集可能要素フォーカス判定 */
 /** IME 判定に必要な最小キーボードイベント形状 */
 export interface ImeKeyEventLike {
+  /** IME 変換中フラグ */
   readonly isComposing?: boolean;
+  /** レガシー `keyCode`（Safari / WebKit の IME 変換中 `229` 検出用） */
   readonly keyCode?: number;
 }
 /**

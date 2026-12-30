@@ -3,6 +3,6 @@ import type { ChipProps } from "../core/svelteComponentProps.js";
 
 export type { ChipProps };
 
-/** ステータス表示・トグル選択・削除アクションに対応したコンパクトチップ */
+/** フィルタ条件のトグル選択、選択済みタグの削除（`×` ボタン付き）、または属性ラベル表示に使うコンパクトなピル型チップです。 */
 declare const Chip: Component<ChipProps>;
 export default Chip;

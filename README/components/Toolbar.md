@@ -2,11 +2,13 @@
 
 # `Toolbar`
 
+> 本ページはソースコード内の `<!-- @component -->` コメントおよび `svelteComponentProps.ts` の JSDoc から自動生成されます。
+
 複数のアクションボタンやトグルボタンを 1 つの操作バーにまとめ、**単一 Tab ストップ ＋ 矢印キー移動（Roving Tabindex）** を自動付与するツールバーコンテナです。
 
 ## 基本的な使い方
 
-内部に `<IconButton>` や `<Button>` を並べるだけで自動的にフォーカス可能な子要素を検出し、キーボード操作を統合します。区切り線を入れたい場所には `<hr class="aq-toolbar-sep" aria-hidden="true" />` を置きます。
+内部に `<IconButton>` や `<Button>` を並べるだけでフォーカス可能要素を自動検出し、キーボード移動を統合します。区切り線には `<hr class="aq-toolbar-sep" aria-hidden="true" />` を置きます。
 
 ```svelte
 <script lang="ts">
@@ -21,29 +23,19 @@
 </Toolbar>
 ```
 
-### 縦向きフローティングツールバー（地図 HUD 等）
+縦並びにしたい場合は `orientation="vertical"` を指定します（上下矢印キー移動に切り替わります）。
 
-`orientation="vertical"` を指定すると縦並びになり、上下矢印キーでのフォーカス移動に切り替わります。
-
-```svelte
-<Toolbar ariaLabel="地図カメラ操作" orientation="vertical">
-  <IconButton icon="add" ariaLabel="ズームイン" />
-  <IconButton icon="remove" ariaLabel="ズームアウト" />
-  <IconButton icon="my_location" ariaLabel="現在地" />
-</Toolbar>
-```
-
-## Props / Snippets
+## Props / Snippets (`ToolbarProps`)
 
 | 名前          | 型                           | 既定値         | 説明                                     |
 | :------------ | :--------------------------- | :------------- | :--------------------------------------- |
-| `ariaLabel`   | `string`                     | **必須**       | ツールバー全体の用途を表すアクセシブル名 |
-| `orientation` | `"horizontal" \| "vertical"` | `"horizontal"` | ボタンの並び方向と矢印キー移動軸         |
-| `children`    | `Snippet`                    | **必須**       | ツールバー内に配置するボタン・区切り線群 |
+| `ariaLabel`   | `string`                     | **必須**       | ツールバーの必須アクセシビリティラベル   |
+| `orientation` | `"horizontal" \| "vertical"` | `"horizontal"` | ツールバーの並び方向                     |
+| `children`    | `Snippet`                    | **必須**       | ツールバー内のボタン・区切り線スニペット |
 
 ## 技術仕様（出力 HTML・ARIA・CSS クラス）
 
-- WAI-ARIA Toolbar パターンに準拠し、`Tab` キーでは前回アクティブだった 1 要素のみにフォーカスが入り、ツールバー内は矢印キー（および `Home` / `End`）で高速に移動、次の `Tab` で即座にツールバーを抜けます。
+- WAI-ARIA Toolbar パターンに準拠し、`Tab` キーでは直前にアクティブだった 1 要素のみにフォーカスが入り、内部移動は矢印キー・`Home`・`End` で行います。
 
 ```html
 <div
@@ -53,6 +45,6 @@
   aria-label="エディタ操作"
   aria-orientation="horizontal"
 >
-  <!-- children() (内部の有効要素に自動で tabindex="0" / "-1" を同期) -->
+  ...
 </div>
 ```

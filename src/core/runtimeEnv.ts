@@ -3,11 +3,17 @@ import type { RuntimePlatform } from "./types.ts";
 
 /** Window Controls Overlay を持つ Navigator の最小構造 */
 export interface WcoLikeNavigator {
+  /** ブラウザの User-Agent 文字列 */
   readonly userAgent?: string;
+  /** PWA Window Controls Overlay API オブジェクト */
   readonly windowControlsOverlay?: {
+    /** タイトルバーオーバーレイが現在有効表示中か */
     readonly visible?: boolean;
+    /** 利用可能なタイトルバー矩形を取得する関数 */
     getTitlebarAreaRect?: () => DOMRect;
+    /** オーバーレイ領域変化イベントの購読関数 */
     addEventListener?: (type: "geometrychange", listener: () => void) => void;
+    /** オーバーレイ領域変化イベントの購読解除関数 */
     removeEventListener?: (
       type: "geometrychange",
       listener: () => void,
@@ -17,8 +23,11 @@ export interface WcoLikeNavigator {
 
 /** 環境判定で使用する Window の最小構造 */
 export interface RuntimeLikeWindow {
+  /** Tauri v2 ランタイムが注入する内部オブジェクト */
   readonly __TAURI_INTERNALS__?: unknown;
+  /** WCO 判定に使用する Navigator オブジェクト */
   readonly navigator?: WcoLikeNavigator;
+  /** メディアクエリ照合関数 */
   readonly matchMedia?: (query: string) => { readonly matches: boolean };
 }
 

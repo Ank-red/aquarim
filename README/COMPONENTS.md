@@ -1,19 +1,8 @@
 # `aquarim` コンポーネント使い方ガイド & 一覧
 
-やりたいことからコンポーネントを素早く選び、すぐに書き始めるためのクイックリファレンスです。
-全 Props・スニペット・応用例・技術仕様（出力 HTML / WAI-ARIA / CSS クラス）は、表内のリンクから各コンポーネントの個別ページ（[`README/components/`](./components/)）を参照してください。
+> 本ドキュメントおよび [`README/components/*.md`](./components/) は、各コンポーネントの `<!-- @component -->` と Props 型 JSDoc を正本として `bun run fmt`（`build:exports`）で自動生成されます。
 
----
-
-## 目次
-
-1. [最初に覚える 3 つの共通ルール](#1-最初に覚える-3-つの共通ルール)
-2. [レイアウト & シェル（7 種）](#21-レイアウト--シェル7-種)
-3. [アクション & ツールバー（4 種）](#22-アクション--ツールバー4-種)
-4. [入力・選択 & フィールド枠（12 種）](#23-入力選択--フィールド枠12-種)
-5. [オーバーレイ・設定・通知（8 種）](#24-オーバーレイ設定通知8-種)
-6. [表示・進捗・データ・アイコン（9 種）](#25-表示進捗データアイコン9-種)
-7. [内蔵アイコン一覧 & CSS トークン早見表](#3-内蔵アイコン一覧--css-トークン早見表)
+やりたいことからコンポーネントを素早く選び、すぐに書き始めるためのクイックリファレンスです。全 Props・スニペット・応用例・技術仕様（出力 HTML / WAI-ARIA / CSS クラス）は、表内のリンクから全 40 種の個別ページを参照してください。
 
 ---
 
@@ -40,7 +29,7 @@
 
 ### ② 並びと余白は `.aq-stack` / `.aq-cluster` / `.aq-grid` で組む
 
-素の HTML タグ（`<header>`, `<main>`, `<section>` 等）には余白やレイアウトを一切強制しません。要素を並べるときは以下のクラスを使います。また、全コンポーネントの CSS は詳細度 `0`（`:where(.aq-*)`）で定義されているため、利用側のクラスや Svelte `<style>` から `!important` なしでそのまま上書きできます。
+素の HTML タグ（`<header>`, `<main>`, `<section>` 等）には余白やレイアウトを一切強制しません。また、全コンポーネントの CSS は詳細度 `0`（`:where(.aq-*)`）で定義されているため、利用側のクラスや Svelte `<style>` から `!important` なしでそのまま上書きできます。
 
 | クラス            | 役割                                                                                | よく一緒に使う補助クラス                                  |
 | :---------------- | :---------------------------------------------------------------------------------- | :-------------------------------------------------------- |
@@ -72,7 +61,7 @@ theme.setSeedColor("#2e7d32"); // 任意の 1 色から M3 全トークンを再
 | コンポーネント                                   | いつ使うか                                                                                  | 最短の書き方                                                                                       |
 | :----------------------------------------------- | :------------------------------------------------------------------------------------------ | :------------------------------------------------------------------------------------------------- |
 | [**`TectShell`**](./components/TectShell.md)     | アプリ全体の `100dvh` 骨格（タイトルバー＋ナビ＋メイン領域）を作るとき                      | `<TectShell navMode="rail" skipToId="main">{#snippet titlebar()}...{/snippet}...</TectShell>`      |
-| [**`BarTitle`**](./components/BarTitle.md)       | メニューバー・テーマ切替・Tauri ウィンドウ操作対応のタイトルバーを置くとき                  | `<BarTitle title="My App" version="1.0.0" visibility="always" showThemeToggle />`                  |
+| [**`BarTitle`**](./components/BarTitle.md)       | メニューバー・テーマ切替・Tauri ウィンドウ操作対応のタイトルバーを置くとき                  | `<BarTitle title="My App" version="1.0.0" showThemeToggle />`                                      |
 | [**`AppNav`**](./components/AppNav.md)           | PC 左レール（または上部バー）とモバイル下部バーを単一 DOM で自動切替するとき                | `<AppNav items={NAV_ITEMS} bind:activeId={section} />`                                             |
 | [**`TectLayout`**](./components/TectLayout.md)   | 幅不足のサイドカラムを **単一 DOM のまま自動で左右ドロワーへ退避** させたいとき             | `<TectLayout mainAs="main" startMin={220} mainMin={420} endMin={260}>...</TectLayout>`             |
 | [**`TectStage`**](./components/TectStage.md)     | 地図・Canvas 等の背面 100% 領域の上にポインタ透過 HUD ボタン群を重ねるとき                  | `<TectStage>{#snippet stage()}<canvas />{/snippet}{#snippet hudTopEnd()}...{/snippet}</TectStage>` |
@@ -92,6 +81,8 @@ theme.setSeedColor("#2e7d32"); // 任意の 1 色から M3 全トークンを再
 
 | コンポーネント                                     | いつ使うか                                                                           | 最短の書き方                                                                        |
 | :------------------------------------------------- | :----------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------- |
+| [**`ControlField`**](./components/ControlField.md) | `<input type="color">` 等の独自要素に標準のラベル・補足・エラー枠を付けるとき        | `<ControlField label="色" htmlFor="c"><input id="c" type="color" /></ControlField>` |
+| [**`ControlRow`**](./components/ControlRow.md)     | 左に「アイコン＋見出し＋説明」、右に複数のボタンやバッジを並べる設定行               | `<ControlRow icon="sync" label="同期"><Button size="sm">実行</Button></ControlRow>` |
 | [**`TextInput`**](./components/TextInput.md)       | 1 行テキスト・URL・メール・パスワード入力（IME 変換中 Enter 誤発火防止付き）         | `<TextInput bind:value={text} label="名前" required />`                             |
 | [**`NumberInput`**](./components/NumberInput.md)   | 単位表示・上下限クランプ・`±` ステッパー付きの数値入力                               | `<NumberInput bind:value={count} min={1} max={64} unit="並列" label="並列数" />`    |
 | [**`SearchInput`**](./components/SearchInput.md)   | クリアボタンと IME セーフ Enter 検索を備えた検索ボックス                             | `<SearchInput bind:value={query} placeholder="キーワード検索..." onSearch={run} />` |
@@ -102,8 +93,6 @@ theme.setSeedColor("#2e7d32"); // 任意の 1 色から M3 全トークンを再
 | [**`RadioGroup`**](./components/RadioGroup.md)     | 単一選択ラジオボタン、またはアイコン＋説明付きの選択カード（`variant="card"`）       | `<RadioGroup bind:value={plan} variant="card" label="方式" options={PLANS} />`      |
 | [**`Slider`**](./components/Slider.md)             | 現在値表示（`<output>`）付きの連続値・パーセンテージ調整スライダー                   | `<Slider bind:value={opacity} min={0} max={100} unit="%" label="不透明度" />`       |
 | [**`FileTrigger`**](./components/FileTrigger.md)   | ファイル選択ボタン（`mode="button"`）またはドラッグ＆ドロップ枠（`mode="dropzone"`） | `<FileTrigger mode="dropzone" accept="image/*" multiple onFiles={handleFiles} />`   |
-| [**`ControlField`**](./components/ControlField.md) | `<input type="color">` 等の独自要素に標準のラベル・補足・エラー枠を付けるとき        | `<ControlField label="色" htmlFor="c"><input id="c" type="color" /></ControlField>` |
-| [**`ControlRow`**](./components/ControlRow.md)     | 左に「アイコン＋見出し＋説明」、右に複数のボタンやバッジを並べる設定行               | `<ControlRow icon="sync" label="同期"><Button size="sm">実行</Button></ControlRow>` |
 
 ### 2.4 オーバーレイ・設定・通知（8 種）
 
@@ -143,8 +132,6 @@ theme.setSeedColor("#2e7d32"); // 任意の 1 色から M3 全トークンを再
 `add`, `add_circle`, `analytics`, `apps`, `arrow_back`, `arrow_drop_down`, `arrow_forward`, `brightness_auto`, `bug_report`, `build`, `check`, `check_circle`, `chevron_left`, `chevron_right`, `close`, `code`, `content_copy`, `crop_square`, `dark_mode`, `dashboard`, `delete`, `desktop_windows`, `directions_bus`, `directions_car`, `directions_walk`, `dock_to_left`, `dock_to_right`, `download`, `edit`, `error`, `expand_more`, `explore`, `filter_none`, `flag`, `folder_open`, `help`, `history`, `home`, `info`, `layers`, `light_mode`, `lock`, `lock_open`, `map`, `menu`, `more_horiz`, `more_vert`, `my_location`, `notifications`, `open_in_new`, `palette`, `push_pin`, `refresh`, `remove`, `route`, `save`, `search`, `send`, `settings`, `speed`, `swap_horiz`, `sync`, `system_update`, `table_chart`, `tune`, `upgrade`, `upload_file`, `verified_user`, `visibility`, `visibility_off`, `warning`, `water_drop`, `wifi_tethering`
 
 ### 主要 CSS カスタムプロパティ（Light / Dark 自動連動）
-
-アプリ独自のスタイルを書く際も、以下の CSS 変数を参照するだけで現在のテーマ・シードカラーに自動追従します。
 
 | 用途                       | CSS カスタムプロパティ                                                                                                                                                                                                                                                                             |
 | :------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

@@ -1,3 +1,45 @@
+<!--
+@component
+単位表記（`unit`）、最小・最大値クランプ付きの `±` ステッパーボタン、および桁ずれしない等幅数字（`tabular-nums`）を備えた数値入力コントロールです。
+
+@category control
+@when 単位表示・上下限クランプ・`±` ステッパー付きの数値入力
+@quick `<NumberInput bind:value={count} min={1} max={64} unit="並列" label="並列数" />`
+
+## 基本的な使い方
+
+```svelte
+<script>
+import { NumberInput } from "aquarim/svelte";
+let workers = $state(8);
+</script>
+
+<NumberInput
+  bind:value={workers}
+  label="最大ワーカー並列数"
+  description="1 〜 64 の範囲で指定できます"
+  min={1}
+  max={64}
+  step={1}
+  unit="並列"
+/>
+```
+
+## 技術仕様（出力 HTML・ARIA・CSS クラス）
+
+- ブラウザ固有の不揃いなネイティブスピンボタンを CSS で非表示にし、タッチ操作しやすい `<IconButton size="sm">` ステッパーに統一しています。
+
+```html
+<div class="aq-input-box has-trailing">
+  <input id="{id}" type="number" class="aq-input aq-tabular" />
+  <span class="aq-muted aq-mono aq-number-unit">並列</span>
+  <div class="aq-cluster aq-number-steppers">
+    <button type="button" class="aq-btn aq-icon-btn is-sm" aria-label="値を減らす">...</button>
+    <button type="button" class="aq-btn aq-icon-btn is-sm" aria-label="値を増やす">...</button>
+  </div>
+</div>
+```
+-->
 <script>
   import ControlField from "./ControlField.svelte";
   import IconButton from "./IconButton.svelte";

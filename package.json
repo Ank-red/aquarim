@@ -1,0 +1,97 @@
+{
+  "name": "aquarim",
+  "version": "1.0.0-pre.1",
+  "private": false,
+  "description": "Material 3 カラートークンと自律構造レイアウト基盤 Tect を備えた汎用 Web アプリケーション UI ライブラリ",
+  "homepage": "https://github.com/Ank-red/aquarim",
+  "bugs": {
+    "url": "https://github.com/Ank-red/aquarim/issues"
+  },
+  "license": "MPL-2.0",
+  "author": {
+    "name": "ANKRED",
+    "url": "https://ank.red",
+    "social": {
+      "x": "https://x.com/_ankred",
+      "misskey": "https://misskey.io/@Ankred"
+    }
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Ank-red/aquarim.git"
+  },
+  "files": [
+    "dist",
+    "LICENSE",
+    "README.md"
+  ],
+  "type": "module",
+  "sideEffects": [
+    "*.css"
+  ],
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./svelte": {
+      "types": "./dist/svelte.d.ts",
+      "svelte": "./dist/svelte.js",
+      "default": "./dist/svelte.js"
+    },
+    "./tauri": {
+      "types": "./dist/core/tauriWindow.d.ts",
+      "default": "./dist/core/tauriWindow.js"
+    },
+    "./vite": {
+      "types": "./dist/core/vitePlugin.d.ts",
+      "default": "./dist/core/vitePlugin.js"
+    },
+    "./styles.css": "./dist/styles.css"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "dev": "bun --bun vite",
+    "build": "bun --bun vite build",
+    "build:exports": "bun run ./scripts/buildExports.ts",
+    "prepublishOnly": "bun run build:exports && ank-dev assert-stable",
+    "preview": "bun --bun vite preview",
+    "fmt": "ank-fmt",
+    "check": "ank-check",
+    "test": "bun test",
+    "changelog": "ank-changelog",
+    "release": "ank-release"
+  },
+  "devDependencies": {
+    "@ankred/toolkit-dev": "^1.5.1",
+    "@sveltejs/vite-plugin-svelte": "^7.4.0",
+    "@tauri-apps/api": "^2.13.0",
+    "@tsconfig/svelte": "^5.0.9",
+    "@types/bun": "^1.5.0",
+    "knip": "^6.58.0",
+    "svelte": "^5.63.0",
+    "svelte-check": "^4.8.2",
+    "typescript": "^6.0.3",
+    "vite": "^8.4.6"
+  },
+  "peerDependencies": {
+    "@tauri-apps/api": "^2.0.0",
+    "svelte": "^5.0.0"
+  },
+  "peerDependenciesMeta": {
+    "@tauri-apps/api": {
+      "optional": true
+    }
+  },
+  "appTitle": "Aquarim UI",
+  "toolkitDev": {
+    "release": {
+      "changelogFile": "README/CHANGELOG.md"
+    }
+  }
+}

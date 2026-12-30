@@ -27,12 +27,7 @@
 <div class="aq-table-wrap">
   <table class="aq-table">
     {#if caption}
-      <caption
-        class={[hideCaption && "aq-sr-only"]}
-        style:padding="0.6rem 0.85rem"
-        style:font-weight="600"
-        style:text-align="start"
-      >
+      <caption class={["aq-table-caption", hideCaption && "aq-sr-only"]}>
         {caption}
       </caption>
     {/if}
@@ -55,9 +50,7 @@
         <tr>
           <td
             colspan={Math.max(1, columns.length)}
-            class="aq-muted"
-            style:padding="var(--aq-space-5)"
-            style:text-align="center"
+            class="aq-muted aq-table-empty"
           >
             {emptyMessage}
           </td>

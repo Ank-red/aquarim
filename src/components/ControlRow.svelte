@@ -6,7 +6,7 @@
 </script>
 
 <div class="aq-field is-row">
-  <div class="aq-cluster" style:flex="1 1 auto" style:align-items="flex-start">
+  <div class="aq-cluster aq-control-row-lead">
     {#if icon}
       <Icon name={icon} size="1.25rem" />
     {/if}

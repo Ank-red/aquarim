@@ -12,6 +12,7 @@
     SelectValue,
   } from "../core/types.ts";
   import Badge from "./Badge.svelte";
+  import ControlField from "./ControlField.svelte";
   import Icon from "./Icon.svelte";
 
   let {
@@ -191,7 +192,16 @@
   }
 </script>
 
-{#snippet selectControl()}
+<ControlField
+  {label}
+  {description}
+  {error}
+  {layout}
+  htmlFor={triggerId}
+  descriptionId={descId}
+  errorId={errId}
+  bareWhenEmpty
+>
   <div class={["aq-select-host", (full || hasMeta) && "is-full"]}>
     <button
       bind:this={triggerEl}
@@ -209,7 +219,7 @@
       onclick={togglePanel}
       onkeydown={handleTriggerKeyDown}
     >
-      <span class="aq-cluster" style:min-inline-size="0">
+      <span class="aq-cluster aq-select-trigger-label">
         {#if selectedOption?.icon}
           <Icon name={selectedOption.icon} />
         {/if}
@@ -239,11 +249,7 @@
       onkeydown={handlePanelKeyDown}
     >
       {#if searchable}
-        <div
-          class="aq-input-box"
-          style:min-block-size="2.15rem"
-          style:margin-block-end="0.25rem"
-        >
+        <div class="aq-input-box aq-select-filter">
           <Icon name="search" size="1rem" />
           <input
             bind:this={searchInputEl}
@@ -264,34 +270,27 @@
       <div
         role="listbox"
         aria-label={label ?? ariaLabel ?? placeholder}
-        class="aq-stack"
-        style:--aq-gap="2px"
+        class="aq-stack aq-select-listbox"
       >
         {#if filteredOptions.length === 0}
-          <div
-            class="aq-muted"
-            style:padding="0.5rem 0.65rem"
-            style:font-size="0.82rem"
-          >
-            一致する選択肢がありません
-          </div>
+          <div class="aq-muted aq-select-empty">一致する選択肢がありません</div>
         {:else}
           {#each filteredOptions as opt, idx (opt.value)}
             <button
               type="button"
               role="option"
-              class="aq-select-option"
+              class={[
+                "aq-select-option",
+                searchable && idx === highlightedIndex && "is-highlighted",
+              ]}
               aria-selected={opt.value === value}
               disabled={opt.disabled}
-              style:outline={searchable && idx === highlightedIndex
-                ? "2px solid var(--primary)"
-                : undefined}
               onclick={() => selectValue(opt.value)}
             >
               {#if opt.icon}
                 <Icon name={opt.icon} />
               {/if}
-              <span class="aq-field-meta" style:flex="1 1 auto">
+              <span class="aq-field-meta aq-select-option-meta">
                 <span class="aq-truncate">{opt.label}</span>
                 {#if opt.description}
                   <span class="aq-field-desc">{opt.description}</span>
@@ -309,28 +308,4 @@
       </div>
     </div>
   </div>
-{/snippet}
-
-{#if hasMeta}
-  <div class={["aq-field", layout === "row" && "is-row"]}>
-    <div class="aq-field-meta">
-      {#if label}
-        <label class="aq-field-label" for={triggerId}>{label}</label>
-      {/if}
-      {#if description}
-        <p id={descId} class="aq-field-desc">{description}</p>
-      {/if}
-      {#if error && layout === "row"}
-        <p id={errId} class="aq-field-error">{error}</p>
-      {/if}
-    </div>
-    <div class="aq-field-control">
-      {@render selectControl()}
-    </div>
-    {#if error && layout !== "row"}
-      <p id={errId} class="aq-field-error">{error}</p>
-    {/if}
-  </div>
-{:else}
-  {@render selectControl()}
-{/if}
+</ControlField>

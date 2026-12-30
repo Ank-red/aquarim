@@ -3,17 +3,15 @@
 
   const {
     id,
+    as = "div",
     maxWidth = "standard",
     flush = false,
     children,
   }: TectScrollProps = $props();
 </script>
 
-<div {id} class="aq-scroll">
-  <div
-    class="aq-scroll-inner is-{maxWidth}"
-    style:padding={flush ? "0" : undefined}
-  >
+<svelte:element this={as} {id} class="aq-scroll">
+  <div class={["aq-scroll-inner", `is-${maxWidth}`, flush && "is-flush"]}>
     {@render children()}
   </div>
-</div>
+</svelte:element>

@@ -21,6 +21,7 @@
     startIcon = "dock_to_left",
     endIcon = "dock_to_right",
     showDockBar = true,
+    mainAs = "div",
     simulatedWidth,
     onModeChange,
     start,
@@ -115,8 +116,13 @@
     if (!closingSide) return;
     openDrawer = null;
     if (restoreTriggerFocus && dockBarEl) {
-      const selector = `[data-aq-dock-host="${closingSide}"] button`;
-      dockBarEl.querySelector(selector)?.focus();
+      const targetId = `${uid}-dock-${closingSide}`;
+      for (const btn of dockBarEl.querySelectorAll("button")) {
+        if (btn.id === targetId) {
+          btn.focus();
+          break;
+        }
+      }
     }
   }
   function toggleDrawer(side) {
@@ -210,36 +216,30 @@
 >
   {#if showDockBar && (tectState.startDocked || tectState.endDocked)}
     <div bind:this={dockBarEl} class="aq-tect-dock-bar">
-      <div>
-        {#if tectState.startDocked}
-          <span data-aq-dock-host="start">
-            <Button
-              variant={openDrawer === "start" ? "tonal" : "outlined"}
-              size="sm"
-              icon={startIcon}
-              pressed={openDrawer === "start"}
-              onclick={() => toggleDrawer("start")}
-            >
-              {startLabel}
-            </Button>
-          </span>
-        {/if}
-      </div>
-      <div>
-        {#if tectState.endDocked}
-          <span data-aq-dock-host="end">
-            <Button
-              variant={openDrawer === "end" ? "tonal" : "outlined"}
-              size="sm"
-              icon={endIcon}
-              pressed={openDrawer === "end"}
-              onclick={() => toggleDrawer("end")}
-            >
-              {endLabel}
-            </Button>
-          </span>
-        {/if}
-      </div>
+      {#if tectState.startDocked}
+        <Button
+          id={`${uid}-dock-start`}
+          variant={openDrawer === "start" ? "tonal" : "outlined"}
+          size="sm"
+          icon={startIcon}
+          pressed={openDrawer === "start"}
+          onclick={() => toggleDrawer("start")}
+        >
+          {startLabel}
+        </Button>
+      {/if}
+      {#if tectState.endDocked}
+        <Button
+          id={`${uid}-dock-end`}
+          variant={openDrawer === "end" ? "tonal" : "outlined"}
+          size="sm"
+          icon={endIcon}
+          pressed={openDrawer === "end"}
+          onclick={() => toggleDrawer("end")}
+        >
+          {endLabel}
+        </Button>
+      {/if}
     </div>
   {/if}
 
@@ -262,13 +262,20 @@
         aria-modal={tectState.startDocked && openDrawer === "start"
           ? "true"
           : undefined}
-        aria-label={startLabel}
+        aria-labelledby={tectState.startDocked
+          ? `${startPaneId}-title`
+          : undefined}
+        aria-label={tectState.startDocked ? undefined : startLabel}
         inert={tectState.startInline && openDrawer === "end" ? true : undefined}
         style:--_pane-w={`${Math.max(startMin, startWidth)}px`}
       >
         {#if tectState.startDocked}
-          <div class="aq-tect-drawer-header">
-            <strong style:font-size="0.92rem">{startLabel}</strong>
+          <div class="aq-dialog-header">
+            <div class="aq-dialog-title-group">
+              <h2 id={`${startPaneId}-title`} class="aq-dialog-title">
+                {startLabel}
+              </h2>
+            </div>
             <IconButton
               icon="close"
               size="sm"
@@ -304,9 +311,13 @@
       {/if}
     {/if}
 
-    <div class="aq-tect-main" inert={openDrawer !== null ? true : undefined}>
+    <svelte:element
+      this={mainAs}
+      class="aq-tect-main"
+      inert={openDrawer !== null ? true : undefined}
+    >
       {@render children()}
-    </div>
+    </svelte:element>
 
     {#if end}
       {#if resizable && tectState.endInline}
@@ -336,13 +347,18 @@
         aria-modal={tectState.endDocked && openDrawer === "end"
           ? "true"
           : undefined}
-        aria-label={endLabel}
+        aria-labelledby={tectState.endDocked ? `${endPaneId}-title` : undefined}
+        aria-label={tectState.endDocked ? undefined : endLabel}
         inert={tectState.endInline && openDrawer === "start" ? true : undefined}
         style:--_pane-w={`${Math.max(endMin, endWidth)}px`}
       >
         {#if tectState.endDocked}
-          <div class="aq-tect-drawer-header">
-            <strong style:font-size="0.92rem">{endLabel}</strong>
+          <div class="aq-dialog-header">
+            <div class="aq-dialog-title-group">
+              <h2 id={`${endPaneId}-title`} class="aq-dialog-title">
+                {endLabel}
+              </h2>
+            </div>
             <IconButton
               icon="close"
               size="sm"

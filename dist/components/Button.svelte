@@ -2,6 +2,7 @@
   import Icon from "./Icon.svelte";
   import Progress from "./Progress.svelte";
   const {
+    id,
     variant = "filled",
     tone,
     size = "md",
@@ -13,6 +14,7 @@
     loading = false,
     pressed,
     ariaLabel,
+    ariaDescribedBy,
     title,
     onclick,
     children,
@@ -21,6 +23,7 @@
 </script>
 
 <button
+  {id}
   {type}
   class={[
     "aq-btn",
@@ -34,6 +37,7 @@
   aria-busy={loading ? "true" : undefined}
   aria-pressed={pressed}
   aria-label={ariaLabel}
+  aria-describedby={ariaDescribedBy}
   {title}
   {onclick}
 >

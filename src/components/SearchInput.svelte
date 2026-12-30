@@ -1,7 +1,9 @@
 <script lang="ts">
   import { isImeComposing } from "../core/domInput.ts";
   import type { SearchInputProps } from "../core/svelteComponentProps.ts";
+  import ControlField from "./ControlField.svelte";
   import Icon from "./Icon.svelte";
+  import IconButton from "./IconButton.svelte";
 
   let {
     value = $bindable(""),
@@ -21,7 +23,6 @@
   const inputId = `${uid}-search`;
   let inputEl = $state<HTMLInputElement | null>(null);
 
-  const hasMeta = $derived(Boolean(label || description || error));
   const descId = $derived(description ? `${uid}-desc` : undefined);
   const errId = $derived(error ? `${uid}-err` : undefined);
   const describedBy = $derived(
@@ -51,13 +52,18 @@
   }
 </script>
 
-{#snippet searchBox()}
+<ControlField
+  {label}
+  {description}
+  {error}
+  {layout}
+  htmlFor={inputId}
+  descriptionId={descId}
+  errorId={errId}
+  bareWhenEmpty
+>
   <search class="aq-search">
-    <div
-      class="aq-input-box"
-      style:border-radius="var(--aq-radius-full)"
-      style:padding-inline-end="0.35rem"
-    >
+    <div class="aq-input-box">
       <Icon name="search" />
       <input
         bind:this={inputEl}
@@ -74,40 +80,13 @@
         onkeydown={handleKeyDown}
       />
       {#if value.length > 0 && !disabled}
-        <button
-          type="button"
-          class="aq-btn aq-icon-btn is-sm"
-          data-variant="text"
-          aria-label="検索語句をクリア"
+        <IconButton
+          icon="close"
+          size="sm"
+          ariaLabel="検索語句をクリア"
           onclick={clearQuery}
-        >
-          <Icon name="close" size="1rem" />
-        </button>
+        />
       {/if}
     </div>
   </search>
-{/snippet}
-
-{#if hasMeta}
-  <div class={["aq-field", layout === "row" && "is-row"]}>
-    <div class="aq-field-meta">
-      {#if label}
-        <label class="aq-field-label" for={inputId}>{label}</label>
-      {/if}
-      {#if description}
-        <p id={descId} class="aq-field-desc">{description}</p>
-      {/if}
-      {#if error && layout === "row"}
-        <p id={errId} class="aq-field-error">{error}</p>
-      {/if}
-    </div>
-    <div class="aq-field-control">
-      {@render searchBox()}
-    </div>
-    {#if error && layout !== "row"}
-      <p id={errId} class="aq-field-error">{error}</p>
-    {/if}
-  </div>
-{:else}
-  {@render searchBox()}
-{/if}
+</ControlField>

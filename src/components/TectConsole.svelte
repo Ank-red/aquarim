@@ -1,9 +1,14 @@
 <script lang="ts">
   import type { TectConsoleProps } from "../core/svelteComponentProps.ts";
 
-  const { id, flush = false, children }: TectConsoleProps = $props();
+  const {
+    id,
+    as = "div",
+    flush = false,
+    children,
+  }: TectConsoleProps = $props();
 </script>
 
-<div {id} class="aq-console" style:padding={flush ? "0" : undefined}>
+<svelte:element this={as} {id} class={["aq-console", flush && "is-flush"]}>
   {@render children()}
-</div>
+</svelte:element>

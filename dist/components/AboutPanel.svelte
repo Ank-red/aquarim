@@ -30,40 +30,24 @@
 
 <div class="aq-stack aq-gap-4">
   <Card variant="filled">
-    <div class="aq-cluster" style:gap="var(--aq-space-4)">
+    <div class="aq-cluster aq-about-hero">
       {#if iconSrc}
-        <img
-          src={iconSrc}
-          alt={iconAlt}
-          style:inline-size="3.25rem"
-          style:block-size="3.25rem"
-          style:border-radius="var(--aq-radius-md)"
-          style:object-fit="contain"
-        />
+        <img src={iconSrc} alt={iconAlt} class="aq-about-logo" />
       {:else}
-        <div
-          style:display="inline-flex"
-          style:justify-content="center"
-          style:align-items="center"
-          style:inline-size="3.25rem"
-          style:block-size="3.25rem"
-          style:color="var(--on-primary-container)"
-          style:background-color="var(--primary-container)"
-          style:border-radius="var(--aq-radius-md)"
-        >
+        <div class="aq-about-icon-box">
           <Icon name={icon} size="1.85rem" />
         </div>
       {/if}
 
-      <div class="aq-stack" style:flex="1 1 auto" style:--aq-gap="0.25rem">
+      <div class="aq-stack aq-about-head">
         <div class="aq-cluster">
-          <strong style:font-size="1.15rem">{appName}</strong>
+          <h3 class="aq-about-appname">{appName}</h3>
           {#if versionLabel}
             <Chip label={versionLabel} tone="primary" />
           {/if}
         </div>
         {#if description}
-          <p class="aq-muted" style:margin="0" style:font-size="0.86rem">
+          <p class="aq-muted aq-about-desc">
             {description}
           </p>
         {/if}
@@ -71,7 +55,7 @@
     </div>
 
     {#if license || author || safeRepoUrl}
-      <div class="aq-cluster" style:padding-block-start="var(--aq-space-2)">
+      <div class="aq-cluster aq-about-meta-links">
         {#if license}
           {#if safeLicenseUrl}
             <a
@@ -79,7 +63,6 @@
               target="_blank"
               rel="noopener noreferrer"
               class="aq-chip"
-              style:text-decoration="none"
             >
               <Icon name="verified_user" size="0.95rem" />
               <span>ライセンス: {license}</span>
@@ -97,7 +80,6 @@
               target="_blank"
               rel="noopener noreferrer"
               class="aq-chip"
-              style:text-decoration="none"
             >
               <span>開発: {author}</span>
               <Icon name="open_in_new" size="0.85rem" />
@@ -113,7 +95,6 @@
             target="_blank"
             rel="noopener noreferrer"
             class="aq-chip"
-            style:text-decoration="none"
           >
             <Icon name="code" size="0.95rem" />
             <span>{repositoryLabel}</span>
@@ -129,8 +110,8 @@
   {/if}
 
   {#if releases.length > 0}
-    <div class="aq-stack aq-gap-2">
-      <strong style:font-size="0.95rem">リリース履歴</strong>
+    <section class="aq-stack aq-gap-2" aria-label="リリース履歴">
+      <h3 class="aq-about-section-title">リリース履歴</h3>
       {#each releases as rel, idx (rel.version)}
         <Accordion
           title={`${formatVersionLabel(rel.version)}${rel.date ? ` (${rel.date})` : ""}`}
@@ -139,25 +120,19 @@
         >
           <div class="aq-stack aq-gap-2">
             {#if rel.summary}
-              <p style:margin="0" style:font-size="0.86rem">{rel.summary}</p>
+              <p class="aq-about-desc">{rel.summary}</p>
             {/if}
 
             {#if rel.groups && rel.groups.length > 0}
               {#each rel.groups as group (group.id ?? group.label)}
                 {#if group.items.length > 0}
-                  <div class="aq-stack" style:--aq-gap="0.25rem">
-                    <div>
-                      <Chip
-                        label={group.label}
-                        icon={group.icon}
-                        tone={group.tone ?? "secondary"}
-                      />
-                    </div>
-                    <ul
-                      style:margin="0"
-                      style:padding-inline-start="1.25rem"
-                      style:font-size="0.84rem"
-                    >
+                  <div class="aq-stack aq-about-group">
+                    <Chip
+                      label={group.label}
+                      icon={group.icon}
+                      tone={group.tone ?? "secondary"}
+                    />
+                    <ul class="aq-about-list">
                       {#each group.items as item, itemIdx (`${group.label}-${itemIdx}`)}
                         <li>{item}</li>
                       {/each}
@@ -168,11 +143,7 @@
             {/if}
 
             {#if rel.items && rel.items.length > 0}
-              <ul
-                style:margin="0"
-                style:padding-inline-start="1.25rem"
-                style:font-size="0.84rem"
-              >
+              <ul class="aq-about-list">
                 {#each rel.items as item, itemIdx (`${rel.version}-${itemIdx}`)}
                   <li>{item}</li>
                 {/each}
@@ -181,7 +152,7 @@
           </div>
         </Accordion>
       {/each}
-    </div>
+    </section>
   {/if}
 
   {#if licenses.length > 0}
@@ -192,11 +163,11 @@
       <div class="aq-stack aq-gap-2">
         {#each licenses as item (item.name)}
           <Card variant="outlined">
-            <div class="aq-cluster" style:justify-content="space-between">
+            <div class="aq-cluster aq-about-license-head">
               <div class="aq-cluster">
                 <strong>{item.name}</strong>
                 {#if item.version}
-                  <span class="aq-muted aq-mono" style:font-size="0.78rem">
+                  <span class="aq-muted aq-mono aq-about-license-meta">
                     {formatVersionLabel(item.version)}
                   </span>
                 {/if}
@@ -204,22 +175,19 @@
               <Chip label={item.license} />
             </div>
             {#if item.copyright}
-              <p class="aq-muted" style:margin="0" style:font-size="0.78rem">
+              <p class="aq-muted aq-about-license-meta">
                 {item.copyright}
               </p>
             {/if}
             {#if sanitizeExternalUrl(item.url)}
-              <div>
-                <a
-                  href={sanitizeExternalUrl(item.url)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  style:font-size="0.8rem"
-                  style:color="var(--primary)"
-                >
-                  {sanitizeExternalUrl(item.url)}
-                </a>
-              </div>
+              <a
+                href={sanitizeExternalUrl(item.url)}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="aq-about-link"
+              >
+                {sanitizeExternalUrl(item.url)}
+              </a>
             {/if}
           </Card>
         {/each}

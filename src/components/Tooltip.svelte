@@ -76,6 +76,35 @@
   }
 
   $effect(() => {
+    const container = hostEl;
+    const hasTip = Boolean(text.trim());
+    if (!container || !hasTip) return;
+
+    const target = container.querySelector<HTMLElement>(
+      'button, a[href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
+    );
+    if (!target) return;
+
+    const existing = target.getAttribute("aria-describedby") ?? "";
+    const tokens = existing.split(/\s+/).filter(Boolean);
+    if (!tokens.includes(tipId)) {
+      target.setAttribute("aria-describedby", [...tokens, tipId].join(" "));
+    }
+
+    return () => {
+      const current = target.getAttribute("aria-describedby") ?? "";
+      const next = current
+        .split(/\s+/)
+        .filter((t) => t.length > 0 && t !== tipId);
+      if (next.length > 0) {
+        target.setAttribute("aria-describedby", next.join(" "));
+      } else {
+        target.removeAttribute("aria-describedby");
+      }
+    };
+  });
+
+  $effect(() => {
     return () => {
       clearDelayTimer();
     };
@@ -85,9 +114,8 @@
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <span
   bind:this={hostEl}
-  style:display="inline-flex"
+  class="aq-tooltip-trigger"
   style:anchor-name={anchorName}
-  aria-describedby={text.trim() ? tipId : undefined}
   onpointerenter={() => scheduleShow(false)}
   onpointerleave={hideTip}
   onfocusin={() => scheduleShow(true)}

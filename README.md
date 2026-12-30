@@ -64,13 +64,14 @@ mount(App, { target: document.body });
   {#snippet titlebar()}
     <BarTitle
       title="My Application"
-      version="0.0.1"
+      version="0.0.2"
       position="flow"
       showThemeToggle
     />
   {/snippet}
 
   <TectLayout
+    mainAs="main"
     startMin={220}
     startLabel="ナビゲーション"
     mainMin={420}
@@ -82,7 +83,7 @@ mount(App, { target: document.body });
       <div class="aq-stack aq-p-4">左サイドペイン</div>
     {/snippet}
 
-    <main class="aq-stack aq-p-6">
+    <div class="aq-stack aq-p-6">
       <Switch
         bind:checked={autoSync}
         label="自動同期を有効にする"
@@ -100,7 +101,7 @@ mount(App, { target: document.body });
       <div>
         <Button variant="filled" icon="check">保存する</Button>
       </div>
-    </main>
+    </div>
 
     {#snippet end()}
       <div class="aq-stack aq-p-4">
@@ -110,6 +111,13 @@ mount(App, { target: document.body });
   </TectLayout>
 </TectShell>
 ```
+
+---
+
+## コンポーネント使い方ガイド & リファレンス
+
+- **[コンポーネント使い方ガイド & 全 40 種早見表（`README/COMPONENTS.md`）](./README/COMPONENTS.md)**: やりたいこと別の選び方・共通の書き方・最短コード例の一覧
+- **[個別コンポーネントページ（`README/components/*.md`）](./README/components/)**: 各コンポーネントの実用コード例、全 Props / Snippets 一覧、および出力 HTML・WAI-ARIA・CSS クラスの技術仕様
 
 ---
 

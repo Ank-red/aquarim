@@ -19,7 +19,6 @@
     class="aq-chip"
     data-tone={selected ? "primary" : tone}
     aria-pressed={selected}
-    style:cursor="pointer"
     {onclick}
   >
     {#if selected}
@@ -38,10 +37,8 @@
     {#if onRemove}
       <button
         type="button"
-        class="aq-btn aq-icon-btn is-sm"
+        class="aq-btn aq-icon-btn is-sm aq-chip-remove"
         data-variant="text"
-        style:inline-size="1.25rem"
-        style:min-block-size="1.25rem"
         aria-label={removeLabel ?? `${label} を削除`}
         onclick={onRemove}
       >

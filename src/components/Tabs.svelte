@@ -99,6 +99,7 @@
     <div
       id="{uid}-panel-{tab.id}"
       role="tabpanel"
+      class="aq-tabpanel"
       aria-labelledby="{uid}-tab-{tab.id}"
       hidden={tab.id === resolvedActiveId
         ? undefined
@@ -107,9 +108,7 @@
           : true}
       onbeforematch={() => selectTab(tab.id, false)}
     >
-      <div style:padding-block-start="var(--aq-space-4)">
-        {@render panel(tab)}
-      </div>
+      {@render panel(tab)}
     </div>
   {/each}
 </div>

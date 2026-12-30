@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { SwitchProps } from "../core/svelteComponentProps.ts";
+  import ControlField from "./ControlField.svelte";
   import Icon from "./Icon.svelte";
 
   let {
@@ -16,7 +17,6 @@
 
   const uid = $props.id();
   const switchId = `${uid}-switch`;
-  const hasMeta = $derived(Boolean(label || description || error));
   const descId = $derived(description ? `${uid}-desc` : undefined);
   const errId = $derived(error ? `${uid}-err` : undefined);
   const describedBy = $derived(
@@ -30,7 +30,16 @@
   }
 </script>
 
-{#snippet switchButton()}
+<ControlField
+  {label}
+  {description}
+  {error}
+  {layout}
+  htmlFor={switchId}
+  descriptionId={descId}
+  errorId={errId}
+  bareWhenEmpty
+>
   <button
     id={switchId}
     type="button"
@@ -49,28 +58,4 @@
       {/if}
     </span>
   </button>
-{/snippet}
-
-{#if hasMeta}
-  <div class={["aq-field", layout === "row" && "is-row"]}>
-    <div class="aq-field-meta">
-      {#if label}
-        <label class="aq-field-label" for={switchId}>{label}</label>
-      {/if}
-      {#if description}
-        <p id={descId} class="aq-field-desc">{description}</p>
-      {/if}
-      {#if error && layout === "row"}
-        <p id={errId} class="aq-field-error">{error}</p>
-      {/if}
-    </div>
-    <div class="aq-field-control">
-      {@render switchButton()}
-    </div>
-    {#if error && layout !== "row"}
-      <p id={errId} class="aq-field-error">{error}</p>
-    {/if}
-  </div>
-{:else}
-  {@render switchButton()}
-{/if}
+</ControlField>

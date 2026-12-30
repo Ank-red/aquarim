@@ -1,4 +1,5 @@
 <script>
+  import ControlField from "./ControlField.svelte";
   let {
     value = $bindable(0),
     min = 0,
@@ -17,7 +18,6 @@
   } = $props();
   const uid = $props.id();
   const sliderId = `${uid}-slider`;
-  const hasMeta = $derived(Boolean(label || description || error));
   const descId = $derived(description ? `${uid}-desc` : undefined);
   const errId = $derived(error ? `${uid}-err` : undefined);
   const describedBy = $derived(
@@ -45,7 +45,17 @@
   }
 </script>
 
-{#snippet sliderControl()}
+<ControlField
+  {label}
+  {description}
+  {error}
+  {layout}
+  htmlFor={sliderId}
+  descriptionId={descId}
+  errorId={errId}
+  controlClass="aq-slider-control"
+  bareWhenEmpty
+>
   <div class="aq-slider-wrap">
     <input
       id={sliderId}
@@ -68,31 +78,4 @@
       </output>
     {/if}
   </div>
-{/snippet}
-
-{#if hasMeta}
-  <div class={["aq-field", layout === "row" && "is-row"]}>
-    <div class="aq-field-meta">
-      {#if label}
-        <label class="aq-field-label" for={sliderId}>{label}</label>
-      {/if}
-      {#if description}
-        <p id={descId} class="aq-field-desc">{description}</p>
-      {/if}
-      {#if error && layout === "row"}
-        <p id={errId} class="aq-field-error">{error}</p>
-      {/if}
-    </div>
-    <div
-      class="aq-field-control"
-      style:min-inline-size={layout === "row" ? "12rem" : undefined}
-    >
-      {@render sliderControl()}
-    </div>
-    {#if error && layout !== "row"}
-      <p id={errId} class="aq-field-error">{error}</p>
-    {/if}
-  </div>
-{:else}
-  {@render sliderControl()}
-{/if}
+</ControlField>

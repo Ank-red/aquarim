@@ -84,6 +84,12 @@
     --aq-font-sans:
       "Noto Sans JP Variable", "Noto Sans JP", system-ui, -apple-system,
       BlinkMacSystemFont, "Segoe UI", sans-serif;
+    /* State Layer Opacities */
+    --aq-hover-overlay: color-mix(
+      in oklab,
+      var(--on-surface) var(--aq-state-hover),
+      transparent
+    );
     --aq-radius-2xl: 1.75rem;
     --aq-radius-full: 9999px;
     --aq-radius-lg: 1rem;
@@ -107,7 +113,6 @@
     --aq-space-8: 2rem;
     --aq-state-drag: 16%;
     --aq-state-focus: 10%;
-    /* State Layer Opacities */
     --aq-state-hover: 8%;
     --aq-state-press: 12%;
     /* Shell Safe Offsets */
@@ -219,18 +224,18 @@
   }
 
   /* 部分サブツリー用テーマ隔離（継承色プロパティの再バインド込み） */
-  :where([data-aq-theme="light"]) {
-    color-scheme: light;
+  :where([data-aq-theme="light"], [data-aq-theme="dark"]) {
     accent-color: var(--primary);
     color: var(--on-surface);
     background-color: var(--surface);
   }
 
+  :where([data-aq-theme="light"]) {
+    color-scheme: light;
+  }
+
   :where([data-aq-theme="dark"]) {
     color-scheme: dark;
-    accent-color: var(--primary);
-    color: var(--on-surface);
-    background-color: var(--surface);
   }
 
   body {
@@ -501,13 +506,18 @@
     }
   }
 
-  .aq-titlebar-menu-btn:hover:not(:disabled),
   .aq-titlebar-menu-btn[aria-expanded="true"] {
-    background-color: color-mix(
-      in oklab,
-      var(--on-surface) var(--aq-state-hover),
-      transparent
-    );
+    background-color: var(--aq-hover-overlay);
+  }
+
+  @media (hover: hover) {
+    .aq-titlebar-menu-btn:hover:not(:disabled) {
+      background-color: var(--aq-hover-overlay);
+    }
+  }
+
+  .aq-titlebar-badges {
+    --aq-gap: 0.25rem;
   }
 
   .aq-titlebar-dot {
@@ -539,17 +549,15 @@
     cursor: pointer;
   }
 
-  .aq-titlebar-caption-btn:hover {
-    background-color: color-mix(
-      in oklab,
-      var(--on-surface) var(--aq-state-hover),
-      transparent
-    );
-  }
+  @media (hover: hover) {
+    .aq-titlebar-caption-btn:hover {
+      background-color: var(--aq-hover-overlay);
+    }
 
-  .aq-titlebar-caption-btn.is-close:hover {
-    color: var(--on-error);
-    background-color: var(--error);
+    .aq-titlebar-caption-btn.is-close:hover {
+      color: var(--on-error);
+      background-color: var(--error);
+    }
   }
 
   /* AppNav: 単一 DOM レスポンシブナビゲーション (Rail / Top <-> Bottom Bar) */
@@ -712,6 +720,11 @@
     max-inline-size: none;
   }
 
+  .aq-scroll-inner.is-flush,
+  .aq-console.is-flush {
+    padding: 0;
+  }
+
   /* TectConsole: 100% ビューポート充填計器コンソール */
   .aq-console {
     display: flex;
@@ -861,6 +874,10 @@
     max-inline-size: 100%;
   }
 
+  .aq-tect-dock-bar > [id$="-dock-end"] {
+    margin-inline-start: auto;
+  }
+
   .aq-tect-tracks {
     display: flex;
     flex: 1 1 auto;
@@ -942,8 +959,9 @@
   }
 
   @media (prefers-reduced-motion: no-preference) {
-    .aq-tect-pane.is-start[data-aq-tect-mode="drawer"] {
-      translate: -100% 0;
+    .aq-tect-pane[data-aq-tect-mode="drawer"] {
+      --_start-x: -100%;
+      translate: var(--_start-x) 0;
       transition:
         translate var(--aq-duration-normal) var(--aq-ease-effect),
         display var(--aq-duration-normal),
@@ -952,38 +970,16 @@
     }
 
     .aq-tect-pane.is-end[data-aq-tect-mode="drawer"] {
-      translate: 100% 0;
-      transition:
-        translate var(--aq-duration-normal) var(--aq-ease-effect),
-        display var(--aq-duration-normal),
-        overlay var(--aq-duration-normal);
-      transition-behavior: allow-discrete;
+      --_start-x: 100%;
     }
 
     .aq-tect-pane[data-aq-tect-mode="drawer"]:popover-open {
       translate: 0 0;
 
       @starting-style {
-        translate: var(--_start-x, -100%) 0;
+        translate: var(--_start-x) 0;
       }
     }
-
-    .aq-tect-pane.is-end[data-aq-tect-mode="drawer"]:popover-open {
-      --_start-x: 100%;
-    }
-  }
-
-  .aq-tect-drawer-header {
-    display: flex;
-    flex-shrink: 0;
-    justify-content: space-between;
-    align-items: center;
-    gap: var(--aq-space-2);
-    min-block-size: 3rem;
-    padding: var(--aq-space-2) var(--aq-space-3) var(--aq-space-2)
-      var(--aq-space-4);
-    background-color: var(--surface-container-high);
-    border-block-end: 1px solid var(--outline-variant);
   }
 
   .aq-tect-pane-body {
@@ -1148,6 +1144,32 @@
   }
 
   /* ボタンのステータストーン上書き */
+  :where(.aq-btn[data-tone="secondary"]) {
+    --_bg: var(--secondary);
+    --_fg: var(--on-secondary);
+  }
+
+  :where(.aq-btn[data-tone="tertiary"]) {
+    --_bg: var(--tertiary);
+    --_fg: var(--on-tertiary);
+  }
+
+  :where(.aq-btn[data-tone="info"]) {
+    --_bg: var(--info);
+    --_fg: var(--on-info);
+  }
+
+  :where(.aq-btn[data-variant="tonal"][data-tone="info"]) {
+    --_bg: var(--info-container);
+    --_fg: var(--on-info-container);
+  }
+
+  :where(.aq-btn[data-variant="outlined"][data-tone="info"]),
+  :where(.aq-btn[data-variant="text"][data-tone="info"]) {
+    --_bg: transparent;
+    --_fg: var(--info);
+  }
+
   :where(.aq-btn[data-tone="error"]) {
     --_bg: var(--error);
     --_fg: var(--on-error);
@@ -1169,9 +1191,31 @@
     --_fg: var(--on-warning);
   }
 
+  :where(.aq-btn[data-variant="tonal"][data-tone="warning"]) {
+    --_bg: var(--warning-container);
+    --_fg: var(--on-warning-container);
+  }
+
+  :where(.aq-btn[data-variant="outlined"][data-tone="warning"]),
+  :where(.aq-btn[data-variant="text"][data-tone="warning"]) {
+    --_bg: transparent;
+    --_fg: var(--warning);
+  }
+
   :where(.aq-btn[data-tone="success"]) {
     --_bg: var(--success);
     --_fg: var(--on-success);
+  }
+
+  :where(.aq-btn[data-variant="tonal"][data-tone="success"]) {
+    --_bg: var(--success-container);
+    --_fg: var(--on-success-container);
+  }
+
+  :where(.aq-btn[data-variant="outlined"][data-tone="success"]),
+  :where(.aq-btn[data-variant="text"][data-tone="success"]) {
+    --_bg: transparent;
+    --_fg: var(--success);
   }
 
   @media (hover: hover) {
@@ -1290,10 +1334,20 @@
   }
 
   :where(.aq-field-label) {
+    padding: 0;
     font-size: 0.875rem;
     font-weight: 600;
     line-height: 1.35;
     color: var(--on-surface);
+  }
+
+  :where(.aq-field-required) {
+    color: var(--error);
+  }
+
+  :where(.aq-control-row-lead) {
+    flex: 1 1 auto;
+    align-items: flex-start;
   }
 
   :where(.aq-field-desc) {
@@ -1391,10 +1445,38 @@
     border-color: var(--error);
   }
 
+  :where(.aq-input-box.has-trailing),
+  :where(.aq-search > .aq-input-box) {
+    padding-inline-end: 0.35rem;
+  }
+
+  :where(.aq-search > .aq-input-box) {
+    border-radius: var(--aq-radius-full);
+  }
+
+  :where(.aq-number-unit) {
+    font-size: 0.8rem;
+  }
+
+  :where(.aq-number-steppers) {
+    --aq-gap: 2px;
+  }
+
   :where(.aq-search) {
     display: block;
     inline-size: 100%;
     min-inline-size: 0;
+  }
+
+  :where(.aq-fieldset) {
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  :where(.aq-fieldset > legend.aq-field-label) {
+    margin-block-end: 0.35rem;
   }
 
   /* --- Switch (<button type="button" role="switch">) --- */
@@ -1510,6 +1592,19 @@
     border-color: var(--primary);
   }
 
+  :where(.aq-check-label, .aq-choice-card):has(:disabled) {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  :where(.aq-radio-option-content) {
+    align-items: flex-start;
+  }
+
+  :where(.aq-radio-list) {
+    --aq-gap: var(--aq-space-2);
+  }
+
   /* --- Slider --- */
   :where(.aq-slider-wrap) {
     display: flex;
@@ -1525,6 +1620,10 @@
     margin: 0;
     accent-color: var(--primary);
     cursor: pointer;
+  }
+
+  :where(.aq-field.is-row > .aq-slider-control) {
+    min-inline-size: 12rem;
   }
 
   :where(.aq-slider-value) {
@@ -1567,6 +1666,14 @@
       var(--surface-container-low)
     );
     border-color: var(--primary);
+  }
+
+  :where(.aq-dropzone-title) {
+    color: var(--on-surface);
+  }
+
+  :where(.aq-dropzone-hint) {
+    font-size: 0.78rem;
   }
 
   /* --- Select & Menu ([popover] + CSS Anchor Positioning + Fallback) --- */
@@ -1723,12 +1830,40 @@
   @media (hover: hover) {
     :where(.aq-menu-item:hover:not(:disabled)),
     :where(.aq-select-option:hover:not(:disabled)) {
-      background-color: color-mix(
-        in oklab,
-        var(--on-surface) var(--aq-state-hover),
-        transparent
-      );
+      background-color: var(--aq-hover-overlay);
     }
+  }
+
+  :where(.aq-select-trigger-label) {
+    min-inline-size: 0;
+  }
+
+  :where(.aq-select-filter) {
+    min-block-size: 2.15rem;
+    margin-block-end: 0.25rem;
+  }
+
+  :where(.aq-select-listbox) {
+    --aq-gap: 2px;
+  }
+
+  :where(.aq-select-empty) {
+    padding: 0.5rem 0.65rem;
+    font-size: 0.82rem;
+  }
+
+  :where(.aq-select-option.is-highlighted) {
+    outline: 2px solid var(--primary);
+  }
+
+  :where(.aq-menu-item-label),
+  :where(.aq-select-option-meta) {
+    flex: 1 1 auto;
+  }
+
+  :where(.aq-menu-shortcut) {
+    margin-inline-start: var(--aq-space-3);
+    font-size: 0.73rem;
   }
 
   :where(.aq-select-option[aria-selected="true"]),
@@ -1777,6 +1912,54 @@
     background-color: var(--surface-container-low);
     border-color: transparent;
     box-shadow: var(--aq-shadow-1);
+  }
+
+  :where(.aq-card-header) {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: var(--aq-space-2);
+    min-inline-size: 0;
+  }
+
+  :where(.aq-card-heading) {
+    --aq-gap: 0.1rem;
+  }
+
+  :where(.aq-card-title) {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 700;
+    line-height: 1.35;
+  }
+
+  :where(.aq-card-subtitle) {
+    font-size: 0.8rem;
+    color: var(--on-surface-variant);
+  }
+
+  :where(.aq-card-footer) {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    align-items: center;
+    gap: var(--aq-space-2);
+    padding-block-start: var(--aq-space-2);
+    border-block-start: 1px solid var(--outline-variant);
+  }
+
+  :where(button.aq-chip) {
+    cursor: pointer;
+  }
+
+  :where(a.aq-chip) {
+    text-decoration: none;
+  }
+
+  :where(.aq-chip-remove) {
+    inline-size: 1.25rem;
+    min-block-size: 1.25rem;
   }
 
   :where(.aq-chip) {
@@ -1844,6 +2027,8 @@
   }
 
   :where(.aq-badge) {
+    --_badge-bg: var(--primary);
+    --_badge-fg: var(--on-primary);
     display: inline-flex;
     justify-content: center;
     align-items: center;
@@ -1855,24 +2040,44 @@
     font-weight: 700;
     font-variant-numeric: tabular-nums;
     line-height: 1;
-    color: var(--on-primary);
-    background-color: var(--primary);
+    color: var(--_badge-fg);
+    background-color: var(--_badge-bg);
     border-radius: var(--aq-radius-full);
   }
 
+  :where(.aq-badge[data-tone="secondary"]) {
+    --_badge-bg: var(--secondary-container);
+    --_badge-fg: var(--on-secondary-container);
+  }
+
+  :where(.aq-badge[data-tone="tertiary"]) {
+    --_badge-bg: var(--tertiary-container);
+    --_badge-fg: var(--on-tertiary-container);
+  }
+
+  :where(.aq-badge[data-tone="neutral"]) {
+    --_badge-bg: var(--surface-container-highest);
+    --_badge-fg: var(--on-surface-variant);
+  }
+
+  :where(.aq-badge[data-tone="info"]) {
+    --_badge-bg: var(--info);
+    --_badge-fg: var(--on-info);
+  }
+
   :where(.aq-badge[data-tone="error"]) {
-    color: var(--on-error);
-    background-color: var(--error);
+    --_badge-bg: var(--error);
+    --_badge-fg: var(--on-error);
   }
 
   :where(.aq-badge[data-tone="warning"]) {
-    color: var(--on-warning);
-    background-color: var(--warning);
+    --_badge-bg: var(--warning);
+    --_badge-fg: var(--on-warning);
   }
 
   :where(.aq-badge[data-tone="success"]) {
-    color: var(--on-success);
-    background-color: var(--success);
+    --_badge-bg: var(--success);
+    --_badge-fg: var(--on-success);
   }
 
   :where(.aq-callout) {
@@ -1887,6 +2092,29 @@
     border: 1px solid var(--outline-variant);
     border-inline-start: 4px solid var(--primary);
     border-radius: var(--aq-radius-md);
+  }
+
+  :where(.aq-callout-body) {
+    --aq-gap: 0.25rem;
+    flex: 1 1 auto;
+  }
+
+  :where(.aq-callout[data-tone="primary"]) {
+    color: var(--on-primary-container);
+    background-color: var(--primary-container);
+    border-color: var(--primary);
+  }
+
+  :where(.aq-callout[data-tone="secondary"]) {
+    color: var(--on-secondary-container);
+    background-color: var(--secondary-container);
+    border-color: var(--secondary);
+  }
+
+  :where(.aq-callout[data-tone="tertiary"]) {
+    color: var(--on-tertiary-container);
+    background-color: var(--tertiary-container);
+    border-color: var(--tertiary);
   }
 
   :where(.aq-callout[data-tone="info"]) {
@@ -1962,7 +2190,7 @@
     from,
     to {
       inline-size: 35%;
-      margin-right: auto;
+      margin-inline-end: auto;
     }
 
     from {
@@ -2078,6 +2306,10 @@
     border-radius: 3px 3px 0 0;
   }
 
+  :where(.aq-tabpanel:not([hidden])) {
+    padding-block-start: var(--aq-space-4);
+  }
+
   /* --- Accordion (<details> + ::details-content) --- */
   :where(.aq-accordion-item) {
     background-color: var(--surface-container-low);
@@ -2100,6 +2332,10 @@
 
   :where(.aq-accordion-summary::-webkit-details-marker) {
     display: none;
+  }
+
+  :where(.aq-accordion-heading) {
+    flex: 1 1 auto;
   }
 
   :where(.aq-accordion-chevron) {
@@ -2149,6 +2385,17 @@
     font-size: 0.875rem;
     border-collapse: separate;
     border-spacing: 0;
+  }
+
+  :where(.aq-table-caption) {
+    padding: 0.6rem 0.85rem;
+    font-weight: 600;
+    text-align: start;
+  }
+
+  :where(.aq-table-empty) {
+    padding: var(--aq-space-5);
+    text-align: center;
   }
 
   :where(.aq-table thead) {
@@ -2228,15 +2475,16 @@
     block-size: min(44rem, calc(100dvh - 2rem));
   }
 
-  :where(dialog.aq-dialog[open]) {
+  :where(dialog.aq-dialog, dialog.aq-drawer)[open] {
     display: flex;
   }
 
-  :where(dialog.aq-dialog:modal) {
+  :where(dialog.aq-dialog, dialog.aq-drawer):modal {
     overscroll-behavior: contain;
   }
 
-  dialog.aq-dialog::backdrop {
+  dialog.aq-dialog::backdrop,
+  dialog.aq-drawer::backdrop {
     overflow: hidden;
     overscroll-behavior: contain;
     background-color: rgb(0 0 0 / 48%);
@@ -2312,20 +2560,6 @@
     background-color: var(--surface-container-low);
     border: 0;
     box-shadow: var(--aq-shadow-3);
-  }
-
-  :where(dialog.aq-drawer[open]) {
-    display: flex;
-  }
-
-  :where(dialog.aq-drawer:modal) {
-    overscroll-behavior: contain;
-  }
-
-  dialog.aq-drawer::backdrop {
-    overflow: hidden;
-    overscroll-behavior: contain;
-    background-color: rgb(0 0 0 / 48%);
   }
 
   :where(dialog.aq-drawer.is-start) {
@@ -2428,17 +2662,124 @@
     cursor: pointer;
   }
 
-  :where(.aq-settings-nav-btn:hover) {
-    background-color: color-mix(
-      in oklab,
-      var(--on-surface) var(--aq-state-hover),
-      transparent
-    );
+  @media (hover: hover) {
+    :where(.aq-settings-nav-btn:hover) {
+      background-color: var(--aq-hover-overlay);
+    }
   }
 
-  :where(.aq-settings-nav-btn[aria-current="true"]) {
+  :where(
+    .aq-settings-nav-btn[aria-current="true"],
+    .aq-settings-nav-btn[aria-current="page"]
+  ) {
     color: var(--on-secondary-container);
     background-color: var(--secondary-container);
+  }
+
+  :where(.aq-settings-nav-lead) {
+    min-inline-size: 0;
+  }
+
+  :where(.aq-settings-mobile-title) {
+    font-size: 0.95rem;
+  }
+
+  :where(.aq-about-hero) {
+    gap: var(--aq-space-4);
+  }
+
+  :where(.aq-about-logo) {
+    inline-size: 3.25rem;
+    block-size: 3.25rem;
+    object-fit: contain;
+    border-radius: var(--aq-radius-md);
+  }
+
+  :where(.aq-about-icon-box) {
+    display: inline-flex;
+    flex-shrink: 0;
+    justify-content: center;
+    align-items: center;
+    inline-size: 3.25rem;
+    block-size: 3.25rem;
+    color: var(--on-primary-container);
+    background-color: var(--primary-container);
+    border-radius: var(--aq-radius-md);
+  }
+
+  :where(.aq-about-head) {
+    --aq-gap: 0.25rem;
+    flex: 1 1 auto;
+  }
+
+  :where(.aq-about-appname) {
+    margin: 0;
+    font-size: 1.15rem;
+    font-weight: 700;
+  }
+
+  :where(.aq-about-desc) {
+    margin: 0;
+    font-size: 0.86rem;
+  }
+
+  :where(.aq-about-meta-links) {
+    padding-block-start: var(--aq-space-2);
+  }
+
+  :where(.aq-about-section-title) {
+    margin: 0;
+    font-size: 0.95rem;
+    font-weight: 700;
+  }
+
+  :where(.aq-about-group) {
+    --aq-gap: 0.25rem;
+    align-items: flex-start;
+  }
+
+  :where(.aq-about-list) {
+    margin: 0;
+    padding-inline-start: 1.25rem;
+    font-size: 0.84rem;
+  }
+
+  :where(.aq-about-license-head) {
+    justify-content: space-between;
+  }
+
+  :where(.aq-about-license-meta) {
+    margin: 0;
+    font-size: 0.78rem;
+  }
+
+  :where(.aq-about-link) {
+    align-self: flex-start;
+    font-size: 0.8rem;
+    color: var(--primary);
+  }
+
+  :where(.aq-update-progress) {
+    --aq-gap: 0.35rem;
+  }
+
+  :where(.aq-update-progress-row) {
+    justify-content: space-between;
+  }
+
+  :where(.aq-update-progress-label) {
+    font-size: 0.84rem;
+    font-weight: 600;
+  }
+
+  :where(.aq-update-progress-pct) {
+    font-size: 0.8rem;
+  }
+
+  :where(.aq-update-note) {
+    margin: 0;
+    font-size: 0.84rem;
+    white-space: pre-wrap;
   }
 
   :where(.aq-settings-nav-chevron) {
@@ -2524,6 +2865,10 @@
   }
 
   /* --- Tooltip & ToastRegion (popover="manual") --- */
+  :where(.aq-tooltip-trigger) {
+    display: inline-flex;
+  }
+
   :where(.aq-tooltip) {
     position: fixed;
     inset: auto;
@@ -2579,6 +2924,42 @@
     pointer-events: auto;
   }
 
+  :where(.aq-toast-body) {
+    --aq-gap: 0.15rem;
+    flex: 1 1 auto;
+  }
+
+  :where(.aq-toast-title) {
+    font-size: 0.86rem;
+  }
+
+  :where(.aq-toast-msg) {
+    font-size: 0.84rem;
+    line-height: 1.4;
+  }
+
+  :where(.aq-toast-actions) {
+    margin-block-start: 0.25rem;
+  }
+
+  :where(.aq-toast[data-tone="primary"]) {
+    color: var(--on-primary-container);
+    background-color: var(--primary-container);
+    border-color: var(--primary);
+  }
+
+  :where(.aq-toast[data-tone="info"]) {
+    color: var(--on-info-container);
+    background-color: var(--info-container);
+    border-color: var(--info);
+  }
+
+  :where(.aq-toast[data-tone="warning"]) {
+    color: var(--on-warning-container);
+    background-color: var(--warning-container);
+    border-color: var(--warning);
+  }
+
   :where(.aq-toast[data-tone="error"]) {
     color: var(--on-error-container);
     background-color: var(--error-container);
@@ -2596,7 +2977,8 @@
    6. @layer utilities — 最小限のアクセシビリティ・省略・余白・サーフェス補助
    ========================================================================== */
 @layer utilities {
-  .aq-skip-link:where(:not(:focus-visible, :active)) {
+  .aq-skip-link:where(:not(:focus-visible, :active)),
+  .aq-sr-only {
     position: absolute;
     inline-size: 1px;
     block-size: 1px;
@@ -2621,18 +3003,6 @@
     background-color: var(--primary);
     border-radius: var(--aq-radius-full);
     box-shadow: var(--aq-shadow-2);
-  }
-
-  .aq-sr-only {
-    position: absolute;
-    inline-size: 1px;
-    block-size: 1px;
-    margin: -1px;
-    padding: 0;
-    overflow: hidden;
-    white-space: nowrap;
-    clip-path: inset(50%);
-    border: 0;
   }
 
   .aq-truncate {

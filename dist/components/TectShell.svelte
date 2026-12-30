@@ -2,6 +2,7 @@
   const {
     navMode = "none",
     density,
+    workspaceAs = "div",
     skipToId,
     skipLabel = "メインコンテンツへ移動",
     titlebar,
@@ -30,8 +31,8 @@
       {@render nav()}
     {/if}
 
-    <div class="aq-shell-workspace">
+    <svelte:element this={workspaceAs} class="aq-shell-workspace">
       {@render children()}
-    </div>
+    </svelte:element>
   </div>
 </div>

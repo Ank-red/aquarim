@@ -1,7 +1,7 @@
 <script>
-  const { id, flush = false, children } = $props();
+  const { id, as = "div", flush = false, children } = $props();
 </script>
 
-<div {id} class="aq-console" style:padding={flush ? "0" : undefined}>
+<svelte:element this={as} {id} class={["aq-console", flush && "is-flush"]}>
   {@render children()}
-</div>
+</svelte:element>

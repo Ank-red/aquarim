@@ -22,13 +22,11 @@
   role={tone === "error" ? "alert" : undefined}
 >
   <Icon name={resolvedIcon} size="1.3rem" />
-  <div class="aq-stack" style:flex="1 1 auto" style:--aq-gap="0.25rem">
+  <div class="aq-stack aq-callout-body">
     {#if title}
-      <strong style:font-weight="700">{title}</strong>
+      <strong>{title}</strong>
     {/if}
-    <div>
-      {@render children()}
-    </div>
+    {@render children()}
   </div>
   {#if actions}
     <div class="aq-cluster">

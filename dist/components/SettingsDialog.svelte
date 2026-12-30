@@ -54,7 +54,7 @@
           aria-current={activeCategory?.id === cat.id ? "true" : undefined}
           onclick={() => selectCategory(cat.id)}
         >
-          <span class="aq-cluster" style:min-inline-size="0">
+          <span class="aq-cluster aq-settings-nav-lead">
             <Icon name={cat.icon} />
             <span class="aq-truncate">{cat.label}</span>
           </span>
@@ -83,7 +83,7 @@
           カテゴリ一覧
         </Button>
         {#if activeCategory}
-          <strong class="aq-truncate" style:font-size="0.95rem">
+          <strong class="aq-truncate aq-settings-mobile-title">
             {activeCategory.label}
           </strong>
         {/if}

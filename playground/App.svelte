@@ -116,6 +116,25 @@
 
   const SAMPLE_RELEASES: readonly ReleaseNoteEntry[] = [
     {
+      version: "0.0.2",
+      date: "2026-12-30",
+      summary:
+        "HTML 文書構造・CSS 重複是正および全コンポーネント構造リファレンス同梱",
+      groups: [
+        {
+          id: "improvements",
+          label: "構造改善・仕様補完",
+          icon: "verified_user",
+          tone: "primary",
+          items: [
+            "全コンポーネントの HTML 階層・ARIA 結線・ControlField 共通化を実施",
+            "Badge / Button / Toast / Callout の全トーン定義を網羅し CSS 重複を解消",
+            "全 40 コンポーネントの使い方早見表 README/COMPONENTS.md と個別ページを同梱",
+          ],
+        },
+      ],
+    },
+    {
       version: "0.0.1",
       date: "2026-12-30",
       summary: "独立 OSS UI ライブラリ Aquarim 初回リリース",
@@ -397,7 +416,7 @@
   {#snippet titlebar()}
     <BarTitle
       title="Aquarim UI"
-      version="0.0.1"
+      version="0.0.2"
       subtitle="Autonomous Tect Design System"
       icon="water_drop"
       titleAlign="left"
@@ -498,6 +517,7 @@
       </div>
 
       <TectLayout
+        mainAs="main"
         startMin={220}
         mainMin={340}
         endMin={260}
@@ -653,7 +673,7 @@
       </TectLayout>
     </div>
   {:else if activeSection === "controls"}
-    <TectScroll id="playground-workspace" maxWidth="wide">
+    <TectScroll as="main" id="playground-workspace" maxWidth="wide">
       <div class="aq-stack aq-gap-6">
         <div class="aq-cluster" style:justify-content="space-between">
           <div>
@@ -841,7 +861,7 @@
       </div>
     </TectScroll>
   {:else if activeSection === "overlays"}
-    <TectScroll id="playground-workspace" maxWidth="wide">
+    <TectScroll as="main" id="playground-workspace" maxWidth="wide">
       <div class="aq-stack aq-gap-6">
         <div>
           <h1 style:margin="0" style:font-size="1.4rem">
@@ -1069,7 +1089,7 @@
       </div>
     </TectScroll>
   {:else}
-    <TectScroll id="playground-workspace" maxWidth="wide">
+    <TectScroll as="main" id="playground-workspace" maxWidth="wide">
       <div class="aq-stack aq-gap-6">
         <div>
           <h1 style:margin="0" style:font-size="1.4rem">
@@ -1333,7 +1353,7 @@
       </div>
     {:else if category.id === "update"}
       <UpdatePanel
-        currentVersion="0.0.1"
+        currentVersion="0.0.2"
         channel={updateChannel}
         isSupported={true}
         statusMessage="現在ご利用中のバージョンは最新です。"
@@ -1350,7 +1370,7 @@
     {:else}
       <AboutPanel
         appName="Aquarim UI"
-        version="0.0.1"
+        version="0.0.2"
         description="Material 3 (HCT) カラートークンと自律構造レイアウト基盤 Tect を備えた汎用 Web アプリケーション UI ライブラリ"
         license="MPL-2.0"
         licenseUrl="https://www.mozilla.org/en-US/MPL/2.0/"

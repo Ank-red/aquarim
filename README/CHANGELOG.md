@@ -6,6 +6,10 @@
 
 - 全コンポーネントの文書構造とスタイル階層のリファレンスを同梱 ([`d9bdce7`](https://github.com/Ank-red/aquarim/commit/d9bdce7))
 
+### 🛠️ 変更・改善
+
+- コンポーネント一覧を使い方早見表へ改訂し各部品の個別解説ページを追加 ([`31aa5ee`](https://github.com/Ank-red/aquarim/commit/31aa5ee))
+
 ### 🐛 修正
 
 - 全コンポーネントの文書構造と配色定義を是正しランドマーク要素指定に対応 ([`c1676e4`](https://github.com/Ank-red/aquarim/commit/c1676e4))

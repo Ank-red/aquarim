@@ -64,7 +64,7 @@ mount(App, { target: document.body });
   {#snippet titlebar()}
     <BarTitle
       title="My Application"
-      version="0.0.1"
+      version="0.0.2"
       position="flow"
       showThemeToggle
     />

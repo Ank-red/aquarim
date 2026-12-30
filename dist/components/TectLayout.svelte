@@ -1,0 +1,360 @@
+<script>
+  import {
+    clampTectPaneWidth,
+    DEFAULT_TECT_END_MIN_PX,
+    DEFAULT_TECT_MAIN_MIN_PX,
+    DEFAULT_TECT_START_MIN_PX,
+    resolveTectState,
+  } from "../core/tect.js";
+  import Button from "./Button.svelte";
+  import IconButton from "./IconButton.svelte";
+  let {
+    mainMin = DEFAULT_TECT_MAIN_MIN_PX,
+    startMin = DEFAULT_TECT_START_MIN_PX,
+    endMin = DEFAULT_TECT_END_MIN_PX,
+    startWidth = $bindable(260),
+    endWidth = $bindable(300),
+    priority = "end-first",
+    resizable = true,
+    startLabel = "左パネル",
+    endLabel = "右パネル",
+    startIcon = "dock_to_left",
+    endIcon = "dock_to_right",
+    showDockBar = true,
+    simulatedWidth,
+    onModeChange,
+    start,
+    children,
+    end,
+  } = $props();
+  const uid = $props.id();
+  const startPaneId = `${uid}-tect-start`;
+  const endPaneId = `${uid}-tect-end`;
+  let rootEl = $state(null);
+  let startPaneEl = $state(null);
+  let endPaneEl = $state(null);
+  let dockBarEl = $state(null);
+  let measuredWidth = $state(1280);
+  let openDrawer = $state(null);
+  let draggingSide = $state(null);
+  let lastReportedMode = null;
+  const effectiveWidth = $derived(
+    typeof simulatedWidth === "number" && simulatedWidth > 0
+      ? simulatedWidth
+      : measuredWidth,
+  );
+  const tectState = $derived(
+    resolveTectState({
+      containerWidth: effectiveWidth,
+      mainMin,
+      startMin,
+      endMin,
+      hasStart: Boolean(start),
+      hasEnd: Boolean(end),
+      priority,
+    }),
+  );
+  $effect(() => {
+    const el = rootEl;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    measuredWidth = Math.round(el.getBoundingClientRect().width) || 1280;
+    const observer = new ResizeObserver((entries) => {
+      const entry = entries.at(-1);
+      if (!entry) return;
+      const w = Math.round(entry.contentRect.width);
+      if (w > 0) {
+        measuredWidth = w;
+      }
+    });
+    observer.observe(el);
+    return () => {
+      observer.disconnect();
+    };
+  });
+  $effect(() => {
+    const currentMode = tectState.mode;
+    if (lastReportedMode !== currentMode) {
+      lastReportedMode = currentMode;
+      onModeChange?.(currentMode);
+    }
+  });
+  function syncPanePopover(paneEl, isDocked, isOpen) {
+    if (!paneEl) return;
+    if (isDocked) {
+      if (paneEl.getAttribute("popover") !== "manual") {
+        paneEl.setAttribute("popover", "manual");
+      }
+      if (isOpen) {
+        if (!paneEl.matches(":popover-open")) {
+          paneEl.showPopover();
+        }
+      } else if (paneEl.matches(":popover-open")) {
+        paneEl.hidePopover();
+      }
+    } else {
+      if (paneEl.hasAttribute("popover")) {
+        if (paneEl.matches(":popover-open")) {
+          paneEl.hidePopover();
+        }
+        paneEl.removeAttribute("popover");
+      }
+    }
+  }
+  $effect(() => {
+    if (!tectState.startDocked && openDrawer === "start") {
+      openDrawer = null;
+    }
+    if (!tectState.endDocked && openDrawer === "end") {
+      openDrawer = null;
+    }
+    syncPanePopover(startPaneEl, tectState.startDocked, openDrawer === "start");
+    syncPanePopover(endPaneEl, tectState.endDocked, openDrawer === "end");
+  });
+  function closeActiveDrawer(restoreTriggerFocus) {
+    const closingSide = openDrawer;
+    if (!closingSide) return;
+    openDrawer = null;
+    if (restoreTriggerFocus && dockBarEl) {
+      const selector = `[data-aq-dock-host="${closingSide}"] button`;
+      dockBarEl.querySelector(selector)?.focus();
+    }
+  }
+  function toggleDrawer(side) {
+    if (openDrawer === side) {
+      closeActiveDrawer(true);
+    } else {
+      openDrawer = side;
+    }
+  }
+  $effect(() => {
+    if (openDrawer === null || typeof window === "undefined") return;
+    const onKeyDown = (event) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        event.stopPropagation();
+        closeActiveDrawer(true);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown, true);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown, true);
+    };
+  });
+  function resizeStartTo(requested) {
+    const reserved =
+      mainMin + (tectState.endInline ? Math.max(endMin, endWidth) : 0);
+    startWidth = clampTectPaneWidth(
+      requested,
+      startMin,
+      effectiveWidth,
+      reserved,
+    );
+  }
+  function resizeEndTo(requested) {
+    const reserved =
+      mainMin + (tectState.startInline ? Math.max(startMin, startWidth) : 0);
+    endWidth = clampTectPaneWidth(requested, endMin, effectiveWidth, reserved);
+  }
+  function startSplitterDrag(event, side) {
+    const splitter = event.currentTarget;
+    if (!(splitter instanceof HTMLElement) || !rootEl) return;
+    event.preventDefault();
+    splitter.setPointerCapture(event.pointerId);
+    draggingSide = side;
+    const rootRect = rootEl.getBoundingClientRect();
+    const onMove = (moveEv) => {
+      if (side === "start") {
+        resizeStartTo(moveEv.clientX - rootRect.left);
+      } else {
+        resizeEndTo(rootRect.right - moveEv.clientX);
+      }
+    };
+    const onEnd = () => {
+      draggingSide = null;
+      splitter.removeEventListener("pointermove", onMove);
+      splitter.removeEventListener("pointerup", onEnd);
+      splitter.removeEventListener("pointercancel", onEnd);
+    };
+    splitter.addEventListener("pointermove", onMove);
+    splitter.addEventListener("pointerup", onEnd);
+    splitter.addEventListener("pointercancel", onEnd);
+  }
+  function handleSplitterKeyDown(event, side) {
+    const step = event.shiftKey ? 40 : 16;
+    if (event.key === "ArrowLeft") {
+      event.preventDefault();
+      if (side === "start") {
+        resizeStartTo(startWidth - step);
+      } else {
+        resizeEndTo(endWidth + step);
+      }
+    } else if (event.key === "ArrowRight") {
+      event.preventDefault();
+      if (side === "start") {
+        resizeStartTo(startWidth + step);
+      } else {
+        resizeEndTo(endWidth - step);
+      }
+    }
+  }
+</script>
+
+<div
+  bind:this={rootEl}
+  class="aq-tect"
+  data-aq-tect-stage={tectState.mode}
+  style:max-inline-size={typeof simulatedWidth === "number" &&
+  simulatedWidth > 0
+    ? `${simulatedWidth}px`
+    : undefined}
+>
+  {#if showDockBar && (tectState.startDocked || tectState.endDocked)}
+    <div bind:this={dockBarEl} class="aq-tect-dock-bar">
+      <div>
+        {#if tectState.startDocked}
+          <span data-aq-dock-host="start">
+            <Button
+              variant={openDrawer === "start" ? "tonal" : "outlined"}
+              size="sm"
+              icon={startIcon}
+              pressed={openDrawer === "start"}
+              onclick={() => toggleDrawer("start")}
+            >
+              {startLabel}
+            </Button>
+          </span>
+        {/if}
+      </div>
+      <div>
+        {#if tectState.endDocked}
+          <span data-aq-dock-host="end">
+            <Button
+              variant={openDrawer === "end" ? "tonal" : "outlined"}
+              size="sm"
+              icon={endIcon}
+              pressed={openDrawer === "end"}
+              onclick={() => toggleDrawer("end")}
+            >
+              {endLabel}
+            </Button>
+          </span>
+        {/if}
+      </div>
+    </div>
+  {/if}
+
+  {#if openDrawer !== null}
+    <div
+      class="aq-tect-scrim"
+      aria-hidden="true"
+      onclick={() => closeActiveDrawer(true)}
+    ></div>
+  {/if}
+
+  <div class="aq-tect-tracks">
+    {#if start}
+      <aside
+        bind:this={startPaneEl}
+        id={startPaneId}
+        class="aq-tect-pane is-start"
+        data-aq-tect-mode={tectState.startDocked ? "drawer" : "inline"}
+        role={tectState.startDocked ? "dialog" : undefined}
+        aria-modal={tectState.startDocked && openDrawer === "start"
+          ? "true"
+          : undefined}
+        aria-label={startLabel}
+        inert={tectState.startInline && openDrawer === "end" ? true : undefined}
+        style:--_pane-w={`${Math.max(startMin, startWidth)}px`}
+      >
+        {#if tectState.startDocked}
+          <div class="aq-tect-drawer-header">
+            <strong style:font-size="0.92rem">{startLabel}</strong>
+            <IconButton
+              icon="close"
+              size="sm"
+              ariaLabel={`${startLabel}を閉じる`}
+              onclick={() => closeActiveDrawer(true)}
+            />
+          </div>
+        {/if}
+        <div class="aq-tect-pane-body">
+          {@render start()}
+        </div>
+      </aside>
+
+      {#if resizable && tectState.startInline}
+        <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+        <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+        <div
+          role="separator"
+          tabindex="0"
+          aria-orientation="vertical"
+          aria-controls={startPaneId}
+          aria-label={`${startLabel}の幅を調整`}
+          aria-valuemin={startMin}
+          aria-valuemax={Math.max(startMin, effectiveWidth - mainMin)}
+          aria-valuenow={Math.max(startMin, startWidth)}
+          class={[
+            "aq-tect-splitter",
+            draggingSide === "start" && "is-dragging",
+          ]}
+          onpointerdown={(e) => startSplitterDrag(e, "start")}
+          onkeydown={(e) => handleSplitterKeyDown(e, "start")}
+        ></div>
+      {/if}
+    {/if}
+
+    <div class="aq-tect-main" inert={openDrawer !== null ? true : undefined}>
+      {@render children()}
+    </div>
+
+    {#if end}
+      {#if resizable && tectState.endInline}
+        <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+        <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+        <div
+          role="separator"
+          tabindex="0"
+          aria-orientation="vertical"
+          aria-controls={endPaneId}
+          aria-label={`${endLabel}の幅を調整`}
+          aria-valuemin={endMin}
+          aria-valuemax={Math.max(endMin, effectiveWidth - mainMin)}
+          aria-valuenow={Math.max(endMin, endWidth)}
+          class={["aq-tect-splitter", draggingSide === "end" && "is-dragging"]}
+          onpointerdown={(e) => startSplitterDrag(e, "end")}
+          onkeydown={(e) => handleSplitterKeyDown(e, "end")}
+        ></div>
+      {/if}
+
+      <aside
+        bind:this={endPaneEl}
+        id={endPaneId}
+        class="aq-tect-pane is-end"
+        data-aq-tect-mode={tectState.endDocked ? "drawer" : "inline"}
+        role={tectState.endDocked ? "dialog" : undefined}
+        aria-modal={tectState.endDocked && openDrawer === "end"
+          ? "true"
+          : undefined}
+        aria-label={endLabel}
+        inert={tectState.endInline && openDrawer === "start" ? true : undefined}
+        style:--_pane-w={`${Math.max(endMin, endWidth)}px`}
+      >
+        {#if tectState.endDocked}
+          <div class="aq-tect-drawer-header">
+            <strong style:font-size="0.92rem">{endLabel}</strong>
+            <IconButton
+              icon="close"
+              size="sm"
+              ariaLabel={`${endLabel}を閉じる`}
+              onclick={() => closeActiveDrawer(true)}
+            />
+          </div>
+        {/if}
+        <div class="aq-tect-pane-body">
+          {@render end()}
+        </div>
+      </aside>
+    {/if}
+  </div>
+</div>

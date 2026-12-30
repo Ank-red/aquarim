@@ -71,6 +71,7 @@ mount(App, { target: document.body });
   {/snippet}
 
   <TectLayout
+    mainAs="main"
     startMin={220}
     startLabel="ナビゲーション"
     mainMin={420}
@@ -82,7 +83,7 @@ mount(App, { target: document.body });
       <div class="aq-stack aq-p-4">左サイドペイン</div>
     {/snippet}
 
-    <main class="aq-stack aq-p-6">
+    <div class="aq-stack aq-p-6">
       <Switch
         bind:checked={autoSync}
         label="自動同期を有効にする"
@@ -100,7 +101,7 @@ mount(App, { target: document.body });
       <div>
         <Button variant="filled" icon="check">保存する</Button>
       </div>
-    </main>
+    </div>
 
     {#snippet end()}
       <div class="aq-stack aq-p-4">
@@ -110,6 +111,12 @@ mount(App, { target: document.body });
   </TectLayout>
 </TectShell>
 ```
+
+---
+
+## コンポーネント & HTML / CSS 構造リファレンス
+
+全 40 コンポーネントが出力する実際の HTML（DOM 階層・ランドマーク・WAI-ARIA 結線）、`@layer` 6 層 CSS アーキテクチャ、および公開クラス・デザイントークンの詳細仕様は **[`README/COMPONENTS.md`](./README/COMPONENTS.md)** を参照してください。
 
 ---
 

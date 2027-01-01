@@ -1,25 +1,71 @@
+<!--
+@component
+ボタンやアイコンにホバーまたはキーボードフォーカスした際に短い補足説明を浮かび上がらせる Top Layer ツールチップです。`popover="manual"` で動作するため、開いているメニュー（`popover="auto"`）を誤って閉じてしまうことがありません。
+
+@category overlay
+@when ボタンやアイコンのホバー／フォーカス時に補足テキストを表示するとき
+@quick `<Tooltip text="Ctrl+S で保存"><Button icon="save" ariaLabel="保存" /></Tooltip>`
+
+## 基本的な使い方
+
+```svelte
+<script>
+import { Button, Tooltip } from "aquarim/svelte";
+</script>
+
+<Tooltip text="変更内容をローカルへ即時保存します (Ctrl+S)">
+  <Button variant="tonal" icon="save">保存</Button>
+</Tooltip>
+
+<Tooltip text="接続ステータスを再取得" placement="bottom-center" delayMs={150}>
+  <Button icon="refresh" ariaLabel="接続ステータスを再取得" title="" />
+</Tooltip>
+```
+
+## 技術仕様（出力 HTML・ARIA・CSS クラス）
+
+- 外側のロールなし `<span>` ではなく、内部のフォーカス可能要素（`<button>`, `<a>`, `<input>` 等）を自動検出して `aria-describedby="{tipId}"` を動的結線し、アンマウント時にクリーンアップします。
+
+```html
+<span class="aq-tooltip-trigger">
+  <button type="button" class="aq-btn" aria-describedby="{tipId}">...</button>
+</span>
+<div id="{tipId}" popover="manual" role="tooltip" class="aq-tooltip">補足テキスト</div>
+```
+-->
 <script>
   import {
     computeAnchoredPosition,
     supportsCssAnchorPositioning,
+    toCssAnchorName,
   } from "../core/anchorPosition.js";
   const { text, placement = "top-center", delayMs = 280, children } = $props();
   const uid = $props.id();
-  const safeToken = uid.replace(/[^a-zA-Z0-9_-]/g, "");
-  const anchorName = `--aq-tip-${safeToken}`;
+  const anchorName = toCssAnchorName("tip", uid);
   const tipId = `${uid}-tooltip`;
   let hostEl = $state(null);
   let tipEl = $state(null);
   let jsPos = $state(null);
   let delayTimer = null;
+  let hideTimer = null;
   const useCssAnchor = $derived(supportsCssAnchorPositioning());
+  const safeDelayMs = $derived(
+    Number.isFinite(delayMs) ? Math.min(1e4, Math.max(0, delayMs)) : 280,
+  );
   function clearDelayTimer() {
     if (delayTimer !== null) {
       clearTimeout(delayTimer);
       delayTimer = null;
     }
   }
+  function clearHideTimer() {
+    if (hideTimer !== null) {
+      clearTimeout(hideTimer);
+      hideTimer = null;
+    }
+  }
   function showTip() {
+    clearHideTimer();
     if (!text.trim() || !tipEl || !hostEl) return;
     if (!tipEl.matches(":popover-open")) {
       tipEl.showPopover();
@@ -39,21 +85,34 @@
     }
   }
   function scheduleShow(immediate) {
+    clearHideTimer();
     clearDelayTimer();
-    if (immediate || delayMs <= 0) {
+    if (immediate || safeDelayMs <= 0) {
       showTip();
     } else {
-      delayTimer = setTimeout(showTip, delayMs);
+      delayTimer = setTimeout(showTip, safeDelayMs);
     }
   }
   function hideTip() {
     clearDelayTimer();
+    clearHideTimer();
     if (tipEl?.matches(":popover-open")) {
       tipEl.hidePopover();
     }
   }
+  function scheduleHide() {
+    clearDelayTimer();
+    clearHideTimer();
+    hideTimer = setTimeout(() => {
+      hideTimer = null;
+      if (tipEl?.matches(":popover-open")) {
+        tipEl.hidePopover();
+      }
+    }, 100);
+  }
   function handleKeyDown(event) {
     if (event.key === "Escape" && tipEl?.matches(":popover-open")) {
+      event.preventDefault();
       event.stopPropagation();
       hideTip();
     }
@@ -86,6 +145,7 @@
   $effect(() => {
     return () => {
       clearDelayTimer();
+      clearHideTimer();
     };
   });
 </script>
@@ -96,7 +156,8 @@
   class="aq-tooltip-trigger"
   style:anchor-name={anchorName}
   onpointerenter={() => scheduleShow(false)}
-  onpointerleave={hideTip}
+  onpointerleave={scheduleHide}
+  onpointerdown={hideTip}
   onfocusin={() => scheduleShow(true)}
   onfocusout={hideTip}
   onkeydown={handleKeyDown}
@@ -116,8 +177,11 @@
     style:position-anchor={useCssAnchor ? anchorName : undefined}
     style:top={!useCssAnchor && jsPos ? `${jsPos.top}px` : undefined}
     style:left={!useCssAnchor && jsPos ? `${jsPos.left}px` : undefined}
-    onpointerenter={() => clearDelayTimer()}
-    onpointerleave={hideTip}
+    onpointerenter={() => {
+      clearDelayTimer();
+      clearHideTimer();
+    }}
+    onpointerleave={scheduleHide}
   >
     {text}
   </div>

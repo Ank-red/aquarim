@@ -1,3 +1,4 @@
+import { isImeComposing } from "../core/domInput.js";
 import {
   isTauriRuntime,
   isWindowControlsOverlayActive,
@@ -28,6 +29,7 @@ export class TitlebarState {
   adapterBindGeneration = 0;
   unlistenResize = null;
   boundAdapter = null;
+  activeCleanup = null;
   constructor(options = {}) {
     this.getWindowAdapter = options.getWindowAdapter ?? (() => null);
     this.onThemeChange = options.onThemeChange;
@@ -36,6 +38,7 @@ export class TitlebarState {
     this.menuRoot = element;
   }
   mount(options = {}) {
+    this.activeCleanup?.();
     this.mounted = true;
     this.isTauri = isTauriRuntime();
     this.isWcoActive = isWindowControlsOverlayActive();
@@ -68,7 +71,14 @@ export class TitlebarState {
       : () => {};
     this.syncWindowAdapter();
     const handleKeyDown = (event) => {
+      if (isImeComposing(event)) return;
       if (event.key === "Escape" && this.openMenuId !== null) {
+        if (
+          typeof document !== "undefined" &&
+          document.querySelector("dialog[open]")
+        ) {
+          return;
+        }
         const closedId = this.openMenuId;
         event.preventDefault();
         event.stopPropagation();
@@ -91,8 +101,12 @@ export class TitlebarState {
       window.addEventListener("focusin", handleFocusIn);
       window.addEventListener("blur", handleWindowBlur);
     }
-    return () => {
+    const cleanup = () => {
+      if (disposed) return;
       disposed = true;
+      if (this.activeCleanup === cleanup) {
+        this.activeCleanup = null;
+      }
       this.mounted = false;
       this.menuRoot = null;
       this.adapterBindGeneration += 1;
@@ -108,6 +122,8 @@ export class TitlebarState {
         window.removeEventListener("blur", handleWindowBlur);
       }
     };
+    this.activeCleanup = cleanup;
+    return cleanup;
   }
   syncWindowAdapter() {
     if (!this.mounted) {
@@ -206,11 +222,14 @@ export class TitlebarState {
     if (!adapter?.isSupported()) {
       return;
     }
+    const generation = this.adapterBindGeneration;
     adapter
       .toggleMaximize()
       .then(() => adapter.isMaximized())
       .then((maximized) => {
-        this.isMaximized = maximized;
+        if (this.mounted && generation === this.adapterBindGeneration) {
+          this.isMaximized = maximized;
+        }
       })
       .catch(() => {});
   }

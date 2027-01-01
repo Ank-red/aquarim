@@ -9,3 +9,8 @@ export declare function resolveActiveSettingsCategory(
 ): SettingsCategoryItem | null;
 /** 外部リンク URL が安全なスキーム（`https:` / `http:` / `mailto:`）であるか検証し、安全な場合のみ返す */
 export declare function sanitizeExternalUrl(url?: string): string | undefined;
+/**
+ * アプリ内相対リンク（`/`・`./`・`../`・`#` 始まり、ただし `//` プロトコル相対は除外）または 安全な外部 URL（`https:` /
+ * `http:` / `mailto:`）のみを許可し、`javascript:` / `data:` 等を遮断する
+ */
+export declare function sanitizeLinkHref(href?: string): string | undefined;

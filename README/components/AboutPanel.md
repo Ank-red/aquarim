@@ -2,7 +2,9 @@
 
 # `AboutPanel`
 
-アプリケーション名・バージョン・開発者リンク・リリース履歴（更新履歴）・オープンソースライセンス一覧を整理して表示する情報パネルです。主に [`SettingsDialog`](./SettingsDialog.md) の「ソフトウェア情報」カテゴリ内に配置して使います。
+> 本ページはソースコード内の `<!-- @component -->` コメントおよび `svelteComponentProps.ts` の JSDoc から自動生成されます。
+
+アプリケーション名・バージョン・開発者リンク・リリース履歴・オープンソースライセンス一覧を整理して表示する情報パネルです。主に [`SettingsDialog`](./SettingsDialog.md) の「ソフトウェア情報」カテゴリ内に配置します。
 
 ## 基本的な使い方
 
@@ -31,7 +33,7 @@
           label: "新機能",
           icon: "add_circle",
           tone: "primary",
-          items: ["TectLayout による単一 DOM ドロワー退避を追加"],
+          items: ["TectLayout を追加"],
         },
       ],
     },
@@ -47,35 +49,37 @@
 />
 ```
 
-## Props / Snippets
+## Props / Snippets (`AboutPanelProps`)
 
-| 名前                                | 型                             | 既定値                       | 説明                                                               |
-| :---------------------------------- | :----------------------------- | :--------------------------- | :----------------------------------------------------------------- |
-| `appName`                           | `string`                       | **必須**                     | アプリケーション名                                                 |
-| `version`                           | `string`                       | **必須**                     | 現在バージョン（先頭に `v` がなければ自動補完）                    |
-| `description`                       | `string`                       | `undefined`                  | アプリ概要説明文                                                   |
-| `icon` / `iconSrc` / `iconAlt`      | `string`                       | `undefined`                  | ベクターアイコン名、またはアプリアイコン画像 URL と代替テキスト    |
-| `license` / `licenseUrl`            | `string`                       | `undefined`                  | ライセンス識別子とリンク先 URL                                     |
-| `author` / `authorUrl`              | `string`                       | `undefined`                  | 開発者・組織名とリンク先 URL                                       |
-| `repositoryUrl` / `repositoryLabel` | `string`                       | `undefined` / `"リポジトリ"` | ソースリポジトリ URL とチップ表示名                                |
-| `releases`                          | `readonly ReleaseNoteEntry[]`  | `[]`                         | リリース履歴一覧（最新 1 件目を初期展開した `<Accordion>` で表示） |
-| `licenses`                          | `readonly LicenseNoticeItem[]` | `[]`                         | 使用 OSS ライセンス一覧（折りたたみ `<Accordion>` で表示）         |
-| `extraSection`                      | `Snippet`                      | `undefined`                  | 概要カード直下に任意の要素を差し込むスニペット                     |
+| 名前              | 型                             | 既定値         | 説明                                                     |
+| :---------------- | :----------------------------- | :------------- | :------------------------------------------------------- |
+| `appName`         | `string`                       | **必須**       | アプリケーション名                                       |
+| `version`         | `string`                       | **必須**       | バージョン文字列                                         |
+| `description`     | `string`                       | `undefined`    | アプリケーション概要文                                   |
+| `license`         | `string`                       | `undefined`    | ライセンス識別子（例: `"MPL-2.0"`）                      |
+| `licenseUrl`      | `string`                       | `undefined`    | ライセンス URL                                           |
+| `author`          | `string`                       | `undefined`    | 開発者・組織名                                           |
+| `authorUrl`       | `string`                       | `undefined`    | 開発者・組織 URL                                         |
+| `repositoryUrl`   | `string`                       | `undefined`    | リポジトリ URL                                           |
+| `repositoryLabel` | `string`                       | `"リポジトリ"` | リポジトリ表示ラベル                                     |
+| `icon`            | `string`                       | `"apps"`       | ベクターアイコン名（`iconSrc` 未指定時に表示）           |
+| `iconSrc`         | `string`                       | `undefined`    | アプリアイコン画像 URL                                   |
+| `iconAlt`         | `string`                       | `""`           | アプリアイコン画像の `alt`（装飾時は既定 `""`）          |
+| `licenses`        | `readonly LicenseNoticeItem[]` | `[]`           | OSS ライセンス一覧                                       |
+| `releases`        | `readonly ReleaseNoteEntry[]`  | `[]`           | 特定組織のコミット規約に依存しない汎用リリースノート一覧 |
+| `extraSection`    | `Snippet`                      | `undefined`    | 更新確認セクションなどを差し込む任意スニペット           |
 
 ## 技術仕様（出力 HTML・ARIA・CSS クラス）
 
-- 外部 URL（`licenseUrl`, `authorUrl`, `repositoryUrl`, `licenses[].url`）はすべて内部の `sanitizeExternalUrl()` を通り、`https:` / `http:` 以外の危険なスキーム（`javascript:` 等）は自動的に無害化・リンク解除されます。
+- 外部 URL（`licenseUrl`, `authorUrl`, `repositoryUrl`, `licenses[].url`）はすべて `sanitizeExternalUrl()` を通り、`https:` / `http:` / `mailto:` 以外の危険なスキームは自動的に無効化されます。
 - `<Dialog>`（見出し `<h2>`）の内部に置いた際に見出し階層が飛ばないよう、パネル内の見出しは `<h3>` に統一されています。
 
 ```html
 <div class="aq-stack aq-gap-4">
-  <div class="aq-card" data-variant="filled">
-    <!-- h3.aq-about-appname + バージョン Badge + 外部リンク a.aq-chip -->
-  </div>
-  <section class="aq-stack aq-gap-2" aria-labelledby="{historyHeadingId}">
-    <h3 id="{historyHeadingId}" class="aq-about-section-title">リリース履歴</h3>
-    <!-- details.aq-accordion-item -->
+  <div class="aq-card" data-variant="filled">...</div>
+  <section class="aq-stack aq-gap-2" aria-label="リリース履歴">
+    <h3 class="aq-about-section-title">リリース履歴</h3>
+    <details class="aq-accordion-item" open>...</details>
   </section>
-  <!-- details.aq-accordion-item (オープンソースライセンス) -->
 </div>
 ```

@@ -6,14 +6,35 @@ import {
 } from "./themeControl.js";
 export const AQUARIM_VIRTUAL_ICONS_ID = "virtual:aquarim-icons";
 const RESOLVED_VIRTUAL_ICONS_ID = `\x00${AQUARIM_VIRTUAL_ICONS_ID}`;
+const FORBIDDEN_CUSTOM_ICON_KEYS = new Set([
+  "__proto__",
+  "constructor",
+  "prototype",
+]);
+function normalizeCustomIconMap(icons) {
+  const normalized = {};
+  for (const [name, dPath] of Object.entries(icons)) {
+    const key = name.trim().toLowerCase().replaceAll("-", "_");
+    const clean = dPath.trim();
+    if (
+      key &&
+      !FORBIDDEN_CUSTOM_ICON_KEYS.has(key) &&
+      clean &&
+      !/[<>"]/.test(clean)
+    ) {
+      normalized[key] = clean;
+    }
+  }
+  return normalized;
+}
 export function extractUsedIconPaths(source, extraIcons = {}) {
   const merged = {
     ...BUILTIN_ICON_PATHS,
-    ...extraIcons,
+    ...normalizeCustomIconMap(extraIcons),
   };
   const extracted = {};
   const attrPattern =
-    /\b(?:icon|name|startIcon|endIcon)\s*=\s*["']([a-z0-9_-]+)["']/gi;
+    /\b(?:icon|trailingIcon|triggerIcon|name|startIcon|endIcon)\s*[:=]\s*["']([a-z0-9_-]+)["']/gi;
   for (const match of source.matchAll(attrPattern)) {
     const raw = (match[1] ?? "").toLowerCase().replaceAll("-", "_");
     const pathData = merged[raw];
@@ -23,9 +44,15 @@ export function extractUsedIconPaths(source, extraIcons = {}) {
   }
   return extracted;
 }
+function isIconsRegistryModuleId(id) {
+  const clean = (id.split("?")[0] ?? "").replace(/\\/g, "/");
+  return clean.endsWith("/core/icons.ts") || clean.endsWith("/core/icons.js");
+}
 export function aquarimVitePlugin(options = {}) {
   const injectZeroFouc = options.injectZeroFouc ?? true;
-  const extraIcons = options.icons ?? {};
+  const normalizedExtra = normalizeCustomIconMap(options.icons ?? {});
+  const hasExtraIcons = Object.keys(normalizedExtra).length > 0;
+  const collectedUsed = {};
   return {
     name: "aquarim-vite-plugin",
     enforce: "pre",
@@ -39,13 +66,38 @@ export function aquarimVitePlugin(options = {}) {
       if (id !== RESOLVED_VIRTUAL_ICONS_ID) {
         return null;
       }
-      const merged = { ...BUILTIN_ICON_PATHS, ...extraIcons };
-      return `export const AQUARIM_ICONS = ${JSON.stringify(merged)};
+      const dict =
+        options.onlyUsedIcons && Object.keys(collectedUsed).length > 0
+          ? { ...collectedUsed, ...normalizedExtra }
+          : { ...BUILTIN_ICON_PATHS, ...normalizedExtra };
+      return `export const AQUARIM_ICONS = ${JSON.stringify(dict)};
 export default AQUARIM_ICONS;
 `;
     },
+    transform(code, id) {
+      const cleanId = id.split("?")[0] ?? "";
+      if (
+        !cleanId.includes("/node_modules/") &&
+        /\.(?:svelte|astro|[cm]?[jt]sx?)$/i.test(cleanId)
+      ) {
+        Object.assign(
+          collectedUsed,
+          extractUsedIconPaths(code, normalizedExtra),
+        );
+      }
+      if (
+        hasExtraIcons &&
+        isIconsRegistryModuleId(cleanId) &&
+        code.includes("registerAquarimIcons")
+      ) {
+        return `${code}
+registerAquarimIcons(${JSON.stringify(normalizedExtra)});
+`;
+      }
+      return null;
+    },
     transformIndexHtml(html) {
-      if (!html.includes("</head>")) {
+      if (!/<\/head>/i.test(html)) {
         return html;
       }
       const snippets = [];
@@ -72,10 +124,10 @@ export default AQUARIM_ICONS;
         return html;
       }
       return html.replace(
-        "</head>",
-        `  ${snippets.join(`
+        /<\/head>/i,
+        (headClose) => `  ${snippets.join(`
   `)}
-</head>`,
+${headClose}`,
       );
     },
   };

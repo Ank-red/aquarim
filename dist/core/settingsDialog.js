@@ -14,7 +14,7 @@ export function resolveActiveSettingsCategory(categories, activeCategoryId) {
 }
 export function sanitizeExternalUrl(url) {
   const trimmed = url?.trim();
-  if (!trimmed) {
+  if (!trimmed || /[\u0000-\u001F\u007F]/.test(trimmed)) {
     return;
   }
   try {
@@ -25,4 +25,19 @@ export function sanitizeExternalUrl(url) {
   } catch {
     return;
   }
+}
+export function sanitizeLinkHref(href) {
+  const trimmed = href?.trim();
+  if (!trimmed || /[\u0000-\u001F\u007F]/.test(trimmed)) {
+    return;
+  }
+  if (
+    (trimmed.startsWith("/") && !trimmed.startsWith("//")) ||
+    trimmed.startsWith("#") ||
+    trimmed.startsWith("./") ||
+    trimmed.startsWith("../")
+  ) {
+    return trimmed;
+  }
+  return sanitizeExternalUrl(trimmed);
 }

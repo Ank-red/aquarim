@@ -1,7 +1,69 @@
+<!--
+@component
+Web・PWA（Window Controls Overlay 対応）・Tauri v2 デスクトップで共通利用できる統合アプリケーションタイトルバーです。メニューバー（グローバルショートカット対応）、ステータスバッジ、テーマ切替、Tauri ウィンドウ操作（最小化・最大化・閉じる・ドラッグ移動）を 1 つに統合します。
+
+@category layout
+@when メニューバー・テーマ切替・Tauri ウィンドウ操作対応のタイトルバーを置くとき
+@quick `<BarTitle title="My App" version="1.0.0" showThemeToggle />`
+
+## 基本的な使い方
+
+```svelte
+<script>
+import { BarTitle } from "aquarim/svelte";
+import { createTauriWindowAdapter } from "aquarim/tauri";
+const windowAdapter = createTauriWindowAdapter();
+</script>
+
+<BarTitle
+  title="Aquarim App"
+  version="1.2.0"
+  icon="water_drop"
+  {windowAdapter}
+  showThemeToggle
+  menus={[
+    {
+      id: "file",
+      label: "ファイル",
+      items: [
+        { id: "save", label: "保存", icon: "save", shortcut: "Ctrl+S", onSelect: () => {} },
+        { kind: "separator" },
+        { id: "settings", label: "設定", icon: "settings", shortcut: "Ctrl+,", onSelect: () => {} },
+      ],
+    },
+  ]}
+  badges={[
+    { id: "sync", label: "同期済み", tone: "success", dot: true },
+  ]}
+/>
+```
+
+Svelte コンポーネント外（Astro や素の TypeScript エントリ等）からは `mountTitlebar({ title: "..." })` で関数マウントも可能です。
+
+## 技術仕様（出力 HTML・ARIA・CSS クラス）
+
+- ルートは `<header class="aq-titlebar">`。メニューバーは WAI-ARIA Menubar パターン（`role="menubar"` + 左右矢印キーでのメニュー間移動 + `popover="manual"` Top Layer 展開）に準拠します。
+- `syncRootCssVars={true}` 指定時は `:root` の `--aq-titlebar-height` と `--aq-safe-top` を自動同期します。
+
+```html
+<header class="aq-titlebar is-flow" data-align="center" aria-label="アプリケーションタイトルバー">
+  <div class="aq-titlebar-start">
+    <div class="aq-titlebar-brand">...</div>
+    <div class="aq-titlebar-menubar" role="menubar" aria-label="アプリケーションメニュー">...</div>
+  </div>
+  <div class="aq-titlebar-center">...</div>
+  <div class="aq-titlebar-end">
+    <div class="aq-cluster aq-titlebar-badges">...</div>
+    <div class="aq-titlebar-caption">...</div>
+  </div>
+</header>
+```
+-->
 <script>
   import {
     computeAnchoredPosition,
     supportsCssAnchorPositioning,
+    toCssAnchorName,
   } from "../core/anchorPosition.js";
   import { getThemeModeIcon, getThemeModeLabel } from "../core/themeControl.js";
   import {
@@ -60,7 +122,6 @@
     trailing,
   } = $props();
   const uid = $props.id();
-  const safeToken = uid.replace(/[^a-zA-Z0-9_-]/g, "");
   let menuRootEl = $state(null);
   let preferredMenuId = $state(null);
   let activeMenuPos = $state(null);
@@ -126,14 +187,30 @@
     });
   });
   $effect(() => {
+    if (!isVisible && barState.openMenuId !== null) {
+      barState.closeMenu();
+    }
+  });
+  $effect(() => {
     if (
       !enableShortcuts ||
+      !isVisible ||
       menus.length === 0 ||
       typeof window === "undefined"
     ) {
       return;
     }
     const onGlobalKeyDown = (event) => {
+      const inertAncestor = menuRootEl?.closest("[inert]");
+      if (
+        event.defaultPrevented ||
+        (inertAncestor &&
+          !inertAncestor.hasAttribute("data-aq-drawer-inert")) ||
+        (typeof document !== "undefined" &&
+          document.querySelector("dialog[open]"))
+      ) {
+        return;
+      }
       const matched = findMatchingMenuShortcutItem(menus, event);
       if (matched) {
         event.preventDefault();
@@ -180,6 +257,7 @@
     preferredMenuId = menuId;
     barState.openMenu(menuId);
     queueMicrotask(() => {
+      if (barState.openMenuId !== menuId) return;
       const { items } = findMenuElements(menuId, menuRootEl);
       const target = pos === "last" ? items.at(-1) : items[0];
       target?.focus({ preventScroll: true });
@@ -190,6 +268,13 @@
     if (!action) return;
     event.preventDefault();
     if (action.type === "open-item") {
+      if (
+        (event.key === "Enter" || event.key === " ") &&
+        barState.openMenuId === menuId
+      ) {
+        barState.closeMenu();
+        return;
+      }
       focusMenuAt(menuId, action.position);
     } else {
       const nextId = resolveAdjacentMenuId(menus, menuId, action.delta);
@@ -242,7 +327,7 @@
     dragging = false;
   }
   function menuAnchorFor(menuId) {
-    return `--aq-tb-m-${safeToken}-${menuId.replace(/[^a-zA-Z0-9_-]/g, "")}`;
+    return toCssAnchorName("tb-m", `${uid}-${menuId}`);
   }
   function isCheckableEntry(entry) {
     return entry.role === "menuitemcheckbox" || entry.role === "menuitemradio";
@@ -364,7 +449,10 @@
                       onclick={() => executeMenuItem(entry)}
                     >
                       {#if isCheckableEntry(entry)}
-                        <Icon name={entry.checked ? "check" : ""} size="1rem" />
+                        <Icon
+                          name={entry.checked ? "check" : ""}
+                          size="1.1rem"
+                        />
                       {:else if entry.icon}
                         <Icon name={entry.icon} size="1.1rem" />
                       {/if}
@@ -413,8 +501,11 @@
             <Chip
               label={badge.label}
               icon={badge.icon}
+              dot={badge.dot}
               tone={badge.tone}
-              onclick={badge.onClick}
+              title={badge.title}
+              ariaLabel={badge.ariaLabel}
+              onClick={badge.onClick}
             />
           {/each}
         </div>
@@ -430,8 +521,11 @@
             label={act.label}
             icon={act.icon}
             tone={act.tone}
+            title={act.title}
+            ariaLabel={act.ariaLabel}
             selected={act.active}
-            onclick={act.disabled ? undefined : () => act.onClick?.()}
+            disabled={act.disabled}
+            onClick={act.onClick ? () => act.onClick?.() : undefined}
           />
         {:else}
           <button

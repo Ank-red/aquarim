@@ -2,6 +2,8 @@
 
 # `Slider`
 
+> 本ページはソースコード内の `<!-- @component -->` コメントおよび `svelteComponentProps.ts` の JSDoc から自動生成されます。
+
 連続値やパーセンテージを直感的に調整するレンジスライダーです。右横に現在値（`<output for>`）を自動表示し、`unit` で単位（`%`, `px`, `dB` 等）を添えられます。
 
 ## 基本的な使い方
@@ -20,25 +22,28 @@
   step={5}
   unit="%"
   label="HUD 不透明度"
-  description="地図上のオーバーレイパネルの透過率を調整します"
+  description="オーバーレイパネルの透過率を調整します"
 />
 ```
 
-## Props
+## Props / Snippets (`SliderProps`)
 
-| 名前                              | 型                        | 既定値      | 説明                                              |
-| :-------------------------------- | :------------------------ | :---------- | :------------------------------------------------ |
-| `value`                           | `number` (`bind:value`)   | `0`         | 現在値                                            |
-| `min`                             | `number`                  | `0`         | 最小値                                            |
-| `max`                             | `number`                  | `100`       | 最大値                                            |
-| `step`                            | `number`                  | `1`         | ステップ刻み幅                                    |
-| `showValue`                       | `boolean`                 | `true`      | スライダー右横に現在値を数値表示するか            |
-| `unit`                            | `string`                  | `""`        | 現在値表示に添える単位文字列（例: `"%"`, `"px"`） |
-| `label` / `description` / `error` | `string`                  | `undefined` | 1 タグ完結フィールドメタ情報                      |
-| `layout`                          | `"stacked" \| "row"`      | `"stacked"` | ラベルとスライダーの並び方向                      |
-| `disabled`                        | `boolean`                 | `false`     | 無効化フラグ                                      |
-| `ariaLabel`                       | `string`                  | `undefined` | `label` 省略時のアクセシブル名                    |
-| `oninput` / `onchange`            | `(value: number) => void` | `undefined` | ドラッグ中の連続変化／操作確定時のコールバック    |
+| 名前                   | 型                        | 既定値      | 説明                                                                                                |
+| :--------------------- | :------------------------ | :---------- | :-------------------------------------------------------------------------------------------------- |
+| `value` (`bind:value`) | `number`                  | `0`         | 現在値                                                                                              |
+| `min`                  | `number`                  | `0`         | 最小値                                                                                              |
+| `max`                  | `number`                  | `100`       | 最大値                                                                                              |
+| `step`                 | `number`                  | `1`         | ステップ幅                                                                                          |
+| `showValue`            | `boolean`                 | `true`      | 右横に現在値 readout を表示するか                                                                   |
+| `unit`                 | `string`                  | `""`        | 現在値表示に付与する単位文字列（例: `"%"`, `"px"`）                                                 |
+| `disabled`             | `boolean`                 | `false`     | 無効化フラグ                                                                                        |
+| `ariaLabel`            | `string`                  | `undefined` | `label` 未指定時のアクセシブル名                                                                    |
+| `onInput`              | `(value: number) => void` | `undefined` | 入力変化時のコールバック                                                                            |
+| `onChange`             | `(value: number) => void` | `undefined` | 操作確定時のコールバック                                                                            |
+| `label`                | `string`                  | `undefined` | ラベル文字列（指定時は `<label>` または `aria-labelledby` を自動結線）                              |
+| `description`          | `string`                  | `undefined` | 補足説明テキスト（自動で `aria-describedby` に結線）                                                |
+| `error`                | `string`                  | `undefined` | バリデーションエラーメッセージ（指定時は `aria-invalid="true"` と `aria-describedby` を自動結線）   |
+| `layout`               | `FieldLayout`             | `"stacked"` | フィールド全体の並び方向（既定はコントロール種別ごとに最適化: 入力系 `"stacked"` / Switch `"row"`） |
 
 ## 技術仕様（出力 HTML・ARIA・CSS クラス）
 

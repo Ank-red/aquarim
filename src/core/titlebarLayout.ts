@@ -54,6 +54,14 @@ export function shouldShowCaptionButtons(params: {
   }
 }
 
+function sanitizeCssLengthValue(raw?: string): string {
+  const cleaned = (raw ?? "").trim().replace(/;+$/, "").trim();
+  if (!cleaned || /[;{}<>\\\r\n]/.test(cleaned)) {
+    return DEFAULT_TITLEBAR_HEIGHT;
+  }
+  return cleaned;
+}
+
 /** `:root` へ設定する `--aq-titlebar-height` の CSS 値文字列を算出する */
 export function computeTitlebarCssHeight(params: {
   readonly visible: boolean;
@@ -64,7 +72,7 @@ export function computeTitlebarCssHeight(params: {
   if (!params.visible) {
     return "0px";
   }
-  const baseHeight = params.height?.trim() || DEFAULT_TITLEBAR_HEIGHT;
+  const baseHeight = sanitizeCssLengthValue(params.height);
   if (params.isWcoActive) {
     return params.position === "fixed"
       ? `env(titlebar-area-height, ${baseHeight})`

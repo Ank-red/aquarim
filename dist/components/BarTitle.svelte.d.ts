@@ -3,6 +3,6 @@ import type { BarTitleProps } from "../core/svelteComponentProps.js";
 
 export type { BarTitleProps };
 
-/** Tauri v2 / PWA Window Controls Overlay / Web ブラウザ対応の統合アプリケーションタイトルバー */
+/** Web・PWA（Window Controls Overlay 対応）・Tauri v2 デスクトップで共通利用できる統合アプリケーションタイトルバーです。メニューバー（グローバルショートカット対応）、ステータスバッジ、テーマ切替、Tauri ウィンドウ操作（最小化・最大化・閉じる・ドラッグ移動）を 1 つに統合します。 */
 declare const BarTitle: Component<BarTitleProps>;
 export default BarTitle;

@@ -1,7 +1,71 @@
+<!--
+@component
+Web・PWA（Window Controls Overlay 対応）・Tauri v2 デスクトップで共通利用できる統合アプリケーションタイトルバーです。メニューバー（グローバルショートカット対応）、ステータスバッジ、テーマ切替、Tauri ウィンドウ操作（最小化・最大化・閉じる・ドラッグ移動）を 1 つに統合します。
+
+@category layout
+@when メニューバー・テーマ切替・Tauri ウィンドウ操作対応のタイトルバーを置くとき
+@quick `<BarTitle title="My App" version="1.0.0" showThemeToggle />`
+
+## 基本的な使い方
+
+```svelte
+<script lang="ts">
+  import { BarTitle } from "aquarim/svelte";
+  import { createTauriWindowAdapter } from "aquarim/tauri";
+
+  // 非 Tauri 環境（通常ブラウザ・PWA）では自動的に安全な no-op として動作します
+  const windowAdapter = createTauriWindowAdapter();
+</script>
+
+<BarTitle
+  title="Aquarim App"
+  version="1.2.0"
+  icon="water_drop"
+  {windowAdapter}
+  showThemeToggle
+  menus={[
+    {
+      id: "file",
+      label: "ファイル",
+      items: [
+        { id: "save", label: "保存", icon: "save", shortcut: "Ctrl+S", onSelect: () => {} },
+        { kind: "separator" },
+        { id: "settings", label: "設定", icon: "settings", shortcut: "Ctrl+,", onSelect: () => {} },
+      ],
+    },
+  ]}
+  badges={[
+    { id: "sync", label: "同期済み", tone: "success", dot: true },
+  ]}
+/>
+```
+
+Svelte コンポーネント外（Astro や素の TypeScript エントリ等）からは `mountTitlebar({ title: "..." })` で関数マウントも可能です。
+
+## 技術仕様（出力 HTML・ARIA・CSS クラス）
+
+- ルートは `<header class="aq-titlebar">`。メニューバーは WAI-ARIA Menubar パターン（`role="menubar"` + 左右矢印キーでのメニュー間移動 + `popover="manual"` Top Layer 展開）に準拠します。
+- `syncRootCssVars={true}` 指定時は `:root` の `--aq-titlebar-height` と `--aq-safe-top` を自動同期します。
+
+```html
+<header class="aq-titlebar is-flow" data-align="center" aria-label="アプリケーションタイトルバー">
+  <div class="aq-titlebar-start">
+    <div class="aq-titlebar-brand">...</div>
+    <div class="aq-titlebar-menubar" role="menubar" aria-label="アプリケーションメニュー">...</div>
+  </div>
+  <div class="aq-titlebar-center">...</div>
+  <div class="aq-titlebar-end">
+    <div class="aq-cluster aq-titlebar-badges">...</div>
+    <div class="aq-titlebar-caption">...</div>
+  </div>
+</header>
+```
+-->
 <script lang="ts">
   import {
     computeAnchoredPosition,
     supportsCssAnchorPositioning,
+    toCssAnchorName,
   } from "../core/anchorPosition.ts";
   import type { BarTitleProps } from "../core/svelteComponentProps.ts";
   import { getThemeModeIcon, getThemeModeLabel } from "../core/themeControl.ts";
@@ -34,53 +98,94 @@
   import Icon from "./Icon.svelte";
 
   const {
+    /** アプリケーション名 */
     title,
+    /** タイトル横に添えるバージョン文字列（先頭 `v` がなければ `vX.Y.Z` へ自動整形） */
     version,
+    /** タイトル横に薄字で表示するサブタイトルや環境ラベル */
     subtitle,
+    /** 左端ブランド領域に表示するベクターアイコン名（`iconSrc` 未指定時） */
     icon,
+    /** 左端ブランド領域に表示するアプリアイコン画像 URL */
     iconSrc,
+    /** `iconSrc` 画像の `alt` 属性（装飾扱いなら既定 `""`） */
     iconAlt = "",
+    /** タイトル文字列の水平配置（`"center"` = 中央配置、`"left"` = 左ブランド横配置） */
     titleAlign = "center",
+    /**
+     * タイトルバー自体の表示条件（`"always"` / `"desktop-only"` / `"wco-or-tauri"` /
+     * `"never"`）
+     */
     visibility = "always",
+    /** レイアウト上の配置方式（`"flow"` = シェル先頭フロー配置、`"sticky"`、`"fixed"`） */
     position = "flow",
+    /** タイトルバーの基準高さ（px 数値または CSS 長さ文字列） */
     height = DEFAULT_TITLEBAR_HEIGHT,
+    /** 左側に並べるアプリケーションメニューバー定義配列 */
     menus = [],
+    /** `menus` 内の `shortcut`（例: `"Ctrl+S"`）をウィンドウ全体のキー押下で有効にするか */
     enableShortcuts = true,
+    /** 右側領域に表示するステータスバッジ（チップ）配列 */
     badges = [],
+    /** 右側領域に表示するクイックアクションボタン配列 */
     actions = [],
+    /** 右端に内蔵テーマ切替ボタンを表示するか */
     showThemeToggle = false,
+    /** 外部でテーマ状態を管理する場合の現在モード（未指定時は `TitlebarState` 内蔵コントローラを使用） */
     themeMode,
+    /** 内蔵テーマ切替サイクルに `"system"`（OS 連動）を含めるか */
     allowSystemTheme = true,
+    /** 内蔵テーマコントローラが `localStorage` に保存するキー名 */
     themeStorageKey,
+    /** テーマ切替ボタン押下を外部で独自処理する場合のハンドラ */
     onToggleTheme,
+    /** 内蔵テーマモード変更時の通知コールバック */
     onThemeChange,
+    /** Tauri ウィンドウ操作（最小化・最大化・閉じる・ドラッグ）を行うアダプタ */
     windowAdapter = null,
+    /** 右端のウィンドウ制御ボタン（最小化・最大化・閉じる）の表示方針（`"auto"` / `"always"` / `"never"`） */
     showWindowControls = "auto",
+    /** `:root` の `--aq-titlebar-height` と `--aq-safe-top` をタイトルバー実効高さと同期するか */
     syncRootCssVars = false,
+    /** `syncRootCssVars` 有効時に `--aq-safe-top` も合わせて更新するか */
     syncSafeTop = true,
+    /** 既存アプリの旧タイトルバー高さ CSS 変数名も同時更新する場合の変数名 */
     legacyHeightCssVar,
+    /** デバッグ・プレビュー用に PWA Window Controls Overlay 有効状態を強制シミュレートするか */
     forceWcoMode = false,
+    /** `<header>` 要素に付与する `aria-label` */
     ariaLabel = "アプリケーションタイトルバー",
+    /** 左側領域の先頭に差し込むカスタムスニペット */
     leading,
+    /** 中央タイトル領域を置き換えるカスタムスニペット */
     center,
+    /** 右側領域（アクション群の手前）に差し込むカスタムスニペット */
     trailing,
   }: BarTitleProps = $props();
 
+  /** コンポーネントインスタンス固有のベース ID */
   const uid = $props.id();
-  const safeToken = uid.replace(/[^a-zA-Z0-9_-]/g, "");
 
+  /** メニューバー領域（`role="menubar"`）のルート DOM 参照 */
   let menuRootEl = $state<HTMLDivElement | null>(null);
+  /** キーボード移動やクリックで直近に選択されたメニュー ID（Roving Tabindex の基準） */
   let preferredMenuId = $state<string | null>(null);
+  /** CSS Anchor Positioning 未対応エンジン向けに JS で算出した展開中メニューの座標 */
   let activeMenuPos = $state<AnchoredPositionResult | null>(null);
+  /** Tauri ウィンドウドラッグ開始の二重発火防止フラグ */
   let dragging = false;
 
+  /** 実行環境（Tauri / WCO）・メニュー開閉・最大化状態・内蔵テーマを一元管理する Runes 状態インスタンス */
   const barState = new TitlebarState({
     getWindowAdapter: () => windowAdapter,
     onThemeChange: (mode, resolved) => onThemeChange?.(mode, resolved),
   });
 
+  /** 実行ブラウザがネイティブ CSS Anchor Positioning に対応しているかどうか */
   const useCssAnchor = $derived(supportsCssAnchorPositioning());
+  /** PWA Window Controls Overlay モードとして振る舞うかどうか（実環境または強制フラグ） */
   const effectiveWco = $derived(forceWcoMode || barState.isWcoActive);
+  /** `visibility` 条件と現在のランタイム環境に基づき、タイトルバーを描画すべきかどうか */
   const isVisible = $derived(
     shouldRenderTitlebar({
       visibility,
@@ -88,6 +193,7 @@
       isWcoActive: effectiveWco,
     }),
   );
+  /** 右端に自前のキャプションボタン（最小化・最大化・閉じる）を描画すべきかどうか */
   const showCaption = $derived(
     shouldShowCaptionButtons({
       showWindowControls,
@@ -96,6 +202,7 @@
       isWcoActive: effectiveWco,
     }),
   );
+  /** WCO の OS オーバーレイ高さ等を考慮した実効タイトルバー高さの CSS 値 */
   const cssHeight = $derived(
     computeTitlebarCssHeight({
       visible: isVisible,
@@ -104,16 +211,21 @@
       height,
     }),
   );
+  /** 外部制御 `themeMode` または内蔵テーマモードのうち現在有効なテーマモード */
   const activeThemeMode = $derived(themeMode ?? barState.internalThemeMode);
+  /** 表示用に正規化されたバージョン文字列（例: `"v1.2.0"`、未指定時は `null`） */
   const versionText = $derived(formatVersionLabel(version));
+  /** メニューバー内で `tabindex="0"` を持つ単一 Tab ストップ対象のメニュー ID */
   const tabbableMenuId = $derived(
     resolveTabbableMenuId(menus, barState.openMenuId, preferredMenuId),
   );
 
+  /** メニューバー DOM 参照を `TitlebarState` へ登録（外クリック閉鎖・フォーカス復帰の判定用） */
   $effect(() => {
     barState.setMenuRoot(menuRootEl);
   });
 
+  /** マウント時にランタイム監視と内蔵テーマ復元を開始し、アンマウント時にリスナーと `:root` CSS 変数を掃除する */
   $effect(() => {
     const cleanup = barState.mount({
       enableInternalTheme:
@@ -127,11 +239,13 @@
     };
   });
 
+  /** `windowAdapter` Prop が差し替わった際にウィンドウ最大化状態の監視を再バインドする */
   $effect(() => {
     void windowAdapter;
     barState.syncWindowAdapter();
   });
 
+  /** 実効タイトルバー高さが変わるたび `:root` の CSS カスタムプロパティへ反映する */
   $effect(() => {
     applyTitlebarRootCssVars({
       cssHeight,
@@ -141,15 +255,34 @@
     });
   });
 
+  /** タイトルバーが非表示へ切り替わった際に展開中メニュー状態を確実にリセットする */
+  $effect(() => {
+    if (!isVisible && barState.openMenuId !== null) {
+      barState.closeMenu();
+    }
+  });
+
+  /** `enableShortcuts` 有効時、メニュー項目に定義されたグローバルショートカットキーを監視・実行する */
   $effect(() => {
     if (
       !enableShortcuts ||
+      !isVisible ||
       menus.length === 0 ||
       typeof window === "undefined"
     ) {
       return;
     }
     const onGlobalKeyDown = (event: KeyboardEvent): void => {
+      const inertAncestor = menuRootEl?.closest("[inert]");
+      if (
+        event.defaultPrevented ||
+        (inertAncestor &&
+          !inertAncestor.hasAttribute("data-aq-drawer-inert")) ||
+        (typeof document !== "undefined" &&
+          document.querySelector("dialog[open]"))
+      ) {
+        return;
+      }
       const matched = findMatchingMenuShortcutItem(menus, event);
       if (matched) {
         event.preventDefault();
@@ -163,6 +296,10 @@
     };
   });
 
+  /**
+   * `barState.openMenuId` の変化に合わせて対象ドロップダウンの Top Layer `showPopover()` /
+   * `hidePopover()` と座標フォールバックを同期する
+   */
   $effect(() => {
     const currentOpenId = barState.openMenuId;
     if (!menuRootEl) return;
@@ -196,21 +333,31 @@
     }
   });
 
+  /** 指定メニューを開き、先頭または末尾の有効メニュー項目へフォーカスを移す */
   function focusMenuAt(menuId: string, pos: "first" | "last"): void {
     preferredMenuId = menuId;
     barState.openMenu(menuId);
     queueMicrotask(() => {
+      if (barState.openMenuId !== menuId) return;
       const { items } = findMenuElements(menuId, menuRootEl);
       const target = pos === "last" ? items.at(-1) : items[0];
       target?.focus({ preventScroll: true });
     });
   }
 
+  /** メニュートリガーボタン上での上下矢印・`Enter`・`Space`（展開＆先頭フォーカス）および左右矢印（隣接メニュー移動）を処理する */
   function handleTriggerKeyDown(event: KeyboardEvent, menuId: string): void {
     const action = resolveMenuTriggerKeyAction(event.key);
     if (!action) return;
     event.preventDefault();
     if (action.type === "open-item") {
+      if (
+        (event.key === "Enter" || event.key === " ") &&
+        barState.openMenuId === menuId
+      ) {
+        barState.closeMenu();
+        return;
+      }
       focusMenuAt(menuId, action.position);
     } else {
       const nextId = resolveAdjacentMenuId(menus, menuId, action.delta);
@@ -225,6 +372,7 @@
     }
   }
 
+  /** 展開中のドロップダウンメニュー内での上下項目移動・Home/End・左右隣接メニュー切替を処理する */
   function handleDropdownKeyDown(event: KeyboardEvent, menuId: string): void {
     const { items } = findMenuElements(menuId, menuRootEl);
     const activeIdx =
@@ -244,6 +392,7 @@
     }
   }
 
+  /** メニュー項目を実行し、`keepOpenOnSelect` が指定されていなければメニューを閉じる */
   function executeMenuItem(item: MenuActionItem): void {
     if (item.disabled) return;
     item.onSelect?.();
@@ -252,6 +401,7 @@
     }
   }
 
+  /** テーマ切替ボタン押下時に外部ハンドラまたは内蔵テーマのサイクル切替を実行する */
   function handleThemeButtonClick(): void {
     if (onToggleTheme) {
       onToggleTheme();
@@ -260,6 +410,7 @@
     }
   }
 
+  /** タイトルバー空き領域の左ボタンドラッグで Tauri ウィンドウ移動を開始する */
   function handleMouseDown(event: MouseEvent): void {
     if (dragging) return;
     dragging = true;
@@ -267,10 +418,12 @@
     dragging = false;
   }
 
+  /** 各メニュートリガーとドロップダウンを結ぶ一意の CSS `anchor-name` を生成する */
   function menuAnchorFor(menuId: string): string {
-    return `--aq-tb-m-${safeToken}-${menuId.replace(/[^a-zA-Z0-9_-]/g, "")}`;
+    return toCssAnchorName("tb-m", `${uid}-${menuId}`);
   }
 
+  /** メニュー項目がチェック状態（`aria-checked`）を持つロールかどうかを判定する */
   function isCheckableEntry(entry: MenuActionItem): boolean {
     return entry.role === "menuitemcheckbox" || entry.role === "menuitemradio";
   }
@@ -391,7 +544,10 @@
                       onclick={() => executeMenuItem(entry)}
                     >
                       {#if isCheckableEntry(entry)}
-                        <Icon name={entry.checked ? "check" : ""} size="1rem" />
+                        <Icon
+                          name={entry.checked ? "check" : ""}
+                          size="1.1rem"
+                        />
                       {:else if entry.icon}
                         <Icon name={entry.icon} size="1.1rem" />
                       {/if}
@@ -440,8 +596,11 @@
             <Chip
               label={badge.label}
               icon={badge.icon}
+              dot={badge.dot}
               tone={badge.tone}
-              onclick={badge.onClick}
+              title={badge.title}
+              ariaLabel={badge.ariaLabel}
+              onClick={badge.onClick}
             />
           {/each}
         </div>
@@ -457,8 +616,11 @@
             label={act.label}
             icon={act.icon}
             tone={act.tone}
+            title={act.title}
+            ariaLabel={act.ariaLabel}
             selected={act.active}
-            onclick={act.disabled ? undefined : () => act.onClick?.()}
+            disabled={act.disabled}
+            onClick={act.onClick ? () => act.onClick?.() : undefined}
           />
         {:else}
           <button

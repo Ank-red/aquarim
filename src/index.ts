@@ -8,6 +8,7 @@
 export {
   computeAnchoredPosition,
   supportsCssAnchorPositioning,
+  toCssAnchorName,
   type ComputeAnchorOptions,
 } from "./core/anchorPosition.ts";
 export {
@@ -20,6 +21,8 @@ export {
 export {
   isEditableTarget,
   isImeComposing,
+  matchesFileAccept,
+  type FileAcceptLike,
   type ImeKeyEventLike,
 } from "./core/domInput.ts";
 export {
@@ -37,6 +40,7 @@ export {
   getRegisteredIconNames,
   registerAquarimIcons,
   resolveAquarimIconPath,
+  resolveToneIcon,
 } from "./core/icons.ts";
 export {
   resolveActiveTabStopIndex,
@@ -56,6 +60,7 @@ export {
 export {
   resolveActiveSettingsCategory,
   sanitizeExternalUrl,
+  sanitizeLinkHref,
   SETTINGS_DIALOG_BREAKPOINT_PX,
 } from "./core/settingsDialog.ts";
 export {
@@ -127,6 +132,8 @@ export type {
   AppNavLayout,
   ButtonVariant,
   CaptionControlsVisibility,
+  ChoiceOption,
+  ControlFieldContext,
   ControlSize,
   DataTableColumn,
   DensityMode,

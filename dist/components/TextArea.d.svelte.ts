@@ -3,6 +3,6 @@ import type { TextAreaProps } from "../core/svelteComponentProps.js";
 
 export type { TextAreaProps };
 
-/** field-sizing: content による自動行数伸縮と 1 タグ完結ラベル結線を備えた複数行テキスト入力 */
+/** 入力された行数に応じて高さが自然に自動伸縮（CSS `field-sizing: content`）する複数行テキスト入力エリアです。 */
 declare const TextArea: Component<TextAreaProps>;
 export default TextArea;

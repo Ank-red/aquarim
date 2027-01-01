@@ -13,6 +13,7 @@ import {
   parseSemverTag,
   resolveAdjacentMenuId,
   resolveDropdownKeyAction,
+  resolveMenuTriggerKeyAction,
   selectUpdateEndpointsFromReleases,
   shouldRenderTitlebar,
   shouldShowCaptionButtons,
@@ -97,6 +98,22 @@ describe("タイトルバー判定・メニューショートカット・汎用 
     expect(matchesMenuShortcut({ key: ",", ctrlKey: true }, "Ctrl+,")).toBe(
       true,
     );
+    // 既に上位ハンドラで defaultPrevented 済みのキーイベントでは二重一致しない
+    expect(
+      matchesMenuShortcut(
+        { key: ",", ctrlKey: true, defaultPrevented: true },
+        "Ctrl+,",
+      ),
+    ).toBe(false);
+    // メニュートリガー上の Enter / Space は先頭項目展開として解決される
+    expect(resolveMenuTriggerKeyAction("Enter")).toEqual({
+      type: "open-item",
+      position: "first",
+    });
+    expect(resolveMenuTriggerKeyAction(" ")).toEqual({
+      type: "open-item",
+      position: "first",
+    });
     // テキスト入力中の単キーショートカットは無視する
     expect(
       matchesMenuShortcut(

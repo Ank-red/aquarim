@@ -1,8 +1,9 @@
 /**
- * `aquarim/svelte` 公開 Svelte 5 コンポーネント全 40 種の Props 型単一正本
+ * `aquarim/svelte` 公開 Svelte 5 コンポーネント全 36 種の Props 型単一正本
  *
  * `scripts/buildExports.ts`（`@ankred/toolkit-dev/svelteExports`）が本モジュールを検証し、
- * `dist/svelte.d.ts` および `dist/components/*.svelte.d.ts` を自動生成する。
+ * `dist/svelte.d.ts`・`dist/components/*.svelte.d.ts`・`README/components/*.md`
+ * を自動生成する。
  */
 
 import type { Snippet } from "svelte";
@@ -11,6 +12,7 @@ import type {
   AppNavItem,
   AppNavLayout,
   ButtonVariant,
+  ControlFieldContext,
   ControlSize,
   DataTableColumn,
   DensityMode,
@@ -25,6 +27,7 @@ import type {
   SelectOption,
   SelectValue,
   SettingsCategoryItem,
+  SettingsMobileView,
   TabItem,
   TectCollapsePriority,
   TectStageMode,
@@ -42,12 +45,12 @@ import type {
 } from "./updater.ts";
 
 /* ==========================================================================
-   1. レイアウト & シェル (Tect) — 7 コンポーネント
+   1. レイアウト & シェル (Tect) — 6 コンポーネント
    ========================================================================== */
 
 /** `TectShell` コンポーネントが受け取る Props */
 export interface TectShellProps {
-  /** ナビゲーションの配置種別（`"rail"` = 左レール、`"top"` = 上部バー、`"none"` = ナビなし） */
+  /** ナビゲーションの配置種別（`"rail"` = 左レール、`"top"` = 上部バー、`"none"` = ナビなし、既定: `"none"`） */
   readonly navMode?: "rail" | "top" | "none";
   /** UI 全体の情報密度プリセット */
   readonly density?: DensityMode;
@@ -81,7 +84,10 @@ export interface AppNavProps {
   readonly items: readonly AppNavItem[];
   /** 現在アクティブな項目 ID（双方向バインド対応） */
   activeId?: string;
-  /** PC 幅からモバイル幅への単一 DOM 遷移パターン（既定: `"rail-to-bottom"`） */
+  /**
+   * PC 幅からモバイル幅への単一 DOM 遷移パターン（省略時は親 `TectShell` の `navMode` に自動追従、単体時は
+   * `"rail-to-bottom"`）
+   */
   readonly layout?: AppNavLayout;
   /** `<nav>` ランドマークの `aria-label`（既定: `"メインナビゲーション"`） */
   readonly ariaLabel?: string;
@@ -101,6 +107,8 @@ export interface TectLayoutProps {
   startWidth?: number;
   /** 右（`end`）カラムの初期推奨幅 (px, 既定: `300`) */
   endWidth?: number;
+  /** ドロワー退避中に現在展開されているサイド（双方向バインド対応、未展開時は `null`、既定: `null`） */
+  openDrawer?: "start" | "end" | null;
   /** 幅不足時に先にドロワー退避させる優先順（既定: `"end-first"`） */
   readonly priority?: TectCollapsePriority;
   /** インライン並列時にドラッグ＆キーボード操作可能なリサイズスプリッタを表示するか（既定: `true`） */
@@ -153,47 +161,37 @@ export interface TectStageProps {
   readonly hudBottomEnd?: Snippet;
 }
 
-/** `TectConsole` コンポーネントが受け取る Props */
-export interface TectConsoleProps {
-  /** コンソール領域の HTML 要素 ID（スキップリンク先等に利用可能） */
+/** `TectPane` コンポーネントが受け取る Props（独立縦スクロール領域・100% 固定計器コンソール統合） */
+export interface TectPaneProps {
+  /** ペイン領域の HTML 要素 ID（スキップリンク先等に利用可能） */
   readonly id?: string;
   /** ルート要素の HTML タグ（既定: `"div"`） */
   readonly as?: "div" | "main" | "section";
-  /** 内側パディングをゼロにするか（既定: `false`） */
-  readonly flush?: boolean;
-  /** コンソール内コンテンツスニペット */
-  readonly children: Snippet;
-}
-
-/** `TectScroll` コンポーネントが受け取る Props */
-export interface TectScrollProps {
-  /** スクロール領域の HTML 要素 ID（スキップリンク先等に利用可能） */
-  readonly id?: string;
-  /** ルート要素の HTML タグ（既定: `"div"`） */
-  readonly as?: "div" | "main" | "section";
-  /** 内側コンテンツの最大幅プリセット（既定: `"standard"`） */
+  /** 独立縦スクロールを有効にするか（`false` 指定時はページスクロールなしの 100% 充填コンソール領域、既定: `true`） */
+  readonly scrollable?: boolean;
+  /** `scrollable={true}` 時の内側コンテンツ最大幅プリセット（既定: `"standard"`） */
   readonly maxWidth?: WorkspaceMaxWidth;
   /** 内側余白をゼロにするか（既定: `false`） */
   readonly flush?: boolean;
-  /** スクロール領域内のコンテンツスニペット */
+  /** ペイン内のコンテンツスニペット */
   readonly children: Snippet;
 }
 
 /* ==========================================================================
-   2. アクション & ツールバー — 4 コンポーネント
+   2. アクション & ツールバー — 3 コンポーネント
    ========================================================================== */
 
-/** `Button` コンポーネントが受け取る Props */
+/** `Button` コンポーネントが受け取る Props（ラベル付きボタン・アイコン単独正円ボタン統合） */
 export interface ButtonProps {
   /** HTML 要素 ID（外部 `<label for>` 等との結線用） */
   readonly id?: string;
-  /** Material 3 ボタン視覚バリアント（既定: `"filled"`） */
+  /** Material 3 ボタン視覚バリアント（既定はラベル有り `"filled"`、アイコン単独時 `"text"`） */
   readonly variant?: ButtonVariant;
   /** 意味的ステータストーン */
   readonly tone?: ToneRole;
   /** サイズ段階（既定: `"md"`） */
   readonly size?: ControlSize;
-  /** 先頭アイコン名 */
+  /** 先頭アイコン名（`children` 省略時は正円アイコンボタンとして描画） */
   readonly icon?: string;
   /** 末尾アイコン名 */
   readonly trailingIcon?: string;
@@ -207,42 +205,16 @@ export interface ButtonProps {
   readonly loading?: boolean;
   /** トグルボタンとして使用する場合の押下状態 */
   readonly pressed?: boolean;
-  /** アクセシビリティ用ラベル */
+  /** アクセシビリティ用ラベル（`children` を省略したアイコン単独ボタンでは指定必須） */
   readonly ariaLabel?: string;
   /** 補足説明・エラー要素との関連付け ID 文字列 */
   readonly ariaDescribedBy?: string;
-  /** ホバー時の補足タイトル */
+  /** ホバー時のツールチップタイトル（アイコン単独かつ省略時は `ariaLabel` を自動適用、`""` で抑止可） */
   readonly title?: string;
   /** クリック時コールバック */
-  readonly onclick?: (event: MouseEvent) => void;
-  /** ボタンラベルスニペット */
+  readonly onClick?: (event: MouseEvent) => void;
+  /** ボタンラベルスニペット（省略時は正円アイコンボタン化） */
   readonly children?: Snippet;
-}
-
-/** `IconButton` コンポーネントが受け取る Props */
-export interface IconButtonProps {
-  /** HTML 要素 ID */
-  readonly id?: string;
-  /** 表示するベクターアイコン名 */
-  readonly icon: string;
-  /** スクリーンリーダー向けの必須アクセシブル名 */
-  readonly ariaLabel: string;
-  /** 補足説明要素との関連付け ID 文字列 */
-  readonly ariaDescribedBy?: string;
-  /** 視覚バリアント（既定: `"text"`） */
-  readonly variant?: ButtonVariant;
-  /** 意味的ステータストーン */
-  readonly tone?: ToneRole;
-  /** サイズ段階（既定: `"md"`） */
-  readonly size?: ControlSize;
-  /** トグル押下状態 */
-  readonly pressed?: boolean;
-  /** 無効化フラグ */
-  readonly disabled?: boolean;
-  /** ホバー時のツールチップタイトル（省略時は `ariaLabel` を使用） */
-  readonly title?: string;
-  /** クリック時コールバック */
-  readonly onclick?: (event: MouseEvent) => void;
 }
 
 /** `SegmentedButton` コンポーネントが受け取る Props */
@@ -258,7 +230,7 @@ export interface SegmentedButtonProps extends FieldMetaProps {
   /** 全体無効化フラグ */
   readonly disabled?: boolean;
   /** 選択変更時のコールバック */
-  readonly onchange?: (value: string) => void;
+  readonly onChange?: (value: string) => void;
 }
 
 /** `Toolbar` コンポーネントが受け取る Props */
@@ -272,51 +244,45 @@ export interface ToolbarProps {
 }
 
 /* ==========================================================================
-   3. 1タグ完結フィールド & 入力・選択コントロール — 12 コンポーネント
+   3. 1タグ完結フィールド & 入力・選択コントロール — 10 コンポーネント
    ========================================================================== */
 
-/** `ControlField` コンポーネントが受け取る Props */
+/** `ControlField` コンポーネントが受け取る Props（フィールド枠・アイコン付き設定行統合） */
 export interface ControlFieldProps extends FieldMetaProps {
-  /** 紐付ける対象コントロールの `id`（省略時は `<span>` ラベルとして描画） */
+  /** 見出し先頭に添えるベクターアイコン名（設定行レイアウト等で利用可能） */
+  readonly icon?: string;
+  /** 紐付ける対象コントロールの `id`（省略時は内部で自動採番して `children` スニペット引数へ供給） */
   readonly htmlFor?: string;
-  /** ラベル要素に付与する `id`（`role="radiogroup"` 等の `aria-labelledby` 参照用） */
-  readonly labelId?: string;
-  /** 補足説明 `<p>` に付与する `id`（`aria-describedby` 結線用） */
-  readonly descriptionId?: string;
-  /** エラー `<p>` に付与する `id`（`aria-describedby` 結線用） */
-  readonly errorId?: string;
-  /** `.aq-field-control` に追加する補助 CSS クラス名 */
-  readonly controlClass?: string;
-  /** `label` / `description` / `error` がすべて未指定のとき外枠 `.aq-field` を省略して子要素のみ出力するか */
+  /**
+   * `<label for>` 結線を無効化し `<span>` 見出しとして描画するか（複合ボタン群や `role="radiogroup"`
+   * 用、既定: `false`）
+   */
+  readonly groupLabel?: boolean;
+  /** `label` / `description` / `error` / `icon` がすべて未指定のとき外枠 `.aq-field` を省略するか */
   readonly bareWhenEmpty?: boolean;
   /** 必須マークを表示するか */
   readonly required?: boolean;
-  /** フィールド内のコントロールスニペット */
-  readonly children: Snippet;
+  /**
+   * フィールド内のコントロールスニペット（引数 `field` から `{ id, labelId, describedBy, invalid }`
+   * を取得可能）
+   */
+  readonly children: Snippet<[ControlFieldContext]>;
 }
 
-/** `ControlRow` コンポーネントが受け取る Props */
-export interface ControlRowProps {
-  /** 左側の設定項目見出し */
-  readonly label: string;
-  /** 左側の補足説明文 */
-  readonly description?: string;
-  /** 先頭アイコン名 */
-  readonly icon?: string;
-  /** 右側に配置するコントロールスニペット */
-  readonly children: Snippet;
-}
-
-/** `TextInput` コンポーネントが受け取る Props */
+/** `TextInput` コンポーネントが受け取る Props（1行テキスト・検索ボックス統合） */
 export interface TextInputProps extends FieldMetaProps {
   /** 入力文字列（双方向バインド対応、既定: `""`） */
   value?: string;
-  /** 入力タイプ（既定: `"text"`） */
-  readonly type?: "text" | "email" | "url" | "password" | "tel";
-  /** プレースホルダー（ラベルの代替ではなく入力例ヒント用） */
+  /** 入力タイプ（`"search"` 指定時はピル型・虫眼鏡アイコン・クリアボタンが既定有効、既定: `"text"`） */
+  readonly type?: "text" | "search" | "email" | "url" | "password" | "tel";
+  /** プレースホルダー（`type="search"` かつ未指定時は `"検索..."`） */
   readonly placeholder?: string;
-  /** 先頭アイコン名 */
+  /** 先頭アイコン名（`type="search"` 時は既定 `"search"`、`""` 指定で非表示可） */
   readonly icon?: string;
+  /** 入力値があるときにワンクリック消去（`×`）ボタンを表示するか（`type="search"` 時は既定 `true`） */
+  readonly clearable?: boolean;
+  /** 入力枠自体を `<search>` ランドマーク要素として描画するか（既定: `false`） */
+  readonly searchLandmark?: boolean;
   /** `autocomplete` 属性値 */
   readonly autocomplete?: HTMLInputElement["autocomplete"];
   /** 最大文字数 */
@@ -327,19 +293,21 @@ export interface TextInputProps extends FieldMetaProps {
   readonly required?: boolean;
   /** 無効化フラグ */
   readonly disabled?: boolean;
-  /** `label` 未指定時のアクセシブル名 */
+  /** `label` 未指定時のアクセシブル名（`type="search"` 時は既定 `"検索"`） */
   readonly ariaLabel?: string;
-  /** 入力変更イベントコールバック */
-  readonly oninput?: (value: string) => void;
-  /** 確定変更イベントコールバック */
-  readonly onchange?: (value: string) => void;
-  /** IME 変換確定済みの Enter キー押下時コールバック */
+  /** 入力変化時のコールバック */
+  readonly onInput?: (value: string) => void;
+  /** 確定変更時のコールバック */
+  readonly onChange?: (value: string) => void;
+  /** IME 変換確定済みの `Enter` キー押下時コールバック */
   readonly onEnter?: (value: string) => void;
+  /** クリアボタン押下時のコールバック */
+  readonly onClear?: () => void;
 }
 
 /** `NumberInput` コンポーネントが受け取る Props */
 export interface NumberInputProps extends FieldMetaProps {
-  /** 数値（双方向バインド対応） */
+  /** 数値（双方向バインド対応、既定: `0`） */
   value?: number;
   /** 最小値 */
   readonly min?: number;
@@ -347,34 +315,24 @@ export interface NumberInputProps extends FieldMetaProps {
   readonly max?: number;
   /** 増減ステップ幅（既定: `1`） */
   readonly step?: number;
-  /** 末尾に表示する単位ラベル（例: `"px"`, `"km/h"`, `"%"`） */
+  /** 未入力時のプレースホルダー */
+  readonly placeholder?: string;
+  /** 末尾に表示する単位ラベル（例: `"px"`, `"%"`） */
   readonly unit?: string;
   /** `±` ステッパーボタンを表示するか（既定: `true`） */
   readonly showSteppers?: boolean;
+  /** 読み取り専用フラグ */
+  readonly readonly?: boolean;
+  /** 必須フラグ */
+  readonly required?: boolean;
   /** 無効化フラグ */
   readonly disabled?: boolean;
   /** `label` 未指定時のアクセシブル名 */
   readonly ariaLabel?: string;
-  /** 値変更時のコールバック */
-  readonly onchange?: (value: number) => void;
-}
-
-/** `SearchInput` コンポーネントが受け取る Props */
-export interface SearchInputProps extends FieldMetaProps {
-  /** 検索クエリ文字列（双方向バインド対応、既定: `""`） */
-  value?: string;
-  /** プレースホルダー（既定: `"検索..."`） */
-  readonly placeholder?: string;
-  /** 無効化フラグ */
-  readonly disabled?: boolean;
-  /** `label` 未指定時のアクセシブル名（既定: `"検索"`） */
-  readonly ariaLabel?: string;
-  /** 入力変化時のコールバック */
-  readonly oninput?: (value: string) => void;
-  /** IME 変換中を除外した確定 Enter 検索コールバック */
-  readonly onSearch?: (value: string) => void;
-  /** クリアボタン押下時のコールバック */
-  readonly onClear?: () => void;
+  /** キー入力中の数値変化コールバック（入力途中の桁を妨げない非クランプ通知） */
+  readonly onInput?: (value: number) => void;
+  /** フォーカス離脱・Enter・ステッパー操作によるクランプ確定時のコールバック */
+  readonly onChange?: (value: number) => void;
 }
 
 /** `TextArea` コンポーネントが受け取る Props */
@@ -396,7 +354,9 @@ export interface TextAreaProps extends FieldMetaProps {
   /** `label` 未指定時のアクセシブル名 */
   readonly ariaLabel?: string;
   /** 入力変化時のコールバック */
-  readonly oninput?: (value: string) => void;
+  readonly onInput?: (value: string) => void;
+  /** フォーカス離脱確定時のコールバック */
+  readonly onChange?: (value: string) => void;
 }
 
 /** `Select` コンポーネントが受け取る Props */
@@ -415,12 +375,14 @@ export interface SelectProps extends FieldMetaProps {
   readonly full?: boolean;
   /** ポップオーバーの基準配置方向（既定: `"bottom-start"`） */
   readonly placement?: AnchorPlacement;
+  /** 必須フラグ */
+  readonly required?: boolean;
   /** 無効化フラグ */
   readonly disabled?: boolean;
   /** `label` 未指定時のアクセシブル名 */
   readonly ariaLabel?: string;
   /** 選択値変更時のコールバック */
-  readonly onchange?: (value: SelectValue) => void;
+  readonly onChange?: (value: SelectValue) => void;
 }
 
 /** `Switch` コンポーネントが受け取る Props */
@@ -434,7 +396,7 @@ export interface SwitchProps extends FieldMetaProps {
   /** `label` 未指定時のアクセシブル名 */
   readonly ariaLabel?: string;
   /** 状態変更時のコールバック */
-  readonly onchange?: (checked: boolean) => void;
+  readonly onChange?: (checked: boolean) => void;
 }
 
 /** `Checkbox` コンポーネントが受け取る Props */
@@ -443,12 +405,14 @@ export interface CheckboxProps extends FieldMetaProps {
   checked?: boolean;
   /** 不確定（一部選択）状態（双方向バインド対応、既定: `false`） */
   indeterminate?: boolean;
+  /** 必須フラグ */
+  readonly required?: boolean;
   /** 無効化フラグ */
   readonly disabled?: boolean;
   /** `label` 未指定時のアクセシブル名 */
   readonly ariaLabel?: string;
   /** 状態変更時のコールバック */
-  readonly onchange?: (checked: boolean) => void;
+  readonly onChange?: (checked: boolean) => void;
 }
 
 /** `RadioGroup` コンポーネントが受け取る Props */
@@ -466,7 +430,7 @@ export interface RadioGroupProps extends FieldMetaProps {
   /** 全体無効化フラグ */
   readonly disabled?: boolean;
   /** 値変更時のコールバック */
-  readonly onchange?: (value: string) => void;
+  readonly onChange?: (value: string) => void;
 }
 
 /** `Slider` コンポーネントが受け取る Props */
@@ -488,16 +452,16 @@ export interface SliderProps extends FieldMetaProps {
   /** `label` 未指定時のアクセシブル名 */
   readonly ariaLabel?: string;
   /** 入力変化時のコールバック */
-  readonly oninput?: (value: number) => void;
+  readonly onInput?: (value: number) => void;
   /** 操作確定時のコールバック */
-  readonly onchange?: (value: number) => void;
+  readonly onChange?: (value: number) => void;
 }
 
 /** `FileTrigger` コンポーネントが受け取る Props */
 export interface FileTriggerProps extends FieldMetaProps {
   /** 表示モード（`"button"` = コンパクトボタン選択、`"dropzone"` = ドラッグ＆ドロップ領域、既定: `"button"`） */
   readonly mode?: "button" | "dropzone";
-  /** 許可する MIME タイプ・拡張子（例: `"image/*,.json"`） */
+  /** 許可する MIME タイプ・拡張子（例: `"image/*,.json"`、ドロップ時もフィルタ適用） */
   readonly accept?: string;
   /** 複数ファイル選択を許可するか（既定: `false`） */
   readonly multiple?: boolean;
@@ -507,6 +471,8 @@ export interface FileTriggerProps extends FieldMetaProps {
   readonly icon?: string;
   /** ボタンバリアント（`mode="button"` 時、既定: `"tonal"`） */
   readonly variant?: ButtonVariant;
+  /** ボタンのサイズ段階（`mode="button"` 時、既定: `"md"`） */
+  readonly size?: ControlSize;
   /** 無効化フラグ */
   readonly disabled?: boolean;
   /** ファイル選択・ドロップ確定時のコールバック */
@@ -527,7 +493,7 @@ export interface DialogProps {
   readonly icon?: string;
   /** `title` 未指定時のアクセシブル名 */
   readonly ariaLabel?: string;
-  /** 幅サイズプリセット（既定: `"md"`） */
+  /** 幅サイズプリセット（`"sm"` / `"md"` / `"lg"` / `"xl"`、既定: `"md"`） */
   readonly size?: DialogSize;
   /** 確認モーダル用の意味的トーン（`"danger"` 指定時は確定ボタンをエラー色で強調） */
   readonly tone?: DialogTone;
@@ -549,6 +515,8 @@ export interface DialogProps {
   readonly cancelLabel?: string;
   /** 確定ボタン押下時のコールバック */
   readonly onConfirm?: () => void;
+  /** `Escape` やモバイル戻る操作（`cancel` イベント）発生時のキャンセル介入コールバック */
+  readonly onCancel?: (event: Event) => void;
   /** ダイアログ閉鎖時のコールバック */
   readonly onClose?: () => void;
   /** ヘッダータイトル前に追加する任意スニペット */
@@ -569,6 +537,8 @@ export interface SettingsDialogProps {
   readonly categories: readonly SettingsCategoryItem[];
   /** 現在アクティブなカテゴリ ID（双方向バインド対応） */
   activeCategoryId?: string;
+  /** 狭幅（モバイル 1 カラム）表示時の画面階層（双方向バインド対応、既定: `"categories"`） */
+  mobileView?: SettingsMobileView;
   /** ダイアログ見出し（既定: `"設定"`） */
   readonly title?: string;
   /** 背景クリック・Escape での閉鎖を許可するか（既定: `true`） */
@@ -661,12 +631,18 @@ export interface DrawerProps {
   readonly side?: "start" | "end" | "bottom";
   /** ドロワー見出しタイトル */
   readonly title?: string;
+  /** 見出し先頭アイコン名 */
+  readonly icon?: string;
   /** `title` 未指定時のアクセシブル名 */
   readonly ariaLabel?: string;
   /** 左右ドロワーの幅 CSS 値（既定: `"22rem"`） */
   readonly width?: string;
+  /** 本文領域の余白をゼロにするか（既定: `false`） */
+  readonly flushBody?: boolean;
   /** 背景クリック・Escape での閉鎖を許可するか（既定: `true`） */
   readonly dismissible?: boolean;
+  /** 閉じるボタンのアクセシブル名（既定: `"閉じる"`） */
+  readonly closeLabel?: string;
   /** 閉鎖時のコールバック */
   readonly onClose?: () => void;
   /** ドロワー本文スニペット */
@@ -748,7 +724,7 @@ export interface TabsProps {
   /** 非表示タブパネルを `hidden="until-found"` でページ内検索可能に保つか（既定: `true`） */
   readonly searchableHiddenPanels?: boolean;
   /** タブ変更時のコールバック */
-  readonly onchange?: (id: string) => void;
+  readonly onChange?: (id: string) => void;
   /** 各タブ ID に対応するパネル内容を描画するスニペット */
   readonly panel: Snippet<[TabItem]>;
 }
@@ -799,6 +775,8 @@ export interface CardProps {
   readonly subtitle?: string;
   /** 見出し先頭アイコン名 */
   readonly icon?: string;
+  /** 本文領域の余白・ギャップをゼロにしてテーブル等を直置きするか（既定: `false`） */
+  readonly flush?: boolean;
   /** 見出し右端のアクション領域スニペット */
   readonly headerActions?: Snippet;
   /** カード本文スニペット */
@@ -813,12 +791,27 @@ export interface ChipProps {
   readonly label: string;
   /** 先頭アイコン名 */
   readonly icon?: string;
+  /** 先頭に状態インジケータドットを表示するか（既定: `false`） */
+  readonly dot?: boolean;
   /** カラートーン（既定: `"neutral"`） */
   readonly tone?: ToneRole;
+  /** 外部リンクまたはページ遷移リンクとして `<a>` 描画する場合の URL（安全なスキームのみ許可） */
+  readonly href?: string;
+  /**
+   * `href` 指定時に新規タブ（`target="_blank" rel="noopener noreferrer"`）で開くか（既定:
+   * `false`）
+   */
+  readonly external?: boolean;
+  /** ホバー時の補足タイトル */
+  readonly title?: string;
+  /** スクリーンリーダー向けのアクセシブル名 */
+  readonly ariaLabel?: string;
   /** インタラクティブなフィルタ／アクションチップとしてボタンを押下可能にする場合のコールバック */
-  readonly onclick?: (event: MouseEvent) => void;
+  readonly onClick?: (event: MouseEvent) => void;
   /** トグルチップとしての選択状態 */
   readonly selected?: boolean;
+  /** 無効化フラグ（ボタン描画時、既定: `false`） */
+  readonly disabled?: boolean;
   /** 末尾の削除（`×`）ボタン押下時のコールバック（指定時のみ削除ボタンを表示） */
   readonly onRemove?: () => void;
   /** 削除ボタンのアクセシブル名 */

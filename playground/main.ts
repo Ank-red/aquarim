@@ -1,3 +1,4 @@
+/** `aquarim` 単体検証プレイグラウンドのブラウザマウントエントリ */
 import "../src/styles.css";
 import "./app.css";
 import { mount } from "svelte";

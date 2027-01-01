@@ -1,6 +1,7 @@
 export {
   computeAnchoredPosition,
   supportsCssAnchorPositioning,
+  toCssAnchorName,
 } from "./core/anchorPosition.js";
 export {
   DIALOG_MOBILE_BREAKPOINT_PX,
@@ -8,7 +9,11 @@ export {
   resolveDialogClosedBy,
   supportsNativeDialogClosedBy,
 } from "./core/dialog.js";
-export { isEditableTarget, isImeComposing } from "./core/domInput.js";
+export {
+  isEditableTarget,
+  isImeComposing,
+  matchesFileAccept,
+} from "./core/domInput.js";
 export {
   buildThemeStyleText,
   DEFAULT_SEED_COLOR,
@@ -24,6 +29,7 @@ export {
   getRegisteredIconNames,
   registerAquarimIcons,
   resolveAquarimIconPath,
+  resolveToneIcon,
 } from "./core/icons.js";
 export {
   resolveActiveTabStopIndex,
@@ -39,6 +45,7 @@ export {
 export {
   resolveActiveSettingsCategory,
   sanitizeExternalUrl,
+  sanitizeLinkHref,
   SETTINGS_DIALOG_BREAKPOINT_PX,
 } from "./core/settingsDialog.js";
 export {

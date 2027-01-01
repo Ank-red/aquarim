@@ -22,9 +22,11 @@ function hasForbiddenObjectKeys(value: unknown): boolean {
   return false;
 }
 
-/** `localStorage` から文字列値を安全に読み込む */
+/** `localStorage` から文字列値を安全に読み込む（未保存・例外時は `fallback` を返す） */
 export function readStorageString(key: string, fallback: string): string;
+/** `localStorage` から文字列値を安全に読み込む（未保存・例外時は `null` を返す） */
 export function readStorageString(key: string): string | null;
+/** `localStorage` から文字列値を安全に読み込む */
 export function readStorageString(
   key: string,
   fallback: string | null = null,

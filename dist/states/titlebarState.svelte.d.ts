@@ -37,14 +37,24 @@ export declare class TitlebarState {
   internalThemeMode: ThemeMode;
   /** 内蔵テーマコントローラの実効カラーモード */
   internalResolvedColorMode: ResolvedColorMode;
+  /** 外部から注入されたウィンドウ操作アダプタを遅延取得するアクセサ */
   private readonly getWindowAdapter;
+  /** `BarTitle` 単独でテーマ永続化・切替を担う場合の内蔵 `ThemeController` */
   private themeController;
+  /** 内蔵テーマ変更時の通知先コールバック */
   private readonly onThemeChange?;
+  /** `mount()` 済みでブラウザイベント監視が有効かどうか */
   private mounted;
+  /** 外クリック判定およびフォーカス復帰に使うメニューバーのルート DOM 要素 */
   private menuRoot;
+  /** 非同期 `windowAdapter` 再バインド時に古い Promise 解決を無視するための世代カウンタ */
   private adapterBindGeneration;
+  /** `windowAdapter.onResized()` の購読解除関数 */
   private unlistenResize;
+  /** 現在リサイズ監視をバインド済みのアダプタ参照（同一参照時の再購読スキップ用） */
   private boundAdapter;
+  /** 稼働中の `mount()` クリーンアップ関数（二重マウント時のリーク防止用） */
+  private activeCleanup;
   constructor(options?: TitlebarStateOptions);
   /**
    * このタイトルバーインスタンスが管理するメニューバー要素を登録する

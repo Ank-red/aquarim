@@ -153,17 +153,25 @@ export type AnchorPlacement =
 
 /** DOM `DOMRect` と構造互換の純粋矩形型 */
 export interface RectLike {
+  /** 左端 X 座標 (px) */
   readonly left: number;
+  /** 上端 Y 座標 (px) */
   readonly top: number;
+  /** 右端 X 座標 (px) */
   readonly right: number;
+  /** 下端 Y 座標 (px) */
   readonly bottom: number;
+  /** 矩形の幅 (px) */
   readonly width: number;
+  /** 矩形の高さ (px) */
   readonly height: number;
 }
 
 /** ビューポート寸法 */
 export interface ViewportSize {
+  /** ビューポート幅 (px) */
   readonly width: number;
+  /** ビューポート高さ (px) */
   readonly height: number;
 }
 
@@ -211,11 +219,23 @@ export interface FieldMetaProps {
   readonly layout?: FieldLayout;
 }
 
+/** `ControlField` が子コントロールスニペットへ供給する自動採番アクセシビリティ結線情報 */
+export interface ControlFieldContext {
+  /** 対象コントロールに付与する一意 `id`（`<label for>` の参照先） */
+  readonly id: string;
+  /** ラベル要素自体の `id`（`role="radiogroup"` 等の `aria-labelledby` 参照用） */
+  readonly labelId: string | undefined;
+  /** 補足説明とエラーの ID を空白連結した `aria-describedby` 属性値 */
+  readonly describedBy: string | undefined;
+  /** エラー存在時の `aria-invalid` 属性値（`"true"` または `undefined`） */
+  readonly invalid: "true" | undefined;
+}
+
 /** `Select` コンポーネントで選択可能なプリミティブ値型 */
 export type SelectValue = string | number;
 
-/** `Select` コンポーネントの選択肢アイテム */
-export interface SelectOption<T extends SelectValue = SelectValue> {
+/** 選択コントロール群（`Select` / `RadioGroup` / `SegmentedButton`）共通の選択肢アイテム構造 */
+export interface ChoiceOption<T extends SelectValue = string> {
   /** 選択値 */
   readonly value: T;
   /** 表示ラベル */
@@ -224,39 +244,20 @@ export interface SelectOption<T extends SelectValue = SelectValue> {
   readonly description?: string;
   /** 任意の先頭アイコン名 */
   readonly icon?: string;
-  /** 任意の末尾バッジ文字列 */
-  readonly badge?: string;
+  /** 任意の末尾バッジ表記 */
+  readonly badge?: string | number;
   /** 選択不可フラグ */
   readonly disabled?: boolean;
 }
 
+/** `Select` コンポーネントの選択肢アイテム */
+export type SelectOption<T extends SelectValue = SelectValue> = ChoiceOption<T>;
+
 /** `SegmentedButton` の選択肢アイテム */
-export interface SegmentedItem<T extends string = string> {
-  /** 識別値 */
-  readonly value: T;
-  /** 表示ラベル */
-  readonly label: string;
-  /** 任意のアイコン名 */
-  readonly icon?: string;
-  /** 任意の件数・状態バッジ */
-  readonly badge?: string | number;
-  /** 無効化フラグ */
-  readonly disabled?: boolean;
-}
+export type SegmentedItem<T extends string = string> = ChoiceOption<T>;
 
 /** `RadioGroup` の選択肢アイテム */
-export interface RadioOption<T extends string = string> {
-  /** 選択値 */
-  readonly value: T;
-  /** 表示ラベル */
-  readonly label: string;
-  /** 補足説明 */
-  readonly description?: string;
-  /** 任意のアイコン名 */
-  readonly icon?: string;
-  /** 無効化フラグ */
-  readonly disabled?: boolean;
-}
+export type RadioOption<T extends string = string> = ChoiceOption<T>;
 
 /** `Tabs` のタブ定義 */
 export interface TabItem<T extends string = string> {
@@ -396,94 +397,224 @@ export type TitlebarVisibility =
 
 /** タイトルバー中央〜右側に並べるステータスバッジ */
 export interface TitlebarBadge {
+  /** バッジ識別子 */
   readonly id: string;
+  /** 表示テキスト */
   readonly label: string;
+  /** 先頭ベクターアイコン名 */
   readonly icon?: string;
+  /** ステータストーン */
   readonly tone?: ToneRole;
+  /** 先頭に状態インジケータドットを表示するか */
   readonly dot?: boolean;
+  /** ホバー時のツールチップ文字列 */
   readonly title?: string;
+  /** スクリーンリーダー向けのアクセシブル名 */
   readonly ariaLabel?: string;
+  /** クリック可能バッジとして動作させる場合のコールバック */
   readonly onClick?: () => void;
 }
 
 /** タイトルバー右側に配置するクイックアクション */
 export interface TitlebarAction {
+  /** アクション識別子 */
   readonly id: string;
+  /** アイコン名 */
   readonly icon?: string;
+  /** 表示ラベル（`variant="chip"` 時などに表示） */
   readonly label?: string;
+  /** ホバー時のツールチップ文字列 */
   readonly title?: string;
+  /** スクリーンリーダー向けのアクセシブル名 */
   readonly ariaLabel?: string;
+  /** 未読数・件数バッジ */
   readonly badge?: string | number;
+  /** 強調トーン */
   readonly tone?: ToneRole;
+  /** ボタン形状（`"icon"` = アイコンボタン、`"chip"` = ラベル付きチップ） */
   readonly variant?: "icon" | "chip";
+  /** アクティブ（押下中）状態かどうか */
   readonly active?: boolean;
+  /** 無効化フラグ */
   readonly disabled?: boolean;
+  /** クリック時のコールバック */
   readonly onClick?: () => void;
 }
 
 /** タイトルバー左側のアプリケーションメニューバー項目 */
 export interface TitlebarMenu {
+  /** メニュー識別子 */
   readonly id: string;
+  /** メニューバー上の表示ラベル（例: `"ファイル"`） */
   readonly label: string;
+  /** 更新通知等の注目ドットを表示するか */
   readonly dot?: boolean;
+  /** メニュー全体を無効化するか */
   readonly disabled?: boolean;
+  /** ドロップダウン内の項目・区切り線配列 */
   readonly items: readonly MenuEntry[];
 }
 
 /** Tauri 等のネイティブウィンドウ制御を抽象化するアダプタ */
 export interface TitlebarWindowAdapter {
+  /** 現在の実行環境でネイティブウィンドウ操作が利用可能か返す */
   isSupported(): boolean;
+  /** ウィンドウを最小化する */
   minimize(): Promise<void>;
+  /** ウィンドウの最大化と元に戻すを切り替える */
   toggleMaximize(): Promise<void>;
+  /** ウィンドウを閉じる */
   close(): Promise<void>;
+  /** タイトルバードラッグによるウィンドウ移動を開始する */
   startDragging(): Promise<void>;
+  /** ウィンドウが現在最大化されているか取得する */
   isMaximized(): Promise<boolean>;
+  /** ウィンドウサイズ変化イベントを購読し、解除関数を返す */
   onResized(handler: () => void): Promise<() => void>;
 }
 
 /** 汎用タイトルバー `BarTitle` の設定オプション（純粋 TS マウント共通） */
 export interface TitlebarOptions {
+  /** アプリケーション名 */
   readonly title: string;
+  /** バージョン文字列（数値始まりの場合は自動で先頭に `v` を付与） */
   readonly version?: string;
+  /** 補足サブタイトル（狭幅時は自動省略） */
   readonly subtitle?: string;
+  /** 先頭ベクターアイコン名（`iconSrc` 未指定時に表示） */
   readonly icon?: string;
+  /** 先頭アプリアイコン画像 URL */
   readonly iconSrc?: string;
+  /**
+   * アプリアイコン画像の `alt` 文字列
+   *
+   * @default ""
+   */
   readonly iconAlt?: string;
+  /**
+   * タイトル文字列の水平配置
+   *
+   * @default "center"
+   */
   readonly titleAlign?: TitlebarAlign;
+  /**
+   * タイトルバー全体の表示条件（`"auto"` は Tauri / PWA WCO 時のみ表示）
+   *
+   * @default "always"
+   */
   readonly visibility?: TitlebarVisibility;
+  /**
+   * CSS 配置方式（`<TectShell>` 内では `"flow"` 推奨）
+   *
+   * @default "flow"
+   */
   readonly position?: TitlebarPosition;
+  /**
+   * タイトルバーの高さ CSS 値
+   *
+   * @default "2.25rem"
+   */
   readonly height?: string;
+  /**
+   * 左側メニューバー定義配列
+   *
+   * @default [ ]
+   */
   readonly menus?: readonly TitlebarMenu[];
+  /**
+   * メニュー項目の `shortcut`（例: `"Ctrl+S"`）のグローバルキー待受を有効にするか
+   *
+   * @default true
+   */
   readonly enableShortcuts?: boolean;
+  /**
+   * 右側に並べるステータスバッジ配列
+   *
+   * @default [ ]
+   */
   readonly badges?: readonly TitlebarBadge[];
+  /**
+   * 右側に並べるクイックアクションボタン配列
+   *
+   * @default [ ]
+   */
   readonly actions?: readonly TitlebarAction[];
+  /**
+   * テーマ切替ボタンを表示するか
+   *
+   * @default false
+   */
   readonly showThemeToggle?: boolean;
+  /** 外部管理する場合の現在テーマモード（未指定時は内蔵 `ThemeController` が自動永続化） */
   readonly themeMode?: ThemeMode;
+  /**
+   * 内蔵テーマ切替サイクルに `"system"`（OS 連動）を含めるか
+   *
+   * @default true
+   */
   readonly allowSystemTheme?: boolean;
+  /** 内蔵テーマ永続化に使う `localStorage` キー */
   readonly themeStorageKey?: string;
+  /** 外部テーマ管理時のテーマ切替ボタン押下コールバック */
   readonly onToggleTheme?: () => void;
+  /** 内蔵テーマコントローラによるモード変化通知コールバック */
   readonly onThemeChange?: (
     mode: ThemeMode,
     resolved: ResolvedColorMode,
   ) => void;
+  /**
+   * Tauri v2 ウィンドウ操作アダプタ（`createTauriWindowAdapter()` 等）
+   *
+   * @default null
+   */
   readonly windowAdapter?: TitlebarWindowAdapter | null;
+  /**
+   * 最小化・最大化・閉じる 3 ボタンの表示制御モード
+   *
+   * @default "auto"
+   */
   readonly showWindowControls?: CaptionControlsVisibility;
+  /**
+   * `:root` に `--aq-titlebar-height` 等の CSS 変数を同期するか
+   *
+   * @default false
+   */
   readonly syncRootCssVars?: boolean;
+  /**
+   * `syncRootCssVars` 有効時に `--aq-safe-top` も同期するか
+   *
+   * @default true
+   */
   readonly syncSafeTop?: boolean;
+  /** 既存アプリ移行用にタイトルバー高さを追加出力する旧 CSS 変数名（`--*`） */
   readonly legacyHeightCssVar?: string;
+  /**
+   * テスト・プレビュー用に PWA Window Controls Overlay レイアウトを強制有効化するか
+   *
+   * @default false
+   */
   readonly forceWcoMode?: boolean;
+  /**
+   * `<header>` ランドマークの `aria-label`
+   *
+   * @default "アプリケーションタイトルバー"
+   */
   readonly ariaLabel?: string;
 }
 
 /** `mountTitlebar()` 呼び出し時のマウントオプション */
 export interface MountTitlebarOptions extends TitlebarOptions {
+  /** マウント先の親 DOM 要素（省略時は `document.body`） */
   readonly target?: HTMLElement;
+  /** 挿入基準となる子ノード（省略時は `target.firstChild` の直前へ先頭挿入） */
   readonly anchor?: Node | null;
 }
 
 /** `mountTitlebar()` が返す操作ハンドル */
 export interface MountedTitlebar {
+  /** マウント済みタイトルバーの Props を部分更新する */
   update(next: Partial<TitlebarOptions>): void;
+  /** タイトルバーをアンマウントしてイベント購読を破棄する */
   destroy(): void;
 }
 
@@ -492,19 +623,29 @@ export type SettingsMobileView = "categories" | "detail";
 
 /** `SettingsDialog` の左ナビゲーションカテゴリ項目 */
 export interface SettingsCategoryItem {
+  /** カテゴリ一意識別子 */
   readonly id: string;
+  /** カテゴリ表示名 */
   readonly label: string;
+  /** 先頭アイコン名 */
   readonly icon: string;
+  /** 補足説明文 */
   readonly description?: string;
+  /** 件数・通知バッジ */
   readonly badge?: string | number;
 }
 
 /** `AboutPanel` に渡す汎用リリース変更グループ（特定組織のコミット規約に依存しない構造） */
 export interface ReleaseChangeGroup {
+  /** グループ識別子（省略時はインデックスで代替） */
   readonly id?: string;
+  /** グループ見出し（例: `"主な新機能"`, `"不具合修正"`） */
   readonly label: string;
+  /** 見出し先頭アイコン名 */
   readonly icon?: string;
+  /** 見出しアイコンのトーン */
   readonly tone?: ToneRole;
+  /** 変更項目の箇条書き配列 */
   readonly items: readonly string[];
 }
 
@@ -524,9 +665,14 @@ export interface ReleaseNoteEntry {
 
 /** `AboutPanel` に表示する OSS ライセンス表記アイテム */
 export interface LicenseNoticeItem {
+  /** パッケージ・ライブラリ名 */
   readonly name: string;
+  /** SPDX ライセンス識別子（例: `"MIT"`, `"Apache-2.0"`） */
   readonly license: string;
+  /** バージョン文字列 */
   readonly version?: string;
+  /** 著作権表記（例: `"Copyright (c) ..."`） */
   readonly copyright?: string;
+  /** プロジェクトまたはライセンス本文の URL */
   readonly url?: string;
 }

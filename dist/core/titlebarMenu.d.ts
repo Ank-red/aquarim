@@ -6,7 +6,9 @@ import type {
 } from "./types.js";
 /** 指定メニューに関連付くトリガーボタンと有効な項目ボタン群 */
 export interface MenuDomElements {
+  /** メニューを開閉するトリガー `<button>` 要素 */
   readonly trigger: HTMLButtonElement | null;
+  /** ドロップダウン内の有効なメニュー項目 `<button>` 要素配列 */
   readonly items: HTMLButtonElement[];
 }
 /** メニューエントリが区切り線かどうかを判定する型ガード */
@@ -84,10 +86,12 @@ export interface ShortcutKeyEventLike {
   readonly shiftKey?: boolean;
   readonly altKey?: boolean;
   readonly isComposing?: boolean;
+  readonly keyCode?: number;
   readonly repeat?: boolean;
+  readonly defaultPrevented?: boolean;
   readonly target?: EventTarget | null;
 }
-/** キーボードイベントがメニューショートカット表記（例: `"Ctrl+,"`, `"F1"`）と一致するか判定する */
+/** キーボードイベントがメニューショートカット表記（例: `"Ctrl+,"`, `"Ctrl++"`, `"?"`, `"F1"`）と一致するか判定する */
 export declare function matchesMenuShortcut(
   event: ShortcutKeyEventLike,
   shortcut: string,

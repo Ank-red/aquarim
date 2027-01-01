@@ -1,3 +1,5 @@
+const MAX_SAFE_TIMEOUT_MS = 2147483647;
+
 export class ToastState {
   items = $state([]);
   maxVisible;
@@ -5,13 +7,21 @@ export class ToastState {
   paused = false;
   seq = 0;
   constructor(options) {
-    this.maxVisible = Math.max(1, options?.maxVisible ?? 5);
+    const rawMax = options?.maxVisible;
+    this.maxVisible =
+      typeof rawMax === "number" && Number.isFinite(rawMax)
+        ? Math.max(1, Math.trunc(rawMax))
+        : 5;
   }
   push(input) {
     this.seq += 1;
     const id = input.id ?? `aq-toast-${this.seq}`;
     this.clearTimer(id);
-    const durationMs = input.durationMs ?? 5000;
+    const rawDuration = input.durationMs ?? 5000;
+    const durationMs =
+      Number.isFinite(rawDuration) && rawDuration > 0
+        ? Math.min(Math.trunc(rawDuration), MAX_SAFE_TIMEOUT_MS)
+        : 0;
     const nextItem = {
       id,
       message: input.message,

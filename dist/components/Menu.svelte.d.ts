@@ -3,6 +3,6 @@ import type { MenuProps } from "../core/svelteComponentProps.js";
 
 export type { MenuProps };
 
-/** フラットな <div popover=auto role=menu> と Roving Tabindex・Anchor 自動反転を備えたアクションメニュー */
+/** ボタン押下で開くアクションメニュー（ドロップダウンメニュー）です。通常項目のほか、チェック状態を持つトグル項目（`role="menuitemcheckbox"`）、ショートカット表記、破壊的操作の赤色強調（`tone="danger"`）、区切り線を配列 1 つで宣言できます。 */
 declare const Menu: Component<MenuProps>;
 export default Menu;

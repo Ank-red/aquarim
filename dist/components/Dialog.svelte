@@ -1,3 +1,57 @@
+<!--
+@component
+ネイティブ `<dialog>`（`.showModal()`）ベースのモーダルダイアログです。背景クリック閉鎖、`Escape` 閉鎖、フォーカストラップ、背面スクロール封じ込めを標準装備し、`confirmLabel` を渡すだけで確認ダイアログとしてもそのまま使えます。
+
+@category overlay
+@when 背景クリック・Escape で閉じられる汎用モーダル、または確認ダイアログ
+@quick `<Dialog bind:open title="確認" tone="danger" confirmLabel="削除" onConfirm={del}>...</Dialog>`
+
+## 基本的な使い方
+
+```svelte
+<script>
+import { Button, Dialog, TextInput } from "aquarim/svelte";
+let open = $state(false);
+let confirmOpen = $state(false);
+let folderName = $state("");
+</script>
+
+<Dialog bind:open title="新規フォルダ" icon="folder_open" size="sm">
+  <TextInput bind:value={folderName} label="フォルダ名" required />
+  {#snippet footer()}
+    <Button variant="text" onClick={() => { open = false; }}>キャンセル</Button>
+    <Button variant="filled" icon="check" onClick={() => { open = false; }}>作成する</Button>
+  {/snippet}
+</Dialog>
+
+<Dialog
+  bind:open={confirmOpen}
+  title="この項目を削除しますか？"
+  icon="warning"
+  size="sm"
+  tone="danger"
+  confirmLabel="削除する"
+  onConfirm={() => { confirmOpen = false; }}
+>
+  <p>削除したデータは元に戻せません。</p>
+</Dialog>
+```
+
+## 技術仕様（出力 HTML・ARIA・CSS クラス）
+
+- `closedby="any"` 対応ブラウザではネイティブ Light Dismiss を使用し、未対応エンジンでは `pointerdown` と `pointerup` の両方がダイアログ矩形外だった場合のみ閉じるフォールバック（テキスト範囲選択ドラッグはみ出し時の誤閉鎖を防止）が動作します。
+
+```html
+<dialog class="aq-dialog is-md" closedby="any" aria-labelledby="{titleId}">
+  <div class="aq-dialog-header">
+    <div class="aq-dialog-title-group"><h2 id="{titleId}" class="aq-dialog-title">見出し</h2></div>
+    <button type="button" class="aq-btn aq-icon-btn" aria-label="閉じる">...</button>
+  </div>
+  <div class="aq-dialog-body">...</div>
+  <div class="aq-dialog-footer">...</div>
+</dialog>
+```
+-->
 <script>
   import {
     isPointerOutsideDialogRect,
@@ -6,7 +60,6 @@
   } from "../core/dialog.js";
   import Button from "./Button.svelte";
   import Icon from "./Icon.svelte";
-  import IconButton from "./IconButton.svelte";
   let {
     open = $bindable(false),
     title,
@@ -23,6 +76,7 @@
     confirmLabel,
     cancelLabel = "キャンセル",
     onConfirm,
+    onCancel,
     onClose,
     headerLeading,
     headerActions,
@@ -37,9 +91,14 @@
   const closedByAttr = $derived({
     closedby: resolveDialogClosedBy(dismissible),
   });
+  function resolveConfirmTone(dialogTone) {
+    if (dialogTone === "danger") return "error";
+    if (dialogTone === "warning") return "warning";
+    return;
+  }
   $effect(() => {
     const el = dialogEl;
-    if (!el) return;
+    if (!el || !el.isConnected) return;
     if (open) {
       if (!el.open) {
         el.showModal();
@@ -47,6 +106,11 @@
     } else if (el.open) {
       el.close();
     }
+    return () => {
+      if (el.open) {
+        el.close();
+      }
+    };
   });
   function requestDismiss() {
     if (!dismissible) return;
@@ -55,6 +119,10 @@
   function handleCancel(event) {
     if (!dismissible) {
       event.preventDefault();
+      return;
+    }
+    onCancel?.(event);
+    if (event.defaultPrevented) {
       return;
     }
     open = false;
@@ -70,7 +138,12 @@
     }
   }
   function handlePointerDown(event) {
-    if (!dismissible || hasNativeClosedBy || !dialogEl) {
+    if (
+      !dismissible ||
+      hasNativeClosedBy ||
+      !dialogEl ||
+      dialogEl.querySelector(":popover-open")
+    ) {
       pressedOutside = false;
       return;
     }
@@ -135,10 +208,10 @@
           {@render headerActions()}
         {/if}
         {#if showCloseButton && dismissible}
-          <IconButton
+          <Button
             icon="close"
             ariaLabel={closeLabel}
-            onclick={requestDismiss}
+            onClick={requestDismiss}
           />
         {/if}
       </div>
@@ -156,18 +229,14 @@
   {:else if confirmLabel}
     <div class="aq-dialog-footer">
       {#if dismissible}
-        <Button variant="text" onclick={requestDismiss}>
+        <Button variant="text" onClick={requestDismiss}>
           {cancelLabel}
         </Button>
       {/if}
       <Button
         variant="filled"
-        tone={tone === "danger"
-          ? "error"
-          : tone === "warning"
-            ? "warning"
-            : undefined}
-        onclick={() => onConfirm?.()}
+        tone={resolveConfirmTone(tone)}
+        onClick={() => onConfirm?.()}
       >
         {confirmLabel}
       </Button>

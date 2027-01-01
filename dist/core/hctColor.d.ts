@@ -66,7 +66,7 @@ export declare function toCssTokenMap(
  * SSR 埋め込みまたは動的 `<style>` 注入用の `@layer tokens` CSS ルール文字列を構築する
  *
  * @param input シードカラーまたは生成オプション
- * @param selector 適用先 CSS セレクタ（既定: `":root"`）
+ * @param selector 適用先 CSS セレクタ（既定: `":root"`、危険文字を含む場合は `":root"` にフォールバック）
  */
 export declare function buildThemeStyleText(
   input?: string | GenerateThemeOptions,

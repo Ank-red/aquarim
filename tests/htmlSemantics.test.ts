@@ -2,18 +2,30 @@ import { describe, expect, test } from "bun:test";
 import { plugin } from "bun";
 import type { Component } from "svelte";
 import { createRawSnippet } from "svelte";
-import { compile } from "svelte/compiler";
+import { compile, compileModule } from "svelte/compiler";
 import { render } from "svelte/server";
 import type { FieldMetaProps } from "../src/index.ts";
 
 plugin({
   name: "svelte-ssr-test-loader",
   setup(build) {
-    build.onLoad({ filter: /\.svelte$/ }, async (args) => {
+    build.onLoad({ filter: /[\\/]dist[\\/].*\.svelte$/ }, async (args) => {
       const source = await Bun.file(args.path).text();
       const compiled = compile(source, {
         filename: args.path,
         generate: "server",
+      });
+      return {
+        contents: compiled.js.code,
+        loader: "js",
+      };
+    });
+
+    build.onLoad({ filter: /[\\/]dist[\\/].*\.svelte\.js$/ }, async (args) => {
+      const source = await Bun.file(args.path).text();
+      const compiled = compileModule(source, {
+        filename: args.path,
+        generate: "client",
       });
       return {
         contents: compiled.js.code,

@@ -53,10 +53,12 @@ import type { PushToastInput } from "../src/states/toastState.svelte.ts";
 plugin({
   name: "svelte-runes-module-loader",
   setup(build) {
-    build.onLoad({ filter: /\.svelte\.js$/ }, async (args) => {
-      const source = await Bun.file(args.path).text();
-      const compiled = compileModule(source, {
-        filename: args.path,
+    build.onLoad({ filter: /[\\/]src[\\/].*\.svelte\.ts$/ }, async (args) => {
+      const raw = await Bun.file(args.path).text();
+      const transpiler = new Bun.Transpiler({ loader: "ts" });
+      const jsSource = transpiler.transformSync(raw);
+      const compiled = compileModule(jsSource, {
+        filename: args.path.replace(/\.ts$/, ".js"),
         generate: "client",
       });
       return {
@@ -94,14 +96,14 @@ interface CompiledTitlebarStateInstance {
 }
 
 const { ToastState } =
-  (await import("../dist/states/toastState.svelte.js")) as unknown as {
+  (await import("../src/states/toastState.svelte.ts")) as unknown as {
     ToastState: new (options?: {
       readonly maxVisible?: number;
     }) => CompiledToastStateInstance;
   };
 
 const { TitlebarState } =
-  (await import("../dist/states/titlebarState.svelte.js")) as unknown as {
+  (await import("../src/states/titlebarState.svelte.ts")) as unknown as {
     TitlebarState: new (
       options?: TitlebarStateOptions,
     ) => CompiledTitlebarStateInstance;

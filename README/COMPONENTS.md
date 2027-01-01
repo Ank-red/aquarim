@@ -92,16 +92,16 @@ theme.setSeedColor("#2e7d32"); // 任意の 1 色から M3 全トークンを再
 
 ### 2.4 オーバーレイ・設定・通知（8 種）
 
-| コンポーネント                                         | いつ使うか                                                                      | 最短の書き方                                                                                     |
-| :----------------------------------------------------- | :------------------------------------------------------------------------------ | :----------------------------------------------------------------------------------------------- |
-| [**`Dialog`**](./components/Dialog.md)                 | 背景クリック・Escape で閉じられる汎用モーダル、または確認ダイアログ             | `<Dialog bind:open title="確認" tone="danger" confirmLabel="削除" onConfirm={del}>...</Dialog>`  |
-| [**`SettingsDialog`**](./components/SettingsDialog.md) | PC 2 ペイン／モバイル画面遷移に自動対応する共通「設定ダイアログ」を作るとき     | `<SettingsDialog bind:open categories={CATS}>{#snippet panel(c)}...{/snippet}</SettingsDialog>`  |
-| [**`AboutPanel`**](./components/AboutPanel.md)         | アプリ概要・外部リンク・更新履歴・OSS ライセンス一覧を表示するとき              | `<AboutPanel appName="My App" version="1.0.0" license="MPL-2.0" {releases} {licenses} />`        |
-| [**`UpdatePanel`**](./components/UpdatePanel.md)       | 自動更新チェック・配信チャンネル切替（安定版 / Pre / LTS）・進捗を表示するとき  | `<UpdatePanel currentVersion="1.0.0" {channel} {availableUpdate} {onCheck} {onInstall} />`       |
-| [**`Drawer`**](./components/Drawer.md)                 | ボタン押下で左・右・下（ボトムシート）から一時パネルをスライド表示するとき      | `<Drawer bind:open side="end" title="詳細フィルタ">...</Drawer>`                                 |
-| [**`Menu`**](./components/Menu.md)                     | ショートカット表記・チェック項目・区切り線を含むアクションメニューを開くとき    | `<Menu label="操作" items={[{ id: "copy", label: "複製", shortcut: "Ctrl+D", onSelect }]} />`    |
-| [**`Tooltip`**](./components/Tooltip.md)               | ボタンやアイコンのホバー／フォーカス時に補足テキストを表示するとき              | `<Tooltip text="Ctrl+S で保存"><Button icon="save" ariaLabel="保存" /></Tooltip>`                |
-| [**`ToastRegion`**](./components/ToastRegion.md)       | `ToastState` と連携して画面右下に自動消去（ホバー中一時停止）トーストを出すとき | `<ToastRegion store={toasts} />`（通知時は `toasts.push({ message: "完了", tone: "success" })`） |
+| コンポーネント                                         | いつ使うか                                                                                       | 最短の書き方                                                                                     |
+| :----------------------------------------------------- | :----------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------- |
+| [**`Dialog`**](./components/Dialog.md)                 | 背景クリック・Escape で閉じられる汎用モーダル、または確認ダイアログ                              | `<Dialog bind:open title="確認" tone="danger" confirmLabel="削除" onConfirm={del}>...</Dialog>`  |
+| [**`SettingsDialog`**](./components/SettingsDialog.md) | PC 2 ペイン／モバイル画面遷移に自動対応する共通「設定ダイアログ」を作るとき                      | `<SettingsDialog bind:open categories={CATS}>{#snippet panel(c)}...{/snippet}</SettingsDialog>`  |
+| [**`AboutPanel`**](./components/AboutPanel.md)         | アプリ概要・外部リンク・更新履歴・OSS ライセンス一覧を表示するとき                               | `<AboutPanel appName="My App" version="1.0.0" license="MPL-2.0" {releases} {licenses} />`        |
+| [**`UpdatePanel`**](./components/UpdatePanel.md)       | 自動更新チェック・配信チャンネル切替（安定版 / Pre / LTS）・進捗を表示するとき                   | `<UpdatePanel currentVersion="1.0.0" {channel} {availableUpdate} {onCheck} {onInstall} />`       |
+| [**`Drawer`**](./components/Drawer.md)                 | ボタン押下で左・右・下（ボトムシート）から一時パネルをスライド表示するとき                       | `<Drawer bind:open side="end" title="詳細フィルタ">...</Drawer>`                                 |
+| [**`Menu`**](./components/Menu.md)                     | ショートカット表記・チェック項目・カラースウォッチ・サブラベルを含むアクションメニューを開くとき | `<Menu label="操作" items={[{ id: "copy", label: "複製", shortcut: "Ctrl+D", onSelect }]} />`    |
+| [**`Tooltip`**](./components/Tooltip.md)               | ボタンやアイコンのホバー／フォーカス時に補足テキストを表示するとき                               | `<Tooltip text="Ctrl+S で保存"><Button icon="save" ariaLabel="保存" /></Tooltip>`                |
+| [**`ToastRegion`**](./components/ToastRegion.md)       | `ToastState` と連携して画面右下に自動消去（ホバー中一時停止）トーストを出すとき                  | `<ToastRegion store={toasts} />`（通知時は `toasts.push({ message: "完了", tone: "success" })`） |
 
 ### 2.5 表示・進捗・データ・アイコン（9 種）
 

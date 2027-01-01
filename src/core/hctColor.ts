@@ -26,6 +26,59 @@ interface OklchColor {
   readonly h: number;
 }
 
+const MAX_SAFE_CSS_COLOR_LENGTH = 128;
+const SAFE_CSS_COLOR_CHARS_RE = /^[#a-zA-Z0-9 .,()%+\-/*_-]+$/;
+const SAFE_HEX_COLOR_RE =
+  /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/;
+const FORBIDDEN_CSS_COLOR_FN_RE =
+  /(?:^|[^a-zA-Z0-9_-])(?:url|(?:-webkit-)?image-set|expression|src|attr)\s*\(/i;
+
+function hasBalancedParentheses(text: string): boolean {
+  let depth = 0;
+  for (const ch of text) {
+    if (ch === "(") {
+      depth += 1;
+    } else if (ch === ")") {
+      depth -= 1;
+      if (depth < 0) return false;
+    }
+  }
+  return depth === 0;
+}
+
+/**
+ * スウォッチ等のインライン CSS カスタムプロパティへ安全に渡せる色値文字列かを検証・正規化する
+ *
+ * `#RGB` / `#RGBA` / `#RRGGBB` / `#RRGGBBAA`、`rgb()` / `hsl()` / `oklch()` /
+ * `color-mix()`、 `var(--*)`、および標準色キーワードのみを許可し、`;`・`{}`・コメント・`url()` 等を含む文字列は
+ * `undefined` として遮断する。
+ *
+ * @param rawColor 検証対象の CSS カラー文字列
+ * @returns 安全な CSS カラー文字列（不正または空の場合は `undefined`）
+ */
+export function sanitizeCssColor(
+  rawColor: string | undefined,
+): string | undefined {
+  if (typeof rawColor !== "string") return undefined;
+  const trimmed = rawColor.trim();
+  if (
+    !trimmed ||
+    trimmed.length > MAX_SAFE_CSS_COLOR_LENGTH ||
+    !SAFE_CSS_COLOR_CHARS_RE.test(trimmed) ||
+    !/[a-zA-Z0-9]/.test(trimmed) ||
+    trimmed.includes("/*") ||
+    trimmed.includes("*/") ||
+    trimmed.includes("//") ||
+    FORBIDDEN_CSS_COLOR_FN_RE.test(trimmed)
+  ) {
+    return undefined;
+  }
+  if (trimmed.startsWith("#")) {
+    return SAFE_HEX_COLOR_RE.test(trimmed) ? trimmed : undefined;
+  }
+  return hasBalancedParentheses(trimmed) ? trimmed : undefined;
+}
+
 /**
  * 任意の 16 進カラー文字列（`#RGB` または `#RRGGBB`）を小文字 `#rrggbb` へ正規化する
  *

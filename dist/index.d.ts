@@ -30,6 +30,7 @@ export {
   generateM3ColorPair,
   harmonizeHue,
   normalizeHexColor,
+  sanitizeCssColor,
   toCssTokenMap,
   toneToHex,
   wcagContrastRatio,

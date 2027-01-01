@@ -34,7 +34,7 @@
 <div class="aq-input-box has-trailing">
   <input id="{id}" type="number" class="aq-input aq-tabular" />
   <span class="aq-muted aq-mono aq-number-unit">並列</span>
-  <div class="aq-cluster aq-number-steppers">
+  <div class="aq-number-steppers">
     <button type="button" class="aq-btn aq-icon-btn is-sm" aria-label="値を減らす">...</button>
     <button type="button" class="aq-btn aq-icon-btn is-sm" aria-label="値を増やす">...</button>
   </div>
@@ -223,7 +223,7 @@
         <span class="aq-muted aq-mono aq-number-unit">{unit}</span>
       {/if}
       {#if showSteppers && !readonly}
-        <div class="aq-cluster aq-number-steppers">
+        <div class="aq-number-steppers">
           <Button
             icon="remove"
             size="sm"

@@ -8,6 +8,19 @@ import type { GenerateThemeOptions, M3ThemeSchemePair } from "./types.js";
 /** シードカラー未指定時の既定アクアリウム・オーシャンブルー */
 export declare const DEFAULT_SEED_COLOR = "#006494";
 /**
+ * スウォッチ等のインライン CSS カスタムプロパティへ安全に渡せる色値文字列かを検証・正規化する
+ *
+ * `#RGB` / `#RGBA` / `#RRGGBB` / `#RRGGBBAA`、`rgb()` / `hsl()` / `oklch()` /
+ * `color-mix()`、 `var(--*)`、および標準色キーワードのみを許可し、`;`・`{}`・コメント・`url()` 等を含む文字列は
+ * `undefined` として遮断する。
+ *
+ * @param rawColor 検証対象の CSS カラー文字列
+ * @returns 安全な CSS カラー文字列（不正または空の場合は `undefined`）
+ */
+export declare function sanitizeCssColor(
+  rawColor: string | undefined,
+): string | undefined;
+/**
  * 任意の 16 進カラー文字列（`#RGB` または `#RRGGBB`）を小文字 `#rrggbb` へ正規化する
  *
  * @param input 入力カラー文字列

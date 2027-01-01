@@ -53,7 +53,7 @@ Svelte コンポーネント外（Astro や素の TypeScript エントリ等）�
   </div>
   <div class="aq-titlebar-center">...</div>
   <div class="aq-titlebar-end">
-    <div class="aq-cluster aq-titlebar-badges">...</div>
+    <div class="aq-titlebar-badges">...</div>
     <div class="aq-titlebar-caption">...</div>
   </div>
 </header>
@@ -65,6 +65,7 @@ Svelte コンポーネント外（Astro や素の TypeScript エントリ等）�
     supportsCssAnchorPositioning,
     toCssAnchorName,
   } from "../core/anchorPosition.js";
+  import { sanitizeCssColor } from "../core/hctColor.js";
   import { getThemeModeIcon, getThemeModeLabel } from "../core/themeControl.js";
   import {
     applyTitlebarRootCssVars,
@@ -89,6 +90,7 @@ Svelte コンポーネント外（Astro や素の TypeScript エントリ等）�
   import Badge from "./Badge.svelte";
   import Chip from "./Chip.svelte";
   import Icon from "./Icon.svelte";
+  import Progress from "./Progress.svelte";
   const {
     title,
     version,
@@ -332,6 +334,9 @@ Svelte コンポーネント外（Astro や素の TypeScript エントリ等）�
   function isCheckableEntry(entry) {
     return entry.role === "menuitemcheckbox" || entry.role === "menuitemradio";
   }
+  function isActionDisabled(act) {
+    return Boolean(act.disabled || act.loading);
+  }
 </script>
 
 {#if isVisible}
@@ -456,13 +461,31 @@ Svelte コンポーネント外（Astro や素の TypeScript エントリ等）�
                       {:else if entry.icon}
                         <Icon name={entry.icon} size="1.1rem" />
                       {/if}
-                      <span class="aq-truncate aq-menu-item-label">
-                        {entry.label}
-                      </span>
+                      {#if sanitizeCssColor(entry.swatchColor)}
+                        <span
+                          class="aq-swatch"
+                          style:--aq-swatch={sanitizeCssColor(
+                            entry.swatchColor,
+                          )}
+                          aria-hidden="true"
+                        ></span>
+                      {/if}
+                      {#if entry.description}
+                        <span class="aq-field-meta aq-menu-item-meta">
+                          <span class="aq-truncate">{entry.label}</span>
+                          <span class="aq-truncate aq-field-desc">
+                            {entry.description}
+                          </span>
+                        </span>
+                      {:else}
+                        <span class="aq-truncate aq-menu-item-label">
+                          {entry.label}
+                        </span>
+                      {/if}
                       {#if entry.dot}
                         <span class="aq-titlebar-dot" aria-hidden="true"></span>
                       {/if}
-                      {#if entry.badge}
+                      {#if entry.badge !== undefined && entry.badge !== ""}
                         <Badge value={entry.badge} tone="secondary" />
                       {/if}
                       {#if entry.shortcut}
@@ -496,7 +519,7 @@ Svelte コンポーネント外（Astro や素の TypeScript エントリ等）�
 
     <div class="aq-titlebar-end">
       {#if badges.length > 0}
-        <div class="aq-cluster aq-titlebar-badges">
+        <div class="aq-titlebar-badges">
           {#each badges as badge (badge.id)}
             <Chip
               label={badge.label}
@@ -520,12 +543,19 @@ Svelte コンポーネント外（Astro や素の TypeScript エントリ等）�
           <Chip
             label={act.label}
             icon={act.icon}
+            dot={act.dot}
             tone={act.tone}
             title={act.title}
             ariaLabel={act.ariaLabel}
             selected={act.active}
-            disabled={act.disabled}
-            onClick={act.onClick ? () => act.onClick?.() : undefined}
+            disabled={isActionDisabled(act)}
+            onClick={act.onClick
+              ? () => {
+                  if (!isActionDisabled(act)) {
+                    act.onClick?.();
+                  }
+                }
+              : undefined}
           />
         {:else}
           <button
@@ -533,16 +563,32 @@ Svelte コンポーネント外（Astro や素の TypeScript エントリ等）�
             class="aq-btn aq-icon-btn is-sm"
             data-variant={act.active ? "tonal" : "text"}
             data-tone={act.tone}
-            disabled={act.disabled}
+            disabled={isActionDisabled(act)}
+            aria-busy={act.loading ? "true" : undefined}
+            aria-pressed={typeof act.active === "boolean"
+              ? act.active
+              : undefined}
             aria-label={act.ariaLabel ?? act.label ?? act.title ?? act.id}
             title={act.title ?? act.label}
-            onclick={() => act.onClick?.()}
+            onclick={() => {
+              if (!isActionDisabled(act)) {
+                act.onClick?.();
+              }
+            }}
           >
-            {#if act.icon}
+            {#if act.loading}
+              <Progress variant="ring" size="1rem" ariaLabel="処理中" />
+            {:else if act.icon}
               <Icon name={act.icon} size="1.05rem" />
             {/if}
             {#if act.badge !== undefined}
               <Badge value={act.badge} tone={act.tone ?? "error"} />
+            {:else if act.dot}
+              <span
+                class="aq-titlebar-dot aq-btn-floating-dot"
+                data-tone={act.tone}
+                aria-hidden="true"
+              ></span>
             {/if}
           </button>
         {/if}

@@ -1,4 +1,42 @@
 export const DEFAULT_SEED_COLOR = "#006494";
+const MAX_SAFE_CSS_COLOR_LENGTH = 128;
+const SAFE_CSS_COLOR_CHARS_RE = /^[#a-zA-Z0-9 .,()%+\-/*_-]+$/;
+const SAFE_HEX_COLOR_RE =
+  /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/;
+const FORBIDDEN_CSS_COLOR_FN_RE =
+  /(?:^|[^a-zA-Z0-9_-])(?:url|(?:-webkit-)?image-set|expression|src|attr)\s*\(/i;
+function hasBalancedParentheses(text) {
+  let depth = 0;
+  for (const ch of text) {
+    if (ch === "(") {
+      depth += 1;
+    } else if (ch === ")") {
+      depth -= 1;
+      if (depth < 0) return false;
+    }
+  }
+  return depth === 0;
+}
+export function sanitizeCssColor(rawColor) {
+  if (typeof rawColor !== "string") return;
+  const trimmed = rawColor.trim();
+  if (
+    !trimmed ||
+    trimmed.length > MAX_SAFE_CSS_COLOR_LENGTH ||
+    !SAFE_CSS_COLOR_CHARS_RE.test(trimmed) ||
+    !/[a-zA-Z0-9]/.test(trimmed) ||
+    trimmed.includes("/*") ||
+    trimmed.includes("*/") ||
+    trimmed.includes("//") ||
+    FORBIDDEN_CSS_COLOR_FN_RE.test(trimmed)
+  ) {
+    return;
+  }
+  if (trimmed.startsWith("#")) {
+    return SAFE_HEX_COLOR_RE.test(trimmed) ? trimmed : undefined;
+  }
+  return hasBalancedParentheses(trimmed) ? trimmed : undefined;
+}
 export function normalizeHexColor(input, fallback = DEFAULT_SEED_COLOR) {
   const trimmed = (input ?? "").trim();
   if (/^#[0-9a-fA-F]{6}$/.test(trimmed)) {

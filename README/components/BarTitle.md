@@ -110,7 +110,7 @@ Svelte コンポーネント外（Astro や素の TypeScript エントリ等）�
   </div>
   <div class="aq-titlebar-center">...</div>
   <div class="aq-titlebar-end">
-    <div class="aq-cluster aq-titlebar-badges">...</div>
+    <div class="aq-titlebar-badges">...</div>
     <div class="aq-titlebar-caption">...</div>
   </div>
 </header>

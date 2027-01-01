@@ -655,10 +655,14 @@ export interface DrawerProps {
 export interface MenuProps {
   /** フラットなメニュー項目・区切り線配列 */
   readonly items: readonly MenuEntry[];
-  /** トリガーボタンの表示ラベル（`triggerIcon` のみのアイコンボタン時は省略可） */
+  /** トリガーボタンの表示ラベル（`triggerIcon` または `triggerSwatchColor` のみのコンパクトボタン時は省略可） */
   readonly label?: string;
   /** トリガーボタンのアイコン名 */
   readonly triggerIcon?: string;
+  /** トリガーボタン先頭に表示する任意カラースウォッチ色（例: `"#2E7D32"`, `"var(--primary)"`） */
+  readonly triggerSwatchColor?: string;
+  /** トリガーボタンに注目・未保存状態等を示すドットを表示するか（既定: `false`） */
+  readonly triggerDot?: boolean;
   /** トリガーボタンのアクセシブル名（アイコンのみの場合は必須相当） */
   readonly ariaLabel?: string;
   /** トリガーボタンの視覚バリアント（既定: `"outlined"`、アイコンのみ時は `"text"`） */

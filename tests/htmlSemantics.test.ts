@@ -1,8 +1,10 @@
 import { describe, expect, test } from "bun:test";
 import { plugin } from "bun";
+import type { Component } from "svelte";
 import { createRawSnippet } from "svelte";
 import { compile } from "svelte/compiler";
 import { render } from "svelte/server";
+import type { FieldMetaProps } from "../src/index.ts";
 
 plugin({
   name: "svelte-ssr-test-loader",
@@ -23,13 +25,21 @@ plugin({
 
 const {
   Badge,
+  Button,
   Card,
+  Checkbox,
+  Chip,
+  ControlField,
   FileTrigger,
+  NumberInput,
   Progress,
   RadioGroup,
+  SegmentedButton,
+  Select,
+  Slider,
   Switch,
-  TectConsole,
-  TectScroll,
+  TectPane,
+  TextArea,
   TextInput,
 } = await import("../dist/svelte.js");
 
@@ -38,60 +48,173 @@ const textSnippet = (text: string) =>
     render: () => `<span>${text}</span>`,
   }));
 
-describe("コンポーネント HTML 文書構造・ARIA 結線・最小ラッパー検証", () => {
+describe("コンポーネント HTML 文書構造・ARIA 結線・統合 API 対称性検証", () => {
+  test("全 FieldMetaProps 対応コントロールがメタ未指定時の外枠省略と error 指定時の aria-invalid / aria-describedby 結線を満たす", () => {
+    function assertFieldContract<P extends FieldMetaProps>(
+      name: string,
+      component: Component<P>,
+      baseProps: Omit<P, keyof FieldMetaProps>,
+    ): void {
+      const fieldClassPattern = /class="(?:[^"]*\s)?aq-field(?:\s[^"]*)?"/;
+      const bare = render(component, { props: baseProps as P });
+      expect(bare.body).not.toMatch(fieldClassPattern);
+
+      const withMeta = render(component, {
+        props: {
+          ...baseProps,
+          label: `${name}ラベル`,
+          description: "補足テキスト",
+          error: "入力エラーがあります",
+        } as P,
+      });
+      expect(withMeta.body).toMatch(fieldClassPattern);
+      expect(withMeta.body).toContain('aria-invalid="true"');
+
+      const describedMatch = /aria-describedby="([^"]+)"/.exec(withMeta.body);
+      expect(describedMatch?.[1]).toBeDefined();
+      for (const targetId of (describedMatch?.[1] ?? "").split(/\s+/)) {
+        expect(withMeta.body).toContain(`id="${targetId}"`);
+      }
+    }
+
+    assertFieldContract("TextInput", TextInput, {
+      value: "abc",
+      ariaLabel: "名前",
+    });
+    assertFieldContract("TextInput(search)", TextInput, {
+      type: "search",
+      value: "query",
+    });
+    assertFieldContract("NumberInput", NumberInput, {
+      value: 12,
+      ariaLabel: "並列数",
+    });
+    assertFieldContract("TextArea", TextArea, {
+      value: "memo",
+      ariaLabel: "メモ",
+    });
+    assertFieldContract("Select", Select, {
+      value: "a",
+      options: [{ value: "a", label: "項目A" }],
+      ariaLabel: "選択",
+    });
+    assertFieldContract("Switch", Switch, {
+      checked: true,
+      ariaLabel: "有効化",
+    });
+    assertFieldContract("Checkbox", Checkbox, {
+      checked: false,
+      ariaLabel: "同意",
+    });
+    assertFieldContract("RadioGroup", RadioGroup, {
+      value: "a",
+      options: [{ value: "a", label: "候補A" }],
+      ariaLabel: "候補",
+    });
+    assertFieldContract("Slider", Slider, {
+      value: 50,
+      ariaLabel: "音量",
+    });
+    assertFieldContract("FileTrigger(dropzone)", FileTrigger, {
+      mode: "dropzone",
+    });
+    assertFieldContract("SegmentedButton", SegmentedButton, {
+      value: "a",
+      options: [{ value: "a", label: "表示A" }],
+      ariaLabel: "表示切替",
+    });
+  });
+
   test("RadioGroup は label 指定時に <fieldset> 直下第 1 子として <legend> を出力し二重 radiogroup を作らない", () => {
     const withLabel = render(RadioGroup, {
       props: {
-        label: "経路種別",
-        description: "優先する移動手段",
-        value: "rail",
+        label: "同期種別",
+        description: "優先する同期方式",
+        value: "realtime",
         options: [
-          { value: "rail", label: "鉄道" },
-          { value: "car", label: "自動車" },
+          { value: "realtime", label: "リアルタイム" },
+          { value: "batch", label: "バッチ" },
         ],
       },
     });
     expect(withLabel.body).toMatch(
       /<fieldset[^>]*>\s*(?:<!--[\s\S]*?-->\s*)*<legend\b/,
     );
-    expect(withLabel.body).not.toContain('role="radiogroup"');
-
-    const withoutLabel = render(RadioGroup, {
-      props: {
-        ariaLabel: "経路種別",
-        value: "rail",
-        options: [{ value: "rail", label: "鉄道" }],
-      },
-    });
-    expect(withoutLabel.body).not.toContain("<fieldset");
-    expect(withoutLabel.body).toContain('role="radiogroup"');
+    expect(withLabel.body.match(/role="radiogroup"/g)?.length ?? 0).toBe(1);
   });
 
-  test("FileTrigger は button / dropzone 両モードで <label for> と aria-describedby をトリガーボタンへ結線する", () => {
-    const btnMode = render(FileTrigger, {
+  test("統合後の Button / TextInput(search) / ControlField / TectPane / Chip が最小階層と正しいセマンティック要素を出力する", () => {
+    const iconOnlyBtn = render(Button, {
+      props: { icon: "settings", ariaLabel: "設定を開く" },
+    });
+    expect(iconOnlyBtn.body).toContain("aq-icon-btn");
+    expect(iconOnlyBtn.body).toContain('data-variant="text"');
+    expect(iconOnlyBtn.body).toContain('title="設定を開く"');
+
+    const searchLandmarkInput = render(TextInput, {
+      props: { type: "search", value: "abc", searchLandmark: true },
+    });
+    expect(searchLandmarkInput.body).toContain('<search class="aq-input-box');
+    expect(searchLandmarkInput.body).toContain('aria-label="入力をクリア"');
+
+    const rowField = render(ControlField, {
       props: {
-        mode: "button",
-        label: "添付ファイル",
-        description: "JSON 形式に対応",
-        error: "ファイルを選択してください",
+        layout: "row",
+        groupLabel: true,
+        icon: "sync",
+        label: "キャッシュ同期",
+        children: textSnippet("操作群"),
       },
     });
-    const forMatch = /<label[^>]*\bfor="([^"]+)"/.exec(btnMode.body);
-    expect(forMatch?.[1]).toBeDefined();
-    expect(btnMode.body).toContain(`id="${forMatch?.[1] ?? ""}"`);
-    expect(btnMode.body).toContain("aria-describedby=");
-  });
+    expect(rowField.body).toContain("aq-field is-row");
+    expect(rowField.body).toContain("aq-field-head");
 
-  test("メタ情報未指定の入力・単一要素部品は余分な .aq-field 外枠を出力しない", () => {
-    const bareInput = render(TextInput, {
-      props: { value: "abc", ariaLabel: "名前" },
+    const scrollPane = render(TectPane, {
+      props: {
+        as: "main",
+        id: "main-pane",
+        children: textSnippet("メイン領域"),
+      },
     });
-    expect(bareInput.body).not.toContain("aq-field");
+    expect(scrollPane.body).toContain('<main id="main-pane" class="aq-pane"');
 
-    const bareSwitch = render(Switch, {
-      props: { checked: true, ariaLabel: "有効化" },
+    const fixedPane = render(TectPane, {
+      props: {
+        as: "section",
+        scrollable: false,
+        flush: true,
+        children: textSnippet("計器領域"),
+      },
     });
-    expect(bareSwitch.body).not.toContain("aq-field");
+    expect(fixedPane.body).toContain(
+      '<section class="aq-pane is-fixed is-flush"',
+    );
+    expect(fixedPane.body).not.toContain("aq-pane-inner");
+
+    const card = render(Card, {
+      props: {
+        as: "section",
+        headingLevel: 3,
+        title: "統計サマリー",
+        children: textSnippet("本文"),
+      },
+    });
+    expect(card.body).toContain('<section class="aq-card"');
+    expect(card.body).toContain('<h3 class="aq-card-title">統計サマリー</h3>');
+    expect(card.body).toContain('class="aq-card-body"');
+
+    const linkChip = render(Chip, {
+      props: {
+        label: "公式リポジトリ",
+        href: "https://github.com/Ank-red/aquarim",
+        external: true,
+        dot: true,
+      },
+    });
+    expect(linkChip.body).toContain(
+      '<a href="https://github.com/Ank-red/aquarim"',
+    );
+    expect(linkChip.body).toContain("aq-titlebar-dot");
 
     const ring = render(Progress, {
       props: { variant: "ring", value: 40, ariaLabel: "進捗" },
@@ -103,38 +226,5 @@ describe("コンポーネント HTML 文書構造・ARIA 結線・最小ラッ�
       props: { value: 12, tone: "secondary" },
     });
     expect(badge.body).toContain('data-tone="secondary"');
-  });
-
-  test("Card / TectScroll / TectConsole が指定したセマンティック要素と見出しレベルで出力される", () => {
-    const card = render(Card, {
-      props: {
-        as: "section",
-        headingLevel: 3,
-        title: "統計サマリー",
-        children: textSnippet("本文"),
-      },
-    });
-    expect(card.body).toContain('<section class="aq-card"');
-    expect(card.body).toContain('<h3 class="aq-card-title">統計サマリー</h3>');
-
-    const scrollMain = render(TectScroll, {
-      props: {
-        as: "main",
-        id: "main-scroll",
-        children: textSnippet("メイン領域"),
-      },
-    });
-    expect(scrollMain.body).toContain('<main id="main-scroll"');
-
-    const consoleSection = render(TectConsole, {
-      props: {
-        as: "section",
-        flush: true,
-        children: textSnippet("計器領域"),
-      },
-    });
-    expect(consoleSection.body).toContain(
-      '<section class="aq-console is-flush"',
-    );
   });
 });

@@ -11,7 +11,7 @@
   "runOnSave.commands": [
     {
       "globMatch": "**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs,svelte,css,html,json,jsonc,md,yml,yaml}",
-      "notMatch": "(?:^|[\\\\/])(?:node_modules|dist|dist-playground|\\.git)[\\\\/]|README[\\\\/]CHANGELOG\\.md$",
+      "notMatch": "(?:^|[\\\\/])(?:node_modules|dist|dist-playground|\\.git)[\\\\/]|README[\\\\/](?:CHANGELOG|ARCHITECTURE|COMPONENTS)\\.md$|README[\\\\/]components[\\\\/]",
       "command": "bun fmt --no-script -- \"${file}\"",
       "runIn": "backend",
       "async": false,

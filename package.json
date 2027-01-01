@@ -1,6 +1,6 @@
 {
   "name": "aquarim",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": false,
   "description": "Material 3 カラートークンと自律構造レイアウト基盤 Tect を備えた汎用 Web アプリケーション UI ライブラリ",
   "homepage": "https://github.com/Ank-red/aquarim",

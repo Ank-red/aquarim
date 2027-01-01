@@ -35,6 +35,7 @@ import {
   resolveAquarimIconPath,
   resolveRovingKeyIndex,
   resolveTectState,
+  sanitizeCssColor,
   sanitizeExternalUrl,
   sanitizeLinkHref,
   selectUpdateEndpointsFromReleases,
@@ -749,5 +750,40 @@ describe("敵対的テスト: ToastState / TitlebarState / UpdateController の�
     finishInstall?.();
     await installingPromise;
     expect(raceUpdater.isInstalling()).toBe(false);
+  });
+
+  test("sanitizeCssColor: 正当な CSS 色表現を通過させ、インジェクション構文や不正 HEX を確実に遮断する", () => {
+    expect(sanitizeCssColor("#2E7D32")).toBe("#2E7D32");
+    expect(sanitizeCssColor("  #fff  ")).toBe("#fff");
+    expect(sanitizeCssColor("#2e7d32cc")).toBe("#2e7d32cc");
+    expect(sanitizeCssColor("rgb(46 125 50 / 80%)")).toBe(
+      "rgb(46 125 50 / 80%)",
+    );
+    expect(sanitizeCssColor("oklch(0.62 0.15 145)")).toBe(
+      "oklch(0.62 0.15 145)",
+    );
+    expect(sanitizeCssColor("var(--primary)")).toBe("var(--primary)");
+    expect(
+      sanitizeCssColor("color-mix(in oklab, var(--success) 75%, white)"),
+    ).toBe("color-mix(in oklab, var(--success) 75%, white)");
+    expect(sanitizeCssColor("seagreen")).toBe("seagreen");
+
+    expect(sanitizeCssColor(undefined)).toBeUndefined();
+    expect(sanitizeCssColor("")).toBeUndefined();
+    expect(sanitizeCssColor("   ")).toBeUndefined();
+    expect(sanitizeCssColor("#12")).toBeUndefined();
+    expect(sanitizeCssColor("#12345")).toBeUndefined();
+    expect(sanitizeCssColor("#gggggg")).toBeUndefined();
+    expect(sanitizeCssColor("rgb(46, 125, 50")).toBeUndefined();
+    expect(sanitizeCssColor("rgb 46, 125, 50)")).toBeUndefined();
+    expect(
+      sanitizeCssColor("#2e7d32; background-image: url(https://evil.example)"),
+    ).toBeUndefined();
+    expect(sanitizeCssColor("url(https://evil.example/x.png)")).toBeUndefined();
+    expect(sanitizeCssColor("expression(alert(1))")).toBeUndefined();
+    expect(sanitizeCssColor("javascript:alert(1)")).toBeUndefined();
+    expect(sanitizeCssColor("/*comment*/#2e7d32")).toBeUndefined();
+    expect(sanitizeCssColor(`#2e7d32\ncolor:red`)).toBeUndefined();
+    expect(sanitizeCssColor("a".repeat(129))).toBeUndefined();
   });
 });

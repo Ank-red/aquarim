@@ -88,18 +88,21 @@
       label: "東京メトロポリタン",
       description: "標準交通テレメトリ拠点",
       icon: "explore",
+      swatchColor: "#006494",
     },
     {
       value: "sapporo",
       label: "札幌ノースグリッド",
       description: "寒冷地実証ノード",
       icon: "map",
+      swatchColor: "#0f766e",
     },
     {
       value: "fukuoka",
       label: "福岡ベイゲート",
       description: "広域トランジット接続",
       icon: "route",
+      swatchColor: "#2e7d32",
       badge: "新規",
     },
     {
@@ -107,6 +110,28 @@
       label: "那覇マリンリンク",
       description: "離島航路ネットワーク",
       icon: "water_drop",
+      swatchColor: "#b45309",
+    },
+  ] as const;
+
+  const PRESET_PROFILES = [
+    {
+      id: "green",
+      label: "グリーンプロファイル",
+      file: "preset_green_01.json",
+      color: "#2e7d32",
+    },
+    {
+      id: "ocean",
+      label: "オーシャンプロファイル",
+      file: "preset_ocean_02.json",
+      color: "#006494",
+    },
+    {
+      id: "amber",
+      label: "アンバープロファイル",
+      file: "preset_amber_03.json",
+      color: "#b45309",
     },
   ] as const;
 
@@ -300,6 +325,12 @@
   let updateChannel = $state<UpdateChannel>("stable");
   /** `<Menu>` 内の `menuitemcheckbox` トグル検証用状態 */
   let autoCloseMenuCheck = $state<boolean>(true);
+  /** カラースウォッチ・サブラベル対応 `<Menu>` で選択中のプロファイル ID */
+  let activeProfileId = $state<string>("green");
+  /** タイトルバー常時配置アイコントグル（稼働中 / 遷移中）のデモ状態 */
+  let liveStreamActive = $state<boolean>(true);
+  /** タイトルバー常時配置アイコントグルの非同期切替スピナー状態 */
+  let liveStreamLoading = $state<boolean>(false);
 
   /** 初回マウント時に保存済みのテーマモードとシードカラーを復元する */
   $effect(() => {
@@ -426,10 +457,27 @@
     },
   ]);
 
-  const CONTEXT_MENU_ITEMS: readonly MenuEntry[] = $derived([
+  const activeProfile = $derived(
+    PRESET_PROFILES.find((p) => p.id === activeProfileId) ?? PRESET_PROFILES[0],
+  );
+
+  const PROFILE_MENU_ITEMS: readonly MenuEntry[] = $derived([
+    ...PRESET_PROFILES.map((p) => ({
+      id: `profile-${p.id}`,
+      role: "menuitemradio" as const,
+      checked: p.id === activeProfileId,
+      label: p.label,
+      description: p.file,
+      swatchColor: p.color,
+      onSelect: () => {
+        activeProfileId = p.id;
+      },
+    })),
+    { kind: "separator" as const },
     {
       id: "copy-config",
       label: "トークン CSS をコピー通知",
+      description: "現在のシードカラー設定を通知表示",
       icon: "content_copy",
       shortcut: "Ctrl+C",
       onSelect: () => {
@@ -506,8 +554,31 @@
                 ? "warning"
                 : "info",
         },
+        {
+          id: "profile-badge",
+          label: activeProfile.label,
+          dot: true,
+          tone: "secondary",
+        },
       ]}
       actions={[
+        {
+          id: "toggle-live-stream",
+          icon: "sync",
+          active: liveStreamActive,
+          dot: liveStreamActive,
+          loading: liveStreamLoading,
+          tone: liveStreamActive ? "success" : "neutral",
+          ariaLabel: liveStreamActive ? "ライブ同期を停止" : "ライブ同期を開始",
+          title: liveStreamActive ? "ライブ同期: 稼働中" : "ライブ同期: 停止中",
+          onClick: () => {
+            liveStreamLoading = true;
+            setTimeout(() => {
+              liveStreamActive = !liveStreamActive;
+              liveStreamLoading = false;
+            }, 240);
+          },
+        },
         {
           id: "open-settings-btn",
           icon: "settings",
@@ -1012,9 +1083,10 @@
           <Card title="Menu / Tooltip / ToastRegion" icon="notifications">
             <div class="aq-cluster">
               <Menu
-                label="アクションメニュー"
-                triggerIcon="more_horiz"
-                items={CONTEXT_MENU_ITEMS}
+                label={activeProfile.label}
+                triggerSwatchColor={activeProfile.color}
+                triggerDot={autoCloseMenuCheck}
+                items={PROFILE_MENU_ITEMS}
               />
               <Tooltip
                 text="popover=manual のため開いているメニューを閉じません"

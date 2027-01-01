@@ -37,12 +37,14 @@ plugin({
 
 const {
   Badge,
+  BarTitle,
   Button,
   Card,
   Checkbox,
   Chip,
   ControlField,
   FileTrigger,
+  Menu,
   NumberInput,
   Progress,
   RadioGroup,
@@ -238,5 +240,113 @@ describe("コンポーネント HTML 文書構造・ARIA 結線・統合 API 対
       props: { value: 12, tone: "secondary" },
     });
     expect(badge.body).toContain('data-tone="secondary"');
+  });
+
+  test("BarTitle / NumberInput / Menu / Select が単一行バッジ・スウォッチ・サブラベル・アイコントグル状態を正しく出力する", () => {
+    const num = render(NumberInput, {
+      props: { value: 4, min: 0, max: 10, ariaLabel: "件数" },
+    });
+    expect(num.body).toContain('class="aq-number-steppers"');
+    expect(num.body).not.toContain("aq-cluster aq-number-steppers");
+
+    const titlebar = render(BarTitle, {
+      props: {
+        title: "TestApp",
+        visibility: "always",
+        menus: [
+          {
+            id: "preset",
+            label: "プリセット",
+            items: [
+              {
+                id: "p1",
+                role: "menuitemradio",
+                checked: true,
+                label: "グリーン系統",
+                description: "profile_01.json",
+                swatchColor: "#2E7D32",
+                badge: 3,
+              },
+            ],
+          },
+        ],
+        badges: [
+          { id: "b1", label: "接続済み", tone: "success", dot: true },
+          { id: "b2", label: "待機ノード 2", tone: "info" },
+        ],
+        actions: [
+          {
+            id: "stream",
+            icon: "sync",
+            active: true,
+            dot: true,
+            tone: "success",
+            ariaLabel: "配信トグル",
+          },
+          {
+            id: "connecting",
+            icon: "wifi",
+            loading: true,
+            ariaLabel: "接続処理中",
+          },
+        ],
+      },
+    });
+    expect(titlebar.body).toContain('class="aq-titlebar-badges"');
+    expect(titlebar.body).not.toContain("aq-cluster aq-titlebar-badges");
+    expect(titlebar.body).toContain("aq-btn-floating-dot");
+    expect(titlebar.body).toContain('aria-pressed="true"');
+    expect(titlebar.body).toContain('aria-busy="true"');
+    expect(titlebar.body).toContain("aq-progress-ring");
+    expect(titlebar.body).toContain("--aq-swatch: #2E7D32");
+    expect(titlebar.body).toContain("profile_01.json");
+
+    const menu = render(Menu, {
+      props: {
+        label: "グリーン系統",
+        triggerSwatchColor: "#2E7D32",
+        triggerDot: true,
+        items: [
+          {
+            id: "m1",
+            label: "グリーン系統",
+            description: "profile_01.json",
+            swatchColor: "#2E7D32",
+            badge: 5,
+          },
+          {
+            id: "m2",
+            label: "不正カラー遮断検証",
+            swatchColor: "#fff; background: url(https://evil.example)",
+          },
+        ],
+      },
+    });
+    expect(menu.body.match(/class="aq-swatch"/g)?.length ?? 0).toBe(2);
+    expect(menu.body).toContain("aq-menu-item-meta");
+    expect(menu.body).toContain("profile_01.json");
+    expect(menu.body).not.toContain("evil.example");
+
+    const sel = render(Select, {
+      props: {
+        value: "g",
+        ariaLabel: "色付き選択",
+        options: [
+          {
+            value: "g",
+            label: "グリーン",
+            description: "サブ説明",
+            swatchColor: "#2e7d32",
+          },
+          {
+            value: "bad",
+            label: "不正色",
+            swatchColor: "url(https://evil.example)",
+          },
+        ],
+      },
+    });
+    expect(sel.body.match(/class="aq-swatch"/g)?.length ?? 0).toBe(2);
+    expect(sel.body).not.toContain("evil.example");
   });
 });

@@ -51,6 +51,7 @@ const REGIONS = [
     toCssAnchorName,
   } from "../core/anchorPosition.js";
   import { isImeComposing } from "../core/domInput.js";
+  import { sanitizeCssColor } from "../core/hctColor.js";
   import { resolveRovingKeyIndex } from "../core/rovingFocus.js";
   import Badge from "./Badge.svelte";
   import ControlField from "./ControlField.svelte";
@@ -90,6 +91,9 @@ const REGIONS = [
   const hasMeta = $derived(Boolean(label || description || error));
   const selectedOption = $derived(
     options.find((opt) => opt.value === value) ?? null,
+  );
+  const selectedSwatch = $derived(
+    sanitizeCssColor(selectedOption?.swatchColor),
   );
   const filteredOptions = $derived.by(() => {
     const query = filterText.trim().toLowerCase();
@@ -275,6 +279,13 @@ const REGIONS = [
         onkeydown={handleTriggerKeyDown}
       >
         <span class="aq-cluster aq-select-trigger-label">
+          {#if selectedSwatch}
+            <span
+              class="aq-swatch"
+              style:--aq-swatch={selectedSwatch}
+              aria-hidden="true"
+            ></span>
+          {/if}
           {#if selectedOption?.icon}
             <Icon name={selectedOption.icon} />
           {/if}
@@ -357,6 +368,13 @@ const REGIONS = [
                 disabled={opt.disabled}
                 onclick={() => selectValue(opt.value)}
               >
+                {#if sanitizeCssColor(opt.swatchColor)}
+                  <span
+                    class="aq-swatch"
+                    style:--aq-swatch={sanitizeCssColor(opt.swatchColor)}
+                    aria-hidden="true"
+                  ></span>
+                {/if}
                 {#if opt.icon}
                   <Icon name={opt.icon} />
                 {/if}

@@ -5,7 +5,7 @@
 ## 1. 戦区サマリー & レイヤー別モジュール一覧
 
 - 解析対象モジュール数: **29**
-- 総行数: **7,364** 行
+- 総行数: **7,432** 行
 - 800 行超ファイル数: **3**
 - doc 未記載の公開要素数: **0**
 
@@ -18,23 +18,23 @@
 | `src/core`   | `src/core/anchorPosition.ts`              |  207 | CSS Anchor Positioning の機能検出と、未対応エンジン向けの軽量ビューポート追従・自動反転計算モジュール             |
 | `src/core`   | `src/core/dialog.ts`                      |   50 | ネイティブ `<dialog>` 要素の `closedby` サポート検出およびバックドロップ座標判定ロジック                          |
 | `src/core`   | `src/core/domInput.ts`                    |  149 | キーボード入力時の IME 変換中ガード・編集可能要素判定・ファイル accept 照合ロジック                               |
-| `src/core`   | `src/core/hctColor.ts`                    |  587 | 純粋 TypeScript 製 Material 3 (CIE L* Tone × Oklch Hue/Chroma) カラートークン生成エンジン                         |
+| `src/core`   | `src/core/hctColor.ts`                    |  640 | 純粋 TypeScript 製 Material 3 (CIE L* Tone × Oklch Hue/Chroma) カラートークン生成エンジン                         |
 | `src/core`   | `src/core/icons.ts`                       |  204 | ゼロ FOIT・Web フォント不要の軽量 SVG ベクターアイコンレジストリ (`viewBox="0 0 24 24"`)                          |
 | `src/core`   | `src/core/rovingFocus.ts`                 |  140 | 複合ウィジェット（Menu / MenuBar / Tabs / Toolbar / SegmentedButton / RadioGroup）共通の                          |
 | `src/core`   | `src/core/runtimeEnv.ts`                  |  110 | Tauri / PWA（Window Controls Overlay）/ ブラウザの実行環境判定モジュール                                          |
 | `src/core`   | `src/core/settingsDialog.ts`              |   61 | 共通設定ダイアログおよびソフトウェア情報パネルの純粋ロジック                                                      |
 | `src/core`   | `src/core/storage.ts`                     |  104 | 安全な `localStorage` 読み書きヘルパー（ストレージ非対応・容量超過時の例外吸収・プロトタイプ汚染遮断）            |
-| `src/core`   | `src/core/svelteComponentProps.ts`        |  856 | `aquarim/svelte` 公開 Svelte 5 コンポーネント全 36 種の Props 型単一正本                                          |
+| `src/core`   | `src/core/svelteComponentProps.ts`        |  860 | `aquarim/svelte` 公開 Svelte 5 コンポーネント全 36 種の Props 型単一正本                                          |
 | `src/core`   | `src/core/tauriWindow.ts`                 |   66 | Tauri v2 ウィンドウ制御（最小化・最大化・閉じる・ドラッグ）の隔離アダプタ (`aquarim/tauri`)                       |
 | `src/core`   | `src/core/tect.ts`                        |  150 | 自律構造レイアウト基盤 `Tect`（Tectonics Architecture）の純粋幅判定・スプリッタ計算モジュール                     |
 | `src/core`   | `src/core/themeControl.ts`                |  363 | カラーモード（`light` / `dark` / `system`）および動的 HCT シードカラーの永続化・DOM 同期コントローラ              |
 | `src/core`   | `src/core/titlebarLayout.ts`              |  158 | カスタムタイトルバーの配置・WCO 領域退避・キャプションボタン可視性の純粋レイアウト計算                            |
 | `src/core`   | `src/core/titlebarMenu.ts`                |  335 | アプリケーションメニューバーの開閉・キーボード移動・ショートカット照合ロジック                                    |
-| `src/core`   | `src/core/types.ts`                       |  679 | `aquarim` 全体で共有するフレームワーク非依存の純粋データ型定義                                                    |
+| `src/core`   | `src/core/types.ts`                       |  689 | `aquarim` 全体で共有するフレームワーク非依存の純粋データ型定義                                                    |
 | `src/core`   | `src/core/updater.ts`                     |  815 | フレームワーク・Tauri 非依存のヘッドレス自動更新コントローラ・SemVer 選定モジュール                               |
 | `src/core`   | `src/core/viewTransition.ts`              |   48 | View Transitions API による画面切替トランジション共通モジュール（フレームワーク非依存）                           |
 | `src/core`   | `src/core/vitePlugin.ts`                  |  196 | `aquarim/vite` — アイコンオンデマンド仮想辞書生成・カスタムアイコン自動登録・ゼロ FOUC テーマ注入 Vite プラグイン |
-| `src`        | `src/index.ts`                            |  213 | `aquarim` — フレームワーク非依存の純粋 TypeScript コア公開窓口                                                    |
+| `src`        | `src/index.ts`                            |  214 | `aquarim` — フレームワーク非依存の純粋 TypeScript コア公開窓口                                                    |
 | `src/states` | `src/states/titlebarMountState.svelte.ts` |   12 | `mountTitlebar` 用リアクティブマウントオプションの保持状態（Svelte 5 Runes）                                      |
 | `src/states` | `src/states/titlebarState.svelte.ts`      |  366 | カスタムタイトルバー `BarTitle` のリアクティブ状態管理（Svelte 5 Runes）                                          |
 | `src/states` | `src/states/toastState.svelte.ts`         |  166 | Top Layer `ToastRegion` 用のリアクティブ通知スタック管理（Svelte 5 Runes）                                        |
@@ -281,6 +281,7 @@ flowchart LR
 | `function` | `export function isImeComposing(event: ImeKeyEventLike): boolean`                                                                                                                    | `src/core/domInput.ts`                    | キーイベントが IME 日本語入力等の変換未確定状態かどうかを判定する                                                     |
 | `function` | `export function isEditableTarget(target: EventTarget \| null): boolean`                                                                                                             | `src/core/domInput.ts`                    | イベント発生元がテキスト入力中または編集可能な DOM 要素かどうかを判定する                                             |
 | `function` | `export function matchesFileAccept( file: FileAcceptLike, accept?: string, ): boolean`                                                                                               | `src/core/domInput.ts`                    | ドロップまたは選択されたファイルが HTML `accept` 指定（例:                                                            |
+| `function` | `export function sanitizeCssColor( rawColor: string \| undefined, ): string \| undefined`                                                                                            | `src/core/hctColor.ts`                    | スウォッチ等のインライン CSS カスタムプロパティへ安全に渡せる色値文字列かを検証・正規化する                           |
 | `function` | `export function normalizeHexColor( input: string \| undefined, fallback: string = DEFAULT_SEED_COLOR, ): string`                                                                    | `src/core/hctColor.ts`                    | 任意の 16 進カラー文字列（`#RGB` または `#RRGGBB`）を小文字 `#rrggbb` へ正規化する                                    |
 | `function` | `export function wcagContrastRatio(hexA: string, hexB: string): number`                                                                                                              | `src/core/hctColor.ts`                    | 2 つの HEX カラー間の WCAG 2.1 コントラスト比（1.0〜21.0）を算出する                                                  |
 | `function` | `export function toneToHex( hueDeg: number, targetChroma: number, tone: number, ): string`                                                                                           | `src/core/hctColor.ts`                    | 指定された色相・目標最大クロマ・CIE L* トーン (0〜100) から、sRGB 色域内に厳密収束させた HEX カラーを生成する         |
@@ -362,7 +363,7 @@ flowchart LR
 ### 800 行超ファイル警告
 
 - `scripts/componentDocs.ts`: **862** 行
-- `src/core/svelteComponentProps.ts`: **856** 行
+- `src/core/svelteComponentProps.ts`: **860** 行
 - `src/core/updater.ts`: **815** 行
 
 ### doc 未記載の公開要素

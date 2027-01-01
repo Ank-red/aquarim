@@ -445,6 +445,7 @@
   }
 
   .aq-titlebar-title {
+    min-inline-size: 0;
     margin-block: -0.08em;
     padding-block: 0.08em;
     overflow: hidden;
@@ -468,6 +469,8 @@
   }
 
   .aq-titlebar-subtitle {
+    flex-shrink: 4;
+    min-inline-size: 0;
     overflow: hidden;
     font-size: 0.75rem;
     text-overflow: ellipsis;
@@ -521,19 +524,67 @@
   }
 
   .aq-titlebar-badges {
-    --aq-gap: 0.25rem;
+    display: inline-flex;
+    flex: 0 1 auto;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 0.25rem;
+    min-inline-size: 0;
+    overflow: hidden;
+  }
+
+  .aq-titlebar-end > :where(.aq-btn, .aq-chip) {
+    flex-shrink: 0;
   }
 
   .aq-titlebar-dot {
+    --_dot-bg: var(--primary);
     display: inline-block;
+    flex-shrink: 0;
     inline-size: 0.42rem;
     block-size: 0.42rem;
-    background-color: var(--primary);
+    background-color: var(--_dot-bg);
     border-radius: var(--aq-radius-full);
+  }
+
+  :where([data-tone="secondary"]) .aq-titlebar-dot,
+  .aq-titlebar-dot[data-tone="secondary"] {
+    --_dot-bg: var(--secondary);
+  }
+
+  :where([data-tone="tertiary"]) .aq-titlebar-dot,
+  .aq-titlebar-dot[data-tone="tertiary"] {
+    --_dot-bg: var(--tertiary);
+  }
+
+  :where([data-tone="neutral"]) .aq-titlebar-dot,
+  .aq-titlebar-dot[data-tone="neutral"] {
+    --_dot-bg: var(--on-surface-variant);
+  }
+
+  :where([data-tone="success"]) .aq-titlebar-dot,
+  .aq-titlebar-dot[data-tone="success"] {
+    --_dot-bg: var(--success);
+  }
+
+  :where([data-tone="warning"]) .aq-titlebar-dot,
+  .aq-titlebar-dot[data-tone="warning"] {
+    --_dot-bg: var(--warning);
+  }
+
+  :where([data-tone="info"]) .aq-titlebar-dot,
+  .aq-titlebar-dot[data-tone="info"] {
+    --_dot-bg: var(--info);
+  }
+
+  :where([data-tone="error"]) .aq-titlebar-dot,
+  .aq-titlebar-dot[data-tone="error"] {
+    --_dot-bg: var(--error);
   }
 
   .aq-titlebar-caption {
     display: inline-flex;
+    flex-shrink: 0;
     align-items: stretch;
     block-size: 100%;
     margin-inline-start: var(--aq-space-1);
@@ -1277,6 +1328,19 @@
     inline-size: var(--aq-control-min-h-lg);
   }
 
+  :where(.aq-icon-btn:has(> .aq-badge)) {
+    gap: 0.25rem;
+    inline-size: auto;
+    padding-inline: 0.45rem;
+  }
+
+  :where(.aq-btn-floating-dot) {
+    position: absolute;
+    inset-block-start: 0.22rem;
+    inset-inline-end: 0.22rem;
+    box-shadow: 0 0 0 1.5px var(--surface-container);
+  }
+
   /* --- SegmentedButton & Toolbar --- */
   :where(.aq-segmented) {
     display: inline-flex;
@@ -1495,9 +1559,11 @@
   }
 
   :where(.aq-number-steppers) {
-    --aq-gap: 2px;
+    display: inline-flex;
     flex-shrink: 0;
     flex-wrap: nowrap;
+    align-items: center;
+    gap: 2px;
   }
 
   :where(.aq-fieldset) {
@@ -1877,8 +1943,26 @@
     }
   }
 
+  :where(.aq-swatch) {
+    display: inline-block;
+    flex-shrink: 0;
+    inline-size: 0.75rem;
+    block-size: 0.75rem;
+    background-color: var(--aq-swatch, currentColor);
+    border: 1px solid color-mix(in oklab, var(--on-surface) 22%, transparent);
+    border-radius: var(--aq-radius-xs);
+  }
+
+  @media (forced-colors: active) {
+    :where(.aq-swatch) {
+      forced-color-adjust: none;
+    }
+  }
+
   :where(.aq-select-trigger-label) {
+    flex-wrap: nowrap;
     min-inline-size: 0;
+    overflow: hidden;
   }
 
   :where(.aq-select-filter) {
@@ -1906,8 +1990,20 @@
   }
 
   :where(.aq-menu-item-label),
+  :where(.aq-menu-item-meta),
   :where(.aq-select-option-meta) {
     flex: 1 1 auto;
+    min-inline-size: 0;
+  }
+
+  :where(
+      .aq-select-option[aria-selected="true"],
+      .aq-menu-item[aria-checked="true"],
+      .aq-menu-item[data-tone="danger"]
+    )
+    .aq-field-desc {
+    color: inherit;
+    opacity: 0.82;
   }
 
   :where(.aq-menu-shortcut) {

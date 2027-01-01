@@ -1,9 +1,9 @@
 <!--
 @component
-ボタン押下で開くアクションメニュー（ドロップダウンメニュー）です。通常項目のほか、チェック状態を持つトグル項目（`role="menuitemcheckbox"`）、ショートカット表記、破壊的操作の赤色強調（`tone="danger"`）、区切り線を配列 1 つで宣言できます。
+ボタン押下で開くアクションメニュー（ドロップダウンメニュー）です。通常項目のほか、チェック状態を持つトグル項目（`role="menuitemcheckbox"` / `"menuitemradio"`）、2 行目サブラベル（`description`）、任意カラースウォッチ（`triggerSwatchColor` / `swatchColor`）、注目ドット（`triggerDot` / `dot`）、ショートカット表記、破壊的操作の赤色強調（`tone="danger"`）、区切り線を配列 1 つで宣言できます。
 
 @category overlay
-@when ショートカット表記・チェック項目・区切り線を含むアクションメニューを開くとき
+@when ショートカット表記・チェック項目・カラースウォッチ・サブラベルを含むアクションメニューを開くとき
 @quick `<Menu label="操作" items={[{ id: "copy", label: "複製", shortcut: "Ctrl+D", onSelect }]} />`
 
 ## 基本的な使い方
@@ -56,6 +56,7 @@
     supportsCssAnchorPositioning,
     toCssAnchorName,
   } from "../core/anchorPosition.ts";
+  import { sanitizeCssColor } from "../core/hctColor.ts";
   import { resolveRovingKeyIndex } from "../core/rovingFocus.ts";
   import type { MenuProps } from "../core/svelteComponentProps.ts";
   import { isMenuSeparator } from "../core/titlebarMenu.ts";
@@ -69,10 +70,14 @@
   const {
     /** メニュー項目および区切り線（`{ kind: "separator" }`）のフラット定義配列 */
     items,
-    /** トリガーボタンの表示ラベル（省略して `triggerIcon` のみ渡すと正円アイコンボタン化） */
+    /** トリガーボタンの表示ラベル（省略して `triggerIcon` または `triggerSwatchColor` のみ渡すと正円ボタン化） */
     label,
     /** トリガーボタンに表示するベクターアイコン名 */
     triggerIcon,
+    /** トリガーボタン先頭に表示する任意カラースウォッチ色 */
+    triggerSwatchColor,
+    /** トリガーボタンに注目・未保存等を示すドットを表示するか */
+    triggerDot = false,
     /** トリガーボタンのアクセシブル名（アイコンのみの場合は指定必須） */
     ariaLabel,
     /** トリガーボタンの視覚バリアント（未指定時はラベル有り `"outlined"`、アイコンのみ `"text"`） */
@@ -105,8 +110,12 @@
 
   /** 実行ブラウザがネイティブ CSS Anchor Positioning に対応しているかどうか */
   const useCssAnchor = $derived(supportsCssAnchorPositioning());
-  /** `label` を持たずアイコン単独でトリガーを描画するかどうか */
-  const isIconOnly = $derived(!label && Boolean(triggerIcon));
+  /** トリガー先頭スウォッチ用の検証済み CSS カラー文字列 */
+  const safeTriggerSwatch = $derived(sanitizeCssColor(triggerSwatchColor));
+  /** `label` を持たずアイコンまたはスウォッチ単独でトリガーを描画するかどうか */
+  const isIconOnly = $derived(
+    !label && Boolean(triggerIcon || safeTriggerSwatch),
+  );
   /** `variant` 明示指定があればそれを使い、未指定時はトリガー種別に応じた既定バリアントを返す */
   const resolvedVariant = $derived(
     variant ?? (isIconOnly ? "text" : "outlined"),
@@ -277,11 +286,26 @@
     onclick={toggleMenu}
     onkeydown={handleTriggerKeyDown}
   >
+    {#if safeTriggerSwatch}
+      <span
+        class="aq-swatch"
+        style:--aq-swatch={safeTriggerSwatch}
+        aria-hidden="true"
+      ></span>
+    {/if}
     {#if triggerIcon}
       <Icon name={triggerIcon} />
     {/if}
     {#if label}
       <span class="aq-btn-label">{label}</span>
+    {/if}
+    {#if triggerDot}
+      <span
+        class={["aq-titlebar-dot", isIconOnly && "aq-btn-floating-dot"]}
+        aria-hidden="true"
+      ></span>
+    {/if}
+    {#if label}
       <Icon name="arrow_drop_down" />
     {/if}
   </button>
@@ -328,11 +352,25 @@
           {:else if entry.icon}
             <Icon name={entry.icon} size="1.1rem" />
           {/if}
-          <span class="aq-truncate aq-menu-item-label">{entry.label}</span>
+          {#if sanitizeCssColor(entry.swatchColor)}
+            <span
+              class="aq-swatch"
+              style:--aq-swatch={sanitizeCssColor(entry.swatchColor)}
+              aria-hidden="true"
+            ></span>
+          {/if}
+          {#if entry.description}
+            <span class="aq-field-meta aq-menu-item-meta">
+              <span class="aq-truncate">{entry.label}</span>
+              <span class="aq-truncate aq-field-desc">{entry.description}</span>
+            </span>
+          {:else}
+            <span class="aq-truncate aq-menu-item-label">{entry.label}</span>
+          {/if}
           {#if entry.dot}
             <span class="aq-titlebar-dot" aria-hidden="true"></span>
           {/if}
-          {#if entry.badge}
+          {#if entry.badge !== undefined && entry.badge !== ""}
             <Badge value={entry.badge} tone="secondary" />
           {/if}
           {#if entry.shortcut}

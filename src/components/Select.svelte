@@ -53,6 +53,7 @@ Top Layer（`[popover="auto"]`）上で展開されるドロップダウン選�
     toCssAnchorName,
   } from "../core/anchorPosition.ts";
   import { isImeComposing } from "../core/domInput.ts";
+  import { sanitizeCssColor } from "../core/hctColor.ts";
   import { resolveRovingKeyIndex } from "../core/rovingFocus.ts";
   import type { SelectProps } from "../core/svelteComponentProps.ts";
   import type {
@@ -120,6 +121,10 @@ Top Layer（`[popover="auto"]`）上で展開されるドロップダウン選�
   /** 現在の `value` に一致する選択済み `SelectOption`（未選択・未一致時は `null`） */
   const selectedOption = $derived(
     options.find((opt) => opt.value === value) ?? null,
+  );
+  /** 選択中アイテムの検証済みカラースウォッチ色 */
+  const selectedSwatch = $derived(
+    sanitizeCssColor(selectedOption?.swatchColor),
   );
 
   /** `searchable` と `filterText` に基づきラベル・値・説明文で部分一致絞り込みした選択肢配列 */
@@ -335,6 +340,13 @@ Top Layer（`[popover="auto"]`）上で展開されるドロップダウン選�
         onkeydown={handleTriggerKeyDown}
       >
         <span class="aq-cluster aq-select-trigger-label">
+          {#if selectedSwatch}
+            <span
+              class="aq-swatch"
+              style:--aq-swatch={selectedSwatch}
+              aria-hidden="true"
+            ></span>
+          {/if}
           {#if selectedOption?.icon}
             <Icon name={selectedOption.icon} />
           {/if}
@@ -417,6 +429,13 @@ Top Layer（`[popover="auto"]`）上で展開されるドロップダウン選�
                 disabled={opt.disabled}
                 onclick={() => selectValue(opt.value)}
               >
+                {#if sanitizeCssColor(opt.swatchColor)}
+                  <span
+                    class="aq-swatch"
+                    style:--aq-swatch={sanitizeCssColor(opt.swatchColor)}
+                    aria-hidden="true"
+                  ></span>
+                {/if}
                 {#if opt.icon}
                   <Icon name={opt.icon} />
                 {/if}

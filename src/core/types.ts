@@ -244,6 +244,8 @@ export interface ChoiceOption<T extends SelectValue = string> {
   readonly description?: string;
   /** 任意の先頭アイコン名 */
   readonly icon?: string;
+  /** 任意の先頭カラースウォッチ色（例: `"#2E7D32"`, `"var(--primary)"`） */
+  readonly swatchColor?: string;
   /** 任意の末尾バッジ表記 */
   readonly badge?: string | number;
   /** 選択不可フラグ */
@@ -299,12 +301,16 @@ export interface MenuActionItem {
   readonly id: string;
   /** 表示ラベル */
   readonly label: string;
+  /** 2 行目に表示する補足サブラベル（ファイル名や詳細説明など） */
+  readonly description?: string;
   /** 先頭アイコン名 */
   readonly icon?: string;
+  /** 先頭に表示する任意カラースウォッチ色（例: `"#2E7D32"`, `"var(--primary)"`） */
+  readonly swatchColor?: string;
   /** 右端に表示するショートカット表記（例: `"Ctrl+,"`） */
   readonly shortcut?: string;
-  /** 右端に表示するバッジ文字列 */
-  readonly badge?: string;
+  /** 右端に表示するバッジ表記 */
+  readonly badge?: string | number;
   /** 注目ドットを表示するか */
   readonly dot?: boolean;
   /** 無効化フラグ */
@@ -429,12 +435,16 @@ export interface TitlebarAction {
   readonly ariaLabel?: string;
   /** 未読数・件数バッジ */
   readonly badge?: string | number;
+  /** 注目・稼働状態を示す省スペースなドットを表示するか */
+  readonly dot?: boolean;
   /** 強調トーン */
   readonly tone?: ToneRole;
   /** ボタン形状（`"icon"` = アイコンボタン、`"chip"` = ラベル付きチップ） */
   readonly variant?: "icon" | "chip";
   /** アクティブ（押下中）状態かどうか */
   readonly active?: boolean;
+  /** 処理中リングスピナーを表示して二重押下を抑止するか */
+  readonly loading?: boolean;
   /** 無効化フラグ */
   readonly disabled?: boolean;
   /** クリック時のコールバック */

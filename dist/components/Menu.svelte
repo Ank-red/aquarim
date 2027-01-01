@@ -1,9 +1,9 @@
 <!--
 @component
-ボタン押下で開くアクションメニュー（ドロップダウンメニュー）です。通常項目のほか、チェック状態を持つトグル項目（`role="menuitemcheckbox"`）、ショートカット表記、破壊的操作の赤色強調（`tone="danger"`）、区切り線を配列 1 つで宣言できます。
+ボタン押下で開くアクションメニュー（ドロップダウンメニュー）です。通常項目のほか、チェック状態を持つトグル項目（`role="menuitemcheckbox"` / `"menuitemradio"`）、2 行目サブラベル（`description`）、任意カラースウォッチ（`triggerSwatchColor` / `swatchColor`）、注目ドット（`triggerDot` / `dot`）、ショートカット表記、破壊的操作の赤色強調（`tone="danger"`）、区切り線を配列 1 つで宣言できます。
 
 @category overlay
-@when ショートカット表記・チェック項目・区切り線を含むアクションメニューを開くとき
+@when ショートカット表記・チェック項目・カラースウォッチ・サブラベルを含むアクションメニューを開くとき
 @quick `<Menu label="操作" items={[{ id: "copy", label: "複製", shortcut: "Ctrl+D", onSelect }]} />`
 
 ## 基本的な使い方
@@ -55,6 +55,7 @@ let autoRefresh = $state(true);
     supportsCssAnchorPositioning,
     toCssAnchorName,
   } from "../core/anchorPosition.js";
+  import { sanitizeCssColor } from "../core/hctColor.js";
   import { resolveRovingKeyIndex } from "../core/rovingFocus.js";
   import { isMenuSeparator } from "../core/titlebarMenu.js";
   import Badge from "./Badge.svelte";
@@ -63,6 +64,8 @@ let autoRefresh = $state(true);
     items,
     label,
     triggerIcon,
+    triggerSwatchColor,
+    triggerDot = false,
     ariaLabel,
     variant,
     size = "md",
@@ -78,7 +81,10 @@ let autoRefresh = $state(true);
   let jsPos = $state(null);
   let wasOpenOnPointerDown = false;
   const useCssAnchor = $derived(supportsCssAnchorPositioning());
-  const isIconOnly = $derived(!label && Boolean(triggerIcon));
+  const safeTriggerSwatch = $derived(sanitizeCssColor(triggerSwatchColor));
+  const isIconOnly = $derived(
+    !label && Boolean(triggerIcon || safeTriggerSwatch),
+  );
   const resolvedVariant = $derived(
     variant ?? (isIconOnly ? "text" : "outlined"),
   );
@@ -224,11 +230,26 @@ let autoRefresh = $state(true);
     onclick={toggleMenu}
     onkeydown={handleTriggerKeyDown}
   >
+    {#if safeTriggerSwatch}
+      <span
+        class="aq-swatch"
+        style:--aq-swatch={safeTriggerSwatch}
+        aria-hidden="true"
+      ></span>
+    {/if}
     {#if triggerIcon}
       <Icon name={triggerIcon} />
     {/if}
     {#if label}
       <span class="aq-btn-label">{label}</span>
+    {/if}
+    {#if triggerDot}
+      <span
+        class={["aq-titlebar-dot", isIconOnly && "aq-btn-floating-dot"]}
+        aria-hidden="true"
+      ></span>
+    {/if}
+    {#if label}
       <Icon name="arrow_drop_down" />
     {/if}
   </button>
@@ -275,11 +296,25 @@ let autoRefresh = $state(true);
           {:else if entry.icon}
             <Icon name={entry.icon} size="1.1rem" />
           {/if}
-          <span class="aq-truncate aq-menu-item-label">{entry.label}</span>
+          {#if sanitizeCssColor(entry.swatchColor)}
+            <span
+              class="aq-swatch"
+              style:--aq-swatch={sanitizeCssColor(entry.swatchColor)}
+              aria-hidden="true"
+            ></span>
+          {/if}
+          {#if entry.description}
+            <span class="aq-field-meta aq-menu-item-meta">
+              <span class="aq-truncate">{entry.label}</span>
+              <span class="aq-truncate aq-field-desc">{entry.description}</span>
+            </span>
+          {:else}
+            <span class="aq-truncate aq-menu-item-label">{entry.label}</span>
+          {/if}
           {#if entry.dot}
             <span class="aq-titlebar-dot" aria-hidden="true"></span>
           {/if}
-          {#if entry.badge}
+          {#if entry.badge !== undefined && entry.badge !== ""}
             <Badge value={entry.badge} tone="secondary" />
           {/if}
           {#if entry.shortcut}

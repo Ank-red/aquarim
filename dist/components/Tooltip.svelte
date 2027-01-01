@@ -4,13 +4,13 @@
 
 @category overlay
 @when ボタンやアイコンのホバー／フォーカス時に補足テキストを表示するとき
-@quick `<Tooltip text="Ctrl+S で保存"><IconButton icon="save" ariaLabel="保存" /></Tooltip>`
+@quick `<Tooltip text="Ctrl+S で保存"><Button icon="save" ariaLabel="保存" /></Tooltip>`
 
 ## 基本的な使い方
 
 ```svelte
 <script>
-import { Button, IconButton, Tooltip } from "aquarim/svelte";
+import { Button, Tooltip } from "aquarim/svelte";
 </script>
 
 <Tooltip text="変更内容をローカルへ即時保存します (Ctrl+S)">
@@ -18,7 +18,7 @@ import { Button, IconButton, Tooltip } from "aquarim/svelte";
 </Tooltip>
 
 <Tooltip text="接続ステータスを再取得" placement="bottom-center" delayMs={150}>
-  <IconButton icon="refresh" ariaLabel="接続ステータスを再取得" title="" />
+  <Button icon="refresh" ariaLabel="接続ステータスを再取得" title="" />
 </Tooltip>
 ```
 
@@ -37,24 +37,35 @@ import { Button, IconButton, Tooltip } from "aquarim/svelte";
   import {
     computeAnchoredPosition,
     supportsCssAnchorPositioning,
+    toCssAnchorName,
   } from "../core/anchorPosition.js";
   const { text, placement = "top-center", delayMs = 280, children } = $props();
   const uid = $props.id();
-  const safeToken = uid.replace(/[^a-zA-Z0-9_-]/g, "");
-  const anchorName = `--aq-tip-${safeToken}`;
+  const anchorName = toCssAnchorName("tip", uid);
   const tipId = `${uid}-tooltip`;
   let hostEl = $state(null);
   let tipEl = $state(null);
   let jsPos = $state(null);
   let delayTimer = null;
+  let hideTimer = null;
   const useCssAnchor = $derived(supportsCssAnchorPositioning());
+  const safeDelayMs = $derived(
+    Number.isFinite(delayMs) ? Math.min(1e4, Math.max(0, delayMs)) : 280,
+  );
   function clearDelayTimer() {
     if (delayTimer !== null) {
       clearTimeout(delayTimer);
       delayTimer = null;
     }
   }
+  function clearHideTimer() {
+    if (hideTimer !== null) {
+      clearTimeout(hideTimer);
+      hideTimer = null;
+    }
+  }
   function showTip() {
+    clearHideTimer();
     if (!text.trim() || !tipEl || !hostEl) return;
     if (!tipEl.matches(":popover-open")) {
       tipEl.showPopover();
@@ -74,21 +85,34 @@ import { Button, IconButton, Tooltip } from "aquarim/svelte";
     }
   }
   function scheduleShow(immediate) {
+    clearHideTimer();
     clearDelayTimer();
-    if (immediate || delayMs <= 0) {
+    if (immediate || safeDelayMs <= 0) {
       showTip();
     } else {
-      delayTimer = setTimeout(showTip, delayMs);
+      delayTimer = setTimeout(showTip, safeDelayMs);
     }
   }
   function hideTip() {
     clearDelayTimer();
+    clearHideTimer();
     if (tipEl?.matches(":popover-open")) {
       tipEl.hidePopover();
     }
   }
+  function scheduleHide() {
+    clearDelayTimer();
+    clearHideTimer();
+    hideTimer = setTimeout(() => {
+      hideTimer = null;
+      if (tipEl?.matches(":popover-open")) {
+        tipEl.hidePopover();
+      }
+    }, 100);
+  }
   function handleKeyDown(event) {
     if (event.key === "Escape" && tipEl?.matches(":popover-open")) {
+      event.preventDefault();
       event.stopPropagation();
       hideTip();
     }
@@ -121,6 +145,7 @@ import { Button, IconButton, Tooltip } from "aquarim/svelte";
   $effect(() => {
     return () => {
       clearDelayTimer();
+      clearHideTimer();
     };
   });
 </script>
@@ -131,7 +156,8 @@ import { Button, IconButton, Tooltip } from "aquarim/svelte";
   class="aq-tooltip-trigger"
   style:anchor-name={anchorName}
   onpointerenter={() => scheduleShow(false)}
-  onpointerleave={hideTip}
+  onpointerleave={scheduleHide}
+  onpointerdown={hideTip}
   onfocusin={() => scheduleShow(true)}
   onfocusout={hideTip}
   onkeydown={handleKeyDown}
@@ -151,8 +177,11 @@ import { Button, IconButton, Tooltip } from "aquarim/svelte";
     style:position-anchor={useCssAnchor ? anchorName : undefined}
     style:top={!useCssAnchor && jsPos ? `${jsPos.top}px` : undefined}
     style:left={!useCssAnchor && jsPos ? `${jsPos.left}px` : undefined}
-    onpointerenter={() => clearDelayTimer()}
-    onpointerleave={hideTip}
+    onpointerenter={() => {
+      clearDelayTimer();
+      clearHideTimer();
+    }}
+    onpointerleave={scheduleHide}
   >
     {text}
   </div>

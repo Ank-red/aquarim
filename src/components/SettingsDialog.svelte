@@ -58,9 +58,12 @@
 ```
 -->
 <script lang="ts">
-  import { resolveActiveSettingsCategory } from "../core/settingsDialog.ts";
+  import { isImeComposing } from "../core/domInput.ts";
+  import {
+    resolveActiveSettingsCategory,
+    SETTINGS_DIALOG_BREAKPOINT_PX,
+  } from "../core/settingsDialog.ts";
   import type { SettingsDialogProps } from "../core/svelteComponentProps.ts";
-  import type { SettingsMobileView } from "../core/types.ts";
   import Badge from "./Badge.svelte";
   import Button from "./Button.svelte";
   import Dialog from "./Dialog.svelte";
@@ -73,6 +76,11 @@
     categories,
     /** 現在選択されているカテゴリ ID（`bind:activeCategoryId` 双方向バインド対応） */
     activeCategoryId = $bindable(),
+    /**
+     * 狭幅（モバイル 1 カラム）表示時の画面階層（`"categories"` = 一覧、`"detail"` =
+     * 個別設定画面、`bind:mobileView` 対応）
+     */
+    mobileView = $bindable("categories"),
     /** ダイアログ上部の見出しタイトル */
     title = "設定",
     /** 背景クリック・`Escape` キーでの閉鎖を許可するか */
@@ -85,29 +93,135 @@
     headerActions,
   }: SettingsDialogProps = $props();
 
-  /** 狭幅（モバイル 1 カラム）表示時の画面階層（`"categories"` = 一覧、`"detail"` = 個別設定画面） */
-  let mobileView = $state<SettingsMobileView>("categories");
+  /** `.aq-settings` 要素参照（狭幅 1 カラム判定および戻りフォーカス制御用） */
+  let settingsEl = $state<HTMLDivElement | null>(null);
+  /** 現在のコンテナ実幅が狭幅 1 カラム閾値（680px 未満）かどうか */
+  let isNarrowLayout = $state<boolean>(false);
+  /** 前回評価時点の `open` 状態（閉鎖→展開エッジ検出用） */
+  let wasOpen = open;
+  /** 直近に同期・閉鎖された時点のカテゴリ ID（外部ディープリンク検出用） */
+  let lastTrackedCategoryId: string | undefined = activeCategoryId;
 
   /** `activeCategoryId` に一致するカテゴリ（未指定・無効 ID 時は先頭カテゴリへ安全にフォールバック） */
   const activeCategory = $derived(
     resolveActiveSettingsCategory(categories, activeCategoryId),
   );
+  /** 左ナビ項目に `aria-current="true"` を付与すべきか（狭幅のカテゴリ一覧画面では未遷移のため抑止） */
+  const showNavCurrent = $derived(!isNarrowLayout || mobileView === "detail");
 
-  /** ダイアログを開いた時点で `activeCategoryId` が未設定なら解決済みの初期カテゴリ ID へ同期する */
+  /** コンテナ実幅を監視して狭幅 1 カラム状態（680px 未満）を同期する */
   $effect(() => {
-    if (open && activeCategory && activeCategoryId !== activeCategory.id) {
+    const el = settingsEl;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const syncNarrow = (width: number): void => {
+      if (width > 0) {
+        isNarrowLayout = width < SETTINGS_DIALOG_BREAKPOINT_PX;
+      }
+    };
+    syncNarrow(Math.round(el.getBoundingClientRect().width));
+    const observer = new ResizeObserver((entries) => {
+      const entry = entries.at(-1);
+      if (entry) {
+        syncNarrow(Math.round(entry.contentRect.width));
+      }
+    });
+    observer.observe(el);
+    return () => {
+      observer.disconnect();
+    };
+  });
+
+  /** オープン時の特定カテゴリ指定（ディープリンク）追従と、`activeCategoryId` フォールバック同期を行う */
+  $effect(() => {
+    const justOpened = open && !wasOpen;
+    wasOpen = open;
+
+    if (!activeCategory) {
+      if (mobileView === "detail") {
+        mobileView = "categories";
+      }
+      return;
+    }
+
+    const isExplicitValidCategory =
+      activeCategoryId !== undefined && activeCategoryId === activeCategory.id;
+    const changedExternally =
+      isExplicitValidCategory && activeCategoryId !== lastTrackedCategoryId;
+    const isNonDefaultCategory = categories[0]?.id !== activeCategory.id;
+
+    if (open && activeCategoryId !== activeCategory.id) {
       activeCategoryId = activeCategory.id;
+    }
+
+    if (
+      justOpened &&
+      isExplicitValidCategory &&
+      (changedExternally || isNonDefaultCategory)
+    ) {
+      mobileView = "detail";
+    } else if (open && !justOpened && changedExternally) {
+      mobileView = "detail";
+    }
+
+    if (open) {
+      lastTrackedCategoryId = activeCategory.id;
     }
   });
 
   /** カテゴリを選択し、モバイル表示時は詳細ペイン画面（`"detail"`）へドリルダウン遷移させる */
   function selectCategory(id: string): void {
     activeCategoryId = id;
+    lastTrackedCategoryId = id;
     mobileView = "detail";
+  }
+
+  /** モバイル詳細画面からカテゴリ一覧へ戻り、対応するカテゴリボタンへフォーカスを復帰させる */
+  function returnToCategories(): void {
+    const currentId = activeCategory?.id;
+    mobileView = "categories";
+    queueMicrotask(() => {
+      if (!settingsEl) return;
+      const buttons = settingsEl.querySelectorAll<HTMLButtonElement>(
+        ".aq-settings-nav-btn",
+      );
+      const idx = currentId
+        ? categories.findIndex((c) => c.id === currentId)
+        : 0;
+      (buttons[idx >= 0 ? idx : 0] ?? buttons[0])?.focus({
+        preventScroll: true,
+      });
+    });
+  }
+
+  /** 狭幅の詳細画面表示中は `cancel`（Escape / 戻るジェスチャー）でダイアログ全体を閉じずカテゴリ一覧へ 1 段戻す */
+  function handleDialogCancel(event: Event): void {
+    if (dismissible && isNarrowLayout && mobileView === "detail") {
+      event.preventDefault();
+      returnToCategories();
+    }
+  }
+
+  /** 狭幅の詳細画面表示中における `Escape` キー押下でカテゴリ一覧へ 1 段戻す（内部 Popover 展開中は除外） */
+  function handleSettingsKeyDown(event: KeyboardEvent): void {
+    if (
+      dismissible &&
+      isNarrowLayout &&
+      mobileView === "detail" &&
+      event.key === "Escape" &&
+      !event.defaultPrevented &&
+      !isImeComposing(event) &&
+      !settingsEl?.querySelector(":popover-open")
+    ) {
+      event.preventDefault();
+      event.stopPropagation();
+      returnToCategories();
+    }
   }
 
   /** ダイアログ閉鎖時に次回オープン用としてモバイル階層を一覧へ戻し `onClose` を通知する */
   function handleDialogClose(): void {
+    lastTrackedCategoryId = activeCategoryId;
+    wasOpen = false;
     mobileView = "categories";
     onClose?.();
   }
@@ -123,15 +237,24 @@
   fillHeight={true}
   flushBody={true}
   {headerActions}
+  onCancel={handleDialogCancel}
   onClose={handleDialogClose}
 >
-  <div class="aq-settings" data-mobile-view={mobileView}>
+  <!-- svelte-ignore a11y_no_static_element_interactions -->
+  <div
+    bind:this={settingsEl}
+    class="aq-settings"
+    data-mobile-view={mobileView}
+    onkeydown={handleSettingsKeyDown}
+  >
     <nav class="aq-settings-nav" aria-label={`${title}カテゴリ`}>
       {#each categories as cat (cat.id)}
         <button
           type="button"
           class="aq-settings-nav-btn"
-          aria-current={activeCategory?.id === cat.id ? "true" : undefined}
+          aria-current={showNavCurrent && activeCategory?.id === cat.id
+            ? "true"
+            : undefined}
           onclick={() => selectCategory(cat.id)}
         >
           <span class="aq-cluster aq-settings-nav-lead">
@@ -156,9 +279,7 @@
           variant="text"
           size="sm"
           icon="arrow_back"
-          onclick={() => {
-            mobileView = "categories";
-          }}
+          onClick={returnToCategories}
         >
           カテゴリ一覧
         </Button>

@@ -42,7 +42,7 @@
 | `activeId` (`bind:activeId`) | `string`               | `undefined` | 現在アクティブなタブ ID                                              |
 | `ariaLabel`                  | `string`               | `undefined` | タブリストのアクセシブル名                                           |
 | `searchableHiddenPanels`     | `boolean`              | `true`      | 非表示タブパネルを `hidden="until-found"` でページ内検索可能に保つか |
-| `onchange`                   | `(id: string) => void` | `undefined` | タブ変更時のコールバック                                             |
+| `onChange`                   | `(id: string) => void` | `undefined` | タブ変更時のコールバック                                             |
 | `panel`                      | `Snippet<[TabItem]>`   | **必須**    | 各タブ ID に対応するパネル内容を描画するスニペット                   |
 
 ## 技術仕様（出力 HTML・ARIA・CSS クラス）

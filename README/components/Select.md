@@ -27,7 +27,7 @@ Top Layer（`[popover="auto"]`）上で展開されるドロップダウン選�
       description: "西日本バックアップ拠点",
       icon: "layers",
     },
-    { value: "fukuoka", label: "福岡ベイゲート", badge: "新規", icon: "route" },
+    { value: "fukuoka", label: "福岡ベイゲート", badge: "新規", icon: "flag" },
   ];
 </script>
 
@@ -51,9 +51,10 @@ Top Layer（`[popover="auto"]`）上で展開されるドロップダウン選�
 | `searchPlaceholder`    | `string`                       | `"選択肢を絞り込み..."` | 検索欄のプレースホルダー                                                                            |
 | `full`                 | `boolean`                      | `false`                 | トリガー幅を親コンテナ 100% に広げるか                                                              |
 | `placement`            | `AnchorPlacement`              | `"bottom-start"`        | ポップオーバーの基準配置方向                                                                        |
+| `required`             | `boolean`                      | `false`                 | 必須フラグ                                                                                          |
 | `disabled`             | `boolean`                      | `false`                 | 無効化フラグ                                                                                        |
 | `ariaLabel`            | `string`                       | `undefined`             | `label` 未指定時のアクセシブル名                                                                    |
-| `onchange`             | `(value: SelectValue) => void` | `undefined`             | 選択値変更時のコールバック                                                                          |
+| `onChange`             | `(value: SelectValue) => void` | `undefined`             | 選択値変更時のコールバック                                                                          |
 | `label`                | `string`                       | `undefined`             | ラベル文字列（指定時は `<label>` または `aria-labelledby` を自動結線）                              |
 | `description`          | `string`                       | `undefined`             | 補足説明テキスト（自動で `aria-describedby` に結線）                                                |
 | `error`                | `string`                       | `undefined`             | バリデーションエラーメッセージ（指定時は `aria-invalid="true"` と `aria-describedby` を自動結線）   |

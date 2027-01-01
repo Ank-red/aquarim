@@ -10,7 +10,7 @@
 
 ```svelte
 <script lang="ts">
-  import { Badge, Button, IconButton, TectStage, Toolbar } from "aquarim/svelte";
+  import { Badge, Button, TectStage, Toolbar } from "aquarim/svelte";
 </script>
 
 <TectStage ariaLabel="リアルタイム地図ステージ">
@@ -24,13 +24,13 @@
 
   {#snippet hudTopEnd()}
     <Toolbar ariaLabel="ズーム操作" orientation="vertical">
-      <IconButton icon="add" ariaLabel="拡大" variant="tonal" />
-      <IconButton icon="remove" ariaLabel="縮小" variant="tonal" />
+      <Button icon="add" ariaLabel="拡大" variant="tonal" />
+      <Button icon="remove" ariaLabel="縮小" variant="tonal" />
     </Toolbar>
   {/snippet}
 
   {#snippet hudBottomEnd()}
-    <Button variant="filled" icon="my_location">現在地へ移動</Button>
+    <Button variant="filled" icon="explore">基準位置へ移動</Button>
   {/snippet}
 </TectStage>
 ```
@@ -74,6 +74,20 @@
     /** 右下 HUD スロット */
     hudBottomEnd,
   }: TectStageProps = $props();
+
+  /** 1 つ以上の HUD スニペットが指定されているか */
+  const hasAnyHud = $derived(
+    Boolean(
+      hudTopStart ||
+      hudTopCenter ||
+      hudTopEnd ||
+      hudCenterStart ||
+      hudCenterEnd ||
+      hudBottomStart ||
+      hudBottomCenter ||
+      hudBottomEnd,
+    ),
+  );
 </script>
 
 <div
@@ -85,46 +99,48 @@
     {@render stage()}
   </div>
 
-  <div class="aq-stage-hud">
-    {#if hudTopStart}
-      <div class="aq-hud-slot is-top-start">
-        {@render hudTopStart()}
-      </div>
-    {/if}
-    {#if hudTopCenter}
-      <div class="aq-hud-slot is-top-center">
-        {@render hudTopCenter()}
-      </div>
-    {/if}
-    {#if hudTopEnd}
-      <div class="aq-hud-slot is-top-end">
-        {@render hudTopEnd()}
-      </div>
-    {/if}
-    {#if hudCenterStart}
-      <div class="aq-hud-slot is-center-start">
-        {@render hudCenterStart()}
-      </div>
-    {/if}
-    {#if hudCenterEnd}
-      <div class="aq-hud-slot is-center-end">
-        {@render hudCenterEnd()}
-      </div>
-    {/if}
-    {#if hudBottomStart}
-      <div class="aq-hud-slot is-bottom-start">
-        {@render hudBottomStart()}
-      </div>
-    {/if}
-    {#if hudBottomCenter}
-      <div class="aq-hud-slot is-bottom-center">
-        {@render hudBottomCenter()}
-      </div>
-    {/if}
-    {#if hudBottomEnd}
-      <div class="aq-hud-slot is-bottom-end">
-        {@render hudBottomEnd()}
-      </div>
-    {/if}
-  </div>
+  {#if hasAnyHud}
+    <div class="aq-stage-hud">
+      {#if hudTopStart}
+        <div class="aq-hud-slot is-top-start">
+          {@render hudTopStart()}
+        </div>
+      {/if}
+      {#if hudTopCenter}
+        <div class="aq-hud-slot is-top-center">
+          {@render hudTopCenter()}
+        </div>
+      {/if}
+      {#if hudTopEnd}
+        <div class="aq-hud-slot is-top-end">
+          {@render hudTopEnd()}
+        </div>
+      {/if}
+      {#if hudCenterStart}
+        <div class="aq-hud-slot is-center-start">
+          {@render hudCenterStart()}
+        </div>
+      {/if}
+      {#if hudCenterEnd}
+        <div class="aq-hud-slot is-center-end">
+          {@render hudCenterEnd()}
+        </div>
+      {/if}
+      {#if hudBottomStart}
+        <div class="aq-hud-slot is-bottom-start">
+          {@render hudBottomStart()}
+        </div>
+      {/if}
+      {#if hudBottomCenter}
+        <div class="aq-hud-slot is-bottom-center">
+          {@render hudBottomCenter()}
+        </div>
+      {/if}
+      {#if hudBottomEnd}
+        <div class="aq-hud-slot is-bottom-end">
+          {@render hudBottomEnd()}
+        </div>
+      {/if}
+    </div>
+  {/if}
 </div>

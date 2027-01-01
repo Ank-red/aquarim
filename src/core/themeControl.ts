@@ -186,8 +186,8 @@ export function applySeedThemeToDocument(
   }
   const cssText = buildThemeStyleText(options);
   const styleEl =
-    existing instanceof HTMLStyleElement
-      ? existing
+    existing && existing.tagName.toUpperCase() === "STYLE"
+      ? (existing as HTMLStyleElement)
       : Object.assign(targetDoc.createElement("style"), {
           id: DYNAMIC_THEME_STYLE_ID,
         });
@@ -218,8 +218,9 @@ export function buildZeroFoucThemeScript(options?: {
   const key = escapeJsonForInlineScript(
     options?.storageKey?.trim() || DEFAULT_THEME_STORAGE_KEY,
   );
-  const fallback = escapeJsonForInlineScript(options?.defaultMode ?? "system");
-  return `(function(){try{var m=localStorage.getItem(${key})||${fallback};if(m==="auto")m="system";if(m!=="light"&&m!=="dark"&&m!=="system")m=${fallback};document.documentElement.dataset.aqTheme=m;var meta=document.querySelector('meta[name="color-scheme"]');if(meta)meta.content=m==="system"?"light dark":m;}catch(_){}})();`;
+  const safeDefault = normalizeThemeMode(options?.defaultMode, "system");
+  const fallback = escapeJsonForInlineScript(safeDefault);
+  return `(function(){try{var m=localStorage.getItem(${key})||${fallback};if(m==="auto")m="system";if(m!=="light"&&m!=="dark"&&m!=="system")m=${fallback};document.documentElement.dataset.aqTheme=m;var meta=document.querySelector('meta[name="color-scheme"]');if(!meta&&document.head){meta=document.createElement("meta");meta.name="color-scheme";document.head.prepend(meta);}if(meta)meta.content=m==="system"?"light dark":m;}catch(_){}})();`;
 }
 
 function readSystemPrefersDark(): boolean {
@@ -287,7 +288,10 @@ export class ThemeController {
     applyColorModeToDocument(this.currentMode);
 
     const savedSeed = readStorageString(this.seedStorageKey);
-    if (savedSeed && /^#[0-9a-fA-F]{3,6}$/.test(savedSeed.trim())) {
+    if (
+      savedSeed &&
+      /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(savedSeed.trim())
+    ) {
       this.currentSeedColor = normalizeHexColor(savedSeed);
       applySeedThemeToDocument(this.currentSeedColor);
     } else if (this.defaultSeedColor) {

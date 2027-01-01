@@ -198,23 +198,28 @@ export function toneToHex(
   targetChroma: number,
   tone: number,
 ): string {
-  const clampedTone = Math.min(100, Math.max(0, tone));
+  const safeHue = Number.isFinite(hueDeg) ? ((hueDeg % 360) + 360) % 360 : 0;
+  const safeChroma = Number.isFinite(targetChroma)
+    ? Math.max(0, targetChroma)
+    : 0;
+  const safeTone = Number.isFinite(tone) ? tone : 50;
+  const clampedTone = Math.min(100, Math.max(0, safeTone));
   if (clampedTone <= 0.01) return "#000000";
   if (clampedTone >= 99.99) return "#ffffff";
 
   const targetY = toneToLuminance(clampedTone);
-  const direct = solveOklabLightnessForLuminance(targetChroma, hueDeg, targetY);
+  const direct = solveOklabLightnessForLuminance(safeChroma, safeHue, targetY);
   if (isInSrgbGamut(direct)) {
     return linearRgbToHex(direct);
   }
 
   let lowC = 0;
-  let highC = targetChroma;
-  let best = solveOklabLightnessForLuminance(0, hueDeg, targetY);
+  let highC = safeChroma;
+  let best = solveOklabLightnessForLuminance(0, safeHue, targetY);
 
   for (let i = 0; i < 16; i += 1) {
     const midC = (lowC + highC) * 0.5;
-    const candidate = solveOklabLightnessForLuminance(midC, hueDeg, targetY);
+    const candidate = solveOklabLightnessForLuminance(midC, safeHue, targetY);
     if (isInSrgbGamut(candidate)) {
       best = candidate;
       lowC = midC;
@@ -232,9 +237,11 @@ export function toneToHex(
  * @param seedHueDeg テーマのシード色相角（度）
  */
 export function harmonizeHue(baseHueDeg: number, seedHueDeg: number): number {
-  const rawDiff = ((((seedHueDeg - baseHueDeg) % 360) + 540) % 360) - 180;
+  const safeBase = Number.isFinite(baseHueDeg) ? baseHueDeg : 0;
+  const safeSeed = Number.isFinite(seedHueDeg) ? seedHueDeg : safeBase;
+  const rawDiff = ((((safeSeed - safeBase) % 360) + 540) % 360) - 180;
   const shift = Math.max(-15, Math.min(15, rawDiff * 0.35));
-  return (((baseHueDeg + shift) % 360) + 360) % 360;
+  return (((safeBase + shift) % 360) + 360) % 360;
 }
 
 interface PaletteSpec {
@@ -331,7 +338,9 @@ function buildSingleModeRoles(
   mode: "light" | "dark",
   contrastLevel: number,
 ): M3ColorRoles {
-  const c = Math.max(-1, Math.min(1, contrastLevel));
+  const c = Number.isFinite(contrastLevel)
+    ? Math.max(-1, Math.min(1, contrastLevel))
+    : 0;
   const primary = buildAccentFour(spec.primaryHue, spec.primaryChroma, mode, c);
   const secondary = buildAccentFour(
     spec.secondaryHue,
@@ -549,20 +558,29 @@ export function toCssTokenMap(pair: M3ThemeSchemePair): Record<string, string> {
   return map;
 }
 
+function sanitizeCssSelector(selector: string): string {
+  const trimmed = selector.trim();
+  if (!trimmed || /[{}<>;@\\/\r\n]/.test(trimmed)) {
+    return ":root";
+  }
+  return trimmed;
+}
+
 /**
  * SSR 埋め込みまたは動的 `<style>` 注入用の `@layer tokens` CSS ルール文字列を構築する
  *
  * @param input シードカラーまたは生成オプション
- * @param selector 適用先 CSS セレクタ（既定: `":root"`）
+ * @param selector 適用先 CSS セレクタ（既定: `":root"`、危険文字を含む場合は `":root"` にフォールバック）
  */
 export function buildThemeStyleText(
   input: string | GenerateThemeOptions = DEFAULT_SEED_COLOR,
   selector: string = ":root",
 ): string {
+  const safeSelector = sanitizeCssSelector(selector);
   const pair = generateM3ColorPair(input);
   const tokens = toCssTokenMap(pair);
   const declarations = Object.entries(tokens)
     .map(([name, value]) => `  ${name}: ${value};`)
     .join("\n");
-  return `@layer tokens {\n${selector} {\n${declarations}\n}\n}`;
+  return `@layer tokens {\n${safeSelector} {\n${declarations}\n}\n}`;
 }

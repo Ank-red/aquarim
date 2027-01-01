@@ -22,14 +22,14 @@
   {#snippet footer()}
     <Button
       variant="text"
-      onclick={() => {
+      onClick={() => {
         open = false;
       }}>キャンセル</Button
     >
     <Button
       variant="filled"
       icon="check"
-      onclick={() => {
+      onClick={() => {
         open = false;
       }}>作成する</Button
     >
@@ -53,28 +53,29 @@
 
 ## Props / Snippets (`DialogProps`)
 
-| 名前                 | 型           | 既定値         | 説明                                                                                   |
-| :------------------- | :----------- | :------------- | :------------------------------------------------------------------------------------- |
-| `open` (`bind:open`) | `boolean`    | `false`        | モーダル開閉状態                                                                       |
-| `title`              | `string`     | `undefined`    | ヘッダー見出し文字列                                                                   |
-| `icon`               | `string`     | `undefined`    | 見出し先頭アイコン名                                                                   |
-| `ariaLabel`          | `string`     | `undefined`    | `title` 未指定時のアクセシブル名                                                       |
-| `size`               | `DialogSize` | `"md"`         | 幅サイズプリセット                                                                     |
-| `tone`               | `DialogTone` | `"default"`    | 確認モーダル用の意味的トーン（`"danger"` 指定時は確定ボタンをエラー色で強調）          |
-| `dismissible`        | `boolean`    | `true`         | 背景クリック・Escape・閉じるボタンでの閉鎖を許可するか                                 |
-| `mobileFullscreen`   | `boolean`    | `false`        | 狭幅画面（760px 未満）で全画面シート化するか                                           |
-| `fillHeight`         | `boolean`    | `false`        | 本文領域の高さを上限まで広げるか                                                       |
-| `flushBody`          | `boolean`    | `false`        | 本文余白をゼロにして内部ペイン分割へ委ねるか                                           |
-| `showCloseButton`    | `boolean`    | `true`         | ヘッダー右端に閉じるボタンを表示するか                                                 |
-| `closeLabel`         | `string`     | `"閉じる"`     | 閉じるボタンのアクセシブル名                                                           |
-| `confirmLabel`       | `string`     | `undefined`    | 確認ダイアログとして使う場合の確定ボタンラベル（指定時は標準フッターボタンを自動描画） |
-| `cancelLabel`        | `string`     | `"キャンセル"` | 確認ダイアログとして使う場合のキャンセルボタンラベル                                   |
-| `onConfirm`          | `() => void` | `undefined`    | 確定ボタン押下時のコールバック                                                         |
-| `onClose`            | `() => void` | `undefined`    | ダイアログ閉鎖時のコールバック                                                         |
-| `headerLeading`      | `Snippet`    | `undefined`    | ヘッダータイトル前に追加する任意スニペット                                             |
-| `headerActions`      | `Snippet`    | `undefined`    | ヘッダー閉じるボタン前に追加する任意スニペット                                         |
-| `children`           | `Snippet`    | **必須**       | ダイアログ本文スニペット                                                               |
-| `footer`             | `Snippet`    | `undefined`    | カスタムフッタースニペット                                                             |
+| 名前                 | 型                       | 既定値         | 説明                                                                                   |
+| :------------------- | :----------------------- | :------------- | :------------------------------------------------------------------------------------- |
+| `open` (`bind:open`) | `boolean`                | `false`        | モーダル開閉状態                                                                       |
+| `title`              | `string`                 | `undefined`    | ヘッダー見出し文字列                                                                   |
+| `icon`               | `string`                 | `undefined`    | 見出し先頭アイコン名                                                                   |
+| `ariaLabel`          | `string`                 | `undefined`    | `title` 未指定時のアクセシブル名                                                       |
+| `size`               | `DialogSize`             | `"md"`         | 幅サイズプリセット（`"sm"` / `"md"` / `"lg"` / `"xl"`）                                |
+| `tone`               | `DialogTone`             | `"default"`    | 確認モーダル用の意味的トーン（`"danger"` 指定時は確定ボタンをエラー色で強調）          |
+| `dismissible`        | `boolean`                | `true`         | 背景クリック・Escape・閉じるボタンでの閉鎖を許可するか                                 |
+| `mobileFullscreen`   | `boolean`                | `false`        | 狭幅画面（760px 未満）で全画面シート化するか                                           |
+| `fillHeight`         | `boolean`                | `false`        | 本文領域の高さを上限まで広げるか                                                       |
+| `flushBody`          | `boolean`                | `false`        | 本文余白をゼロにして内部ペイン分割へ委ねるか                                           |
+| `showCloseButton`    | `boolean`                | `true`         | ヘッダー右端に閉じるボタンを表示するか                                                 |
+| `closeLabel`         | `string`                 | `"閉じる"`     | 閉じるボタンのアクセシブル名                                                           |
+| `confirmLabel`       | `string`                 | `undefined`    | 確認ダイアログとして使う場合の確定ボタンラベル（指定時は標準フッターボタンを自動描画） |
+| `cancelLabel`        | `string`                 | `"キャンセル"` | 確認ダイアログとして使う場合のキャンセルボタンラベル                                   |
+| `onConfirm`          | `() => void`             | `undefined`    | 確定ボタン押下時のコールバック                                                         |
+| `onCancel`           | `(event: Event) => void` | `undefined`    | `Escape` やモバイル戻る操作（`cancel` イベント）発生時のキャンセル介入コールバック     |
+| `onClose`            | `() => void`             | `undefined`    | ダイアログ閉鎖時のコールバック                                                         |
+| `headerLeading`      | `Snippet`                | `undefined`    | ヘッダータイトル前に追加する任意スニペット                                             |
+| `headerActions`      | `Snippet`                | `undefined`    | ヘッダー閉じるボタン前に追加する任意スニペット                                         |
+| `children`           | `Snippet`                | **必須**       | ダイアログ本文スニペット                                                               |
+| `footer`             | `Snippet`                | `undefined`    | カスタムフッタースニペット                                                             |
 
 ## 技術仕様（出力 HTML・ARIA・CSS クラス）
 

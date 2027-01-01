@@ -49,23 +49,27 @@ let opacity = $state(85);
     description,
     error,
     layout = "stacked",
-    oninput,
-    onchange,
+    onInput,
+    onChange,
   } = $props();
-  const uid = $props.id();
-  const sliderId = `${uid}-slider`;
-  const descId = $derived(description ? `${uid}-desc` : undefined);
-  const errId = $derived(error ? `${uid}-err` : undefined);
-  const describedBy = $derived(
-    [descId, errId].filter(Boolean).join(" ") || undefined,
-  );
+  let sliderEl = $state(null);
+  $effect(() => {
+    if (!sliderEl) return;
+    sliderEl.min = String(min);
+    sliderEl.max = String(max);
+    sliderEl.step = String(step);
+    const target = String(value);
+    if (sliderEl.value !== target) {
+      sliderEl.value = target;
+    }
+  });
   function handleInput(event) {
     const el = event.currentTarget;
     if (el instanceof HTMLInputElement) {
       const next = Number(el.value);
       if (Number.isFinite(next)) {
         value = next;
-        oninput?.(next);
+        onInput?.(next);
       }
     }
   }
@@ -75,43 +79,36 @@ let opacity = $state(85);
       const next = Number(el.value);
       if (Number.isFinite(next)) {
         value = next;
-        onchange?.(next);
+        onChange?.(next);
       }
     }
   }
 </script>
 
-<ControlField
-  {label}
-  {description}
-  {error}
-  {layout}
-  htmlFor={sliderId}
-  descriptionId={descId}
-  errorId={errId}
-  controlClass="aq-slider-control"
-  bareWhenEmpty
->
-  <div class="aq-slider-wrap">
-    <input
-      id={sliderId}
-      type="range"
-      class="aq-slider"
-      {value}
-      {min}
-      {max}
-      {step}
-      {disabled}
-      aria-label={label ? undefined : ariaLabel}
-      aria-describedby={describedBy}
-      aria-invalid={error ? "true" : undefined}
-      oninput={handleInput}
-      onchange={handleChange}
-    />
-    {#if showValue}
-      <output class="aq-slider-value" for={sliderId}>
-        {value}{unit}
-      </output>
-    {/if}
-  </div>
+<ControlField {label} {description} {error} {layout} bareWhenEmpty>
+  {#snippet children(field)}
+    <div class="aq-slider-wrap">
+      <input
+        bind:this={sliderEl}
+        id={field.id}
+        type="range"
+        class="aq-slider"
+        {min}
+        {max}
+        {step}
+        {value}
+        {disabled}
+        aria-label={label ? undefined : ariaLabel}
+        aria-describedby={field.describedBy}
+        aria-invalid={field.invalid}
+        oninput={handleInput}
+        onchange={handleChange}
+      />
+      {#if showValue}
+        <output class="aq-slider-value" for={field.id}>
+          {value}{unit}
+        </output>
+      {/if}
+    </div>
+  {/snippet}
 </ControlField>

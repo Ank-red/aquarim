@@ -31,28 +31,24 @@
     Checkbox,
     Chip,
     ControlField,
-    ControlRow,
     DataTable,
     Dialog,
     Drawer,
     FileTrigger,
     Icon,
-    IconButton,
     Menu,
     NumberInput,
     Progress,
     RadioGroup,
     runViewTransition,
-    SearchInput,
     SegmentedButton,
     Select,
     SettingsDialog,
     Slider,
     Switch,
     Tabs,
-    TectConsole,
     TectLayout,
-    TectScroll,
+    TectPane,
     TectShell,
     TectStage,
     TextArea,
@@ -116,6 +112,24 @@
 
   const SAMPLE_RELEASES: readonly ReleaseNoteEntry[] = [
     {
+      version: "1.0.0",
+      date: "2027-01-01",
+      summary:
+        "正式版リリース：36 コンポーネントへの統合整理・イベント名統一・実機結合デバッグによる品質強化",
+      groups: [
+        {
+          id: "v1-changes",
+          label: "構造整理・品質強化",
+          icon: "verified_user",
+          tone: "primary",
+          items: [
+            "役割の重複していた UI 部品を 36 種へ統合し、イベント指定をキャメルケースへ統一",
+            "狭幅設定画面・退避ドロワー・数値入力・スライダー・ボタン文字描画の不具合を修正",
+          ],
+        },
+      ],
+    },
+    {
       version: "0.0.2",
       date: "2026-12-30",
       summary:
@@ -129,7 +143,7 @@
           items: [
             "全コンポーネントの HTML 階層・ARIA 結線・ControlField 共通化を実施",
             "Badge / Button / Toast / Callout の全トーン定義を網羅し CSS 重複を解消",
-            "全 40 コンポーネントの使い方早見表 README/COMPONENTS.md と個別ページを同梱",
+            "全 36 コンポーネントの使い方早見表 README/COMPONENTS.md と個別ページを同梱",
           ],
         },
       ],
@@ -244,7 +258,7 @@
   let projectName = $state<string>("Aquarim Studio");
   /** `<NumberInput>` 検証用の並列ワーカー数 */
   let maxConcurrency = $state<number>(8);
-  /** `<SearchInput>` 検証用の検索クエリ */
+  /** `<TextInput type="search">` 検証用の検索クエリ */
   let searchKeyword = $state<string>("");
   /** `<TextArea>` 自動高さ伸縮の検証用テキスト */
   let notesText = $state<string>(
@@ -462,7 +476,7 @@
   {#snippet titlebar()}
     <BarTitle
       title="Aquarim UI"
-      version="0.0.2"
+      version="1.0.0"
       subtitle="Autonomous Tect Design System"
       icon="water_drop"
       titleAlign="left"
@@ -484,6 +498,7 @@
           id: "tect-stage-badge",
           label: `Tect: ${currentTectMode}`,
           icon: "layers",
+          dot: currentTectMode !== "full-inline",
           tone:
             currentTectMode === "full-inline"
               ? "success"
@@ -595,7 +610,7 @@
               variant="tonal"
               size="sm"
               icon="add"
-              onclick={() => {
+              onClick={() => {
                 leftCanvasClicks += 1;
               }}
             >
@@ -641,21 +656,23 @@
           {#snippet hudTopEnd()}
             <div class="aq-cluster">
               <Tooltip text="ズームイン">
-                <IconButton
+                <Button
                   icon="add"
                   variant="elevated"
                   ariaLabel="ステージを拡大"
-                  onclick={() => {
+                  title=""
+                  onClick={() => {
                     stageZoom = Math.min(22, stageZoom + 1);
                   }}
                 />
               </Tooltip>
               <Tooltip text="ズームアウト">
-                <IconButton
+                <Button
                   icon="remove"
                   variant="elevated"
                   ariaLabel="ステージを縮小"
-                  onclick={() => {
+                  title=""
+                  onClick={() => {
                     stageZoom = Math.max(1, stageZoom - 1);
                   }}
                 />
@@ -676,7 +693,7 @@
               variant="filled"
               size="sm"
               icon="notifications"
-              onclick={() => {
+              onClick={() => {
                 toasts.push({
                   title: "ステージ計測",
                   message: `ズーム Lv.${stageZoom} でテレメトリを取得しました。`,
@@ -690,7 +707,7 @@
         </TectStage>
 
         {#snippet end()}
-          <TectConsole>
+          <TectPane scrollable={false}>
             <h2 style:margin="0" style:font-size="0.92rem">
               右カラム（優先ドロワー退避）
             </h2>
@@ -714,12 +731,12 @@
             <Callout tone="success" title="単一 DOM 保証">
               コンテナ幅が狭まると本ペインが最初に右ドロワーへ退避します。
             </Callout>
-          </TectConsole>
+          </TectPane>
         {/snippet}
       </TectLayout>
     </div>
   {:else if activeSection === "controls"}
-    <TectScroll as="main" id="playground-workspace" maxWidth="wide">
+    <TectPane as="main" id="playground-workspace" maxWidth="wide">
       <div class="aq-stack aq-gap-6">
         <div class="aq-cluster" style:justify-content="space-between">
           <div>
@@ -744,7 +761,7 @@
               { value: "comfortable", label: "ゆったり" },
             ]}
             ariaLabel="UI 密度切替"
-            onchange={(v) => {
+            onChange={(v) => {
               density = v as DensityMode;
             }}
           />
@@ -767,11 +784,11 @@
               <Button variant="tonal" loading={true}>通信中</Button>
             </div>
             <Toolbar ariaLabel="テキスト編集ツールバー">
-              <IconButton icon="edit" ariaLabel="編集" />
-              <IconButton icon="content_copy" ariaLabel="コピー" />
-              <IconButton icon="save" ariaLabel="保存" />
+              <Button icon="edit" ariaLabel="編集" />
+              <Button icon="content_copy" ariaLabel="コピー" />
+              <Button icon="save" ariaLabel="保存" />
               <hr class="aq-toolbar-sep" aria-hidden="true" />
-              <IconButton icon="refresh" ariaLabel="再読み込み" />
+              <Button icon="refresh" ariaLabel="再読み込み" />
             </Toolbar>
           </Card>
 
@@ -793,7 +810,8 @@
               label="最大ワーカー並列数"
               layout="row"
             />
-            <SearchInput
+            <TextInput
+              type="search"
               bind:value={searchKeyword}
               label="リージョン即時フィルタ"
               placeholder="東京、札幌、航路..."
@@ -864,10 +882,7 @@
           </Card>
         </div>
 
-        <Card
-          title="カード型 RadioGroup & ControlField / ControlRow"
-          icon="route"
-        >
+        <Card title="カード型 RadioGroup & 統合 ControlField" icon="route">
           <RadioGroup
             bind:value={transportMode}
             variant="card"
@@ -894,20 +909,20 @@
               },
             ]}
           />
-          <ControlRow
+          <ControlField
+            layout="row"
+            groupLabel
             label="カスタム複合コントロール行"
-            description="ControlRow と ControlField で任意の独自ウィジェットも綺麗に整列します"
+            description="ControlField layout=row と icon で任意の独自ウィジェットも綺麗に整列します"
             icon="build"
           >
-            <ControlField label="ターゲット">
-              <Chip label="WebView2 / WebKitGTK / Firefox" tone="info" />
-            </ControlField>
-          </ControlRow>
+            <Chip label="WebView2 / WebKitGTK / Firefox" tone="info" />
+          </ControlField>
         </Card>
       </div>
-    </TectScroll>
+    </TectPane>
   {:else if activeSection === "overlays"}
-    <TectScroll as="main" id="playground-workspace" maxWidth="wide">
+    <TectPane as="main" id="playground-workspace" maxWidth="wide">
       <div class="aq-stack aq-gap-6">
         <div>
           <h1 style:margin="0" style:font-size="1.4rem">
@@ -930,7 +945,7 @@
               <Button
                 variant="filled"
                 icon="open_in_new"
-                onclick={() => {
+                onClick={() => {
                   modalOpen = true;
                 }}
               >
@@ -939,7 +954,7 @@
               <Button
                 variant="tonal"
                 icon="settings"
-                onclick={() => {
+                onClick={() => {
                   settingsOpen = true;
                 }}
               >
@@ -949,7 +964,7 @@
                 variant="outlined"
                 tone="error"
                 icon="warning"
-                onclick={() => {
+                onClick={() => {
                   confirmOpen = true;
                 }}
               >
@@ -962,7 +977,7 @@
                 variant="outlined"
                 size="sm"
                 icon="dock_to_left"
-                onclick={() => {
+                onClick={() => {
                   drawerSide = "start";
                   drawerOpen = true;
                 }}
@@ -973,7 +988,7 @@
                 variant="outlined"
                 size="sm"
                 icon="dock_to_right"
-                onclick={() => {
+                onClick={() => {
                   drawerSide = "end";
                   drawerOpen = true;
                 }}
@@ -984,7 +999,7 @@
                 variant="outlined"
                 size="sm"
                 icon="expand_more"
-                onclick={() => {
+                onClick={() => {
                   drawerSide = "bottom";
                   drawerOpen = true;
                 }}
@@ -1012,7 +1027,7 @@
               <Button
                 variant="outlined"
                 size="sm"
-                onclick={() => {
+                onClick={() => {
                   toasts.push({
                     title: "バックグラウンド同期",
                     message: "4 台の観測ノードから最新データを受信しました。",
@@ -1028,7 +1043,7 @@
                 variant="outlined"
                 tone="error"
                 size="sm"
-                onclick={() => {
+                onClick={() => {
                   toasts.push({
                     title: "接続タイムアウト",
                     message:
@@ -1133,9 +1148,9 @@
           />
         </Card>
       </div>
-    </TectScroll>
+    </TectPane>
   {:else}
-    <TectScroll as="main" id="playground-workspace" maxWidth="wide">
+    <TectPane as="main" id="playground-workspace" maxWidth="wide">
       <div class="aq-stack aq-gap-6">
         <div>
           <h1 style:margin="0" style:font-size="1.4rem">
@@ -1162,7 +1177,7 @@
                 <Chip
                   label={`${preset.label} (${preset.hex})`}
                   selected={seedColor.toLowerCase() === preset.hex}
-                  onclick={() => applySeed(preset.hex)}
+                  onClick={() => applySeed(preset.hex)}
                 />
               {/each}
               <label
@@ -1191,7 +1206,7 @@
                 { value: "system", label: "システム", icon: "brightness_auto" },
               ]}
               ariaLabel="カラーモード切替"
-              onchange={(m) => applyThemeMode(m as ThemeMode)}
+              onChange={(m) => applyThemeMode(m as ThemeMode)}
             />
           </div>
 
@@ -1278,7 +1293,7 @@
           </div>
         </Card>
       </div>
-    </TectScroll>
+    </TectPane>
   {/if}
 </TectShell>
 
@@ -1303,7 +1318,7 @@
   {#snippet footer()}
     <Button
       variant="text"
-      onclick={() => {
+      onClick={() => {
         modalOpen = false;
       }}
     >
@@ -1312,7 +1327,7 @@
     <Button
       variant="filled"
       icon="check"
-      onclick={() => {
+      onClick={() => {
         selectedRegion = dialogRegion;
         modalOpen = false;
         toasts.push({
@@ -1366,7 +1381,7 @@
             { value: "dark", label: "ダーク", icon: "dark_mode" },
             { value: "system", label: "システム", icon: "brightness_auto" },
           ]}
-          onchange={(m) => applyThemeMode(m as ThemeMode)}
+          onChange={(m) => applyThemeMode(m as ThemeMode)}
         />
         <SegmentedButton
           value={density}
@@ -1376,7 +1391,7 @@
             { value: "default", label: "標準" },
             { value: "comfortable", label: "ゆったり" },
           ]}
-          onchange={(d) => {
+          onChange={(d) => {
             density = d as DensityMode;
           }}
         />
@@ -1399,7 +1414,7 @@
       </div>
     {:else if category.id === "update"}
       <UpdatePanel
-        currentVersion="0.0.2"
+        currentVersion="1.0.0"
         channel={updateChannel}
         isSupported={true}
         statusMessage="現在ご利用中のバージョンは最新です。"
@@ -1416,7 +1431,7 @@
     {:else}
       <AboutPanel
         appName="Aquarim UI"
-        version="0.0.2"
+        version="1.0.0"
         description="Material 3 (HCT) カラートークンと自律構造レイアウト基盤 Tect を備えた汎用 Web アプリケーション UI ライブラリ"
         license="MPL-2.0"
         licenseUrl="https://www.mozilla.org/en-US/MPL/2.0/"

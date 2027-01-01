@@ -26,7 +26,7 @@ export function resolveActiveSettingsCategory(
 /** 外部リンク URL が安全なスキーム（`https:` / `http:` / `mailto:`）であるか検証し、安全な場合のみ返す */
 export function sanitizeExternalUrl(url?: string): string | undefined {
   const trimmed = url?.trim();
-  if (!trimmed) {
+  if (!trimmed || /[\u0000-\u001F\u007F]/.test(trimmed)) {
     return undefined;
   }
   try {
@@ -37,4 +37,24 @@ export function sanitizeExternalUrl(url?: string): string | undefined {
   } catch {
     return undefined;
   }
+}
+
+/**
+ * アプリ内相対リンク（`/`・`./`・`../`・`#` 始まり、ただし `//` プロトコル相対は除外）または 安全な外部 URL（`https:` /
+ * `http:` / `mailto:`）のみを許可し、`javascript:` / `data:` 等を遮断する
+ */
+export function sanitizeLinkHref(href?: string): string | undefined {
+  const trimmed = href?.trim();
+  if (!trimmed || /[\u0000-\u001F\u007F]/.test(trimmed)) {
+    return undefined;
+  }
+  if (
+    (trimmed.startsWith("/") && !trimmed.startsWith("//")) ||
+    trimmed.startsWith("#") ||
+    trimmed.startsWith("./") ||
+    trimmed.startsWith("../")
+  ) {
+    return trimmed;
+  }
+  return sanitizeExternalUrl(trimmed);
 }

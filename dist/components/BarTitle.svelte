@@ -63,6 +63,7 @@ Svelte コンポーネント外（Astro や素の TypeScript エントリ等）�
   import {
     computeAnchoredPosition,
     supportsCssAnchorPositioning,
+    toCssAnchorName,
   } from "../core/anchorPosition.js";
   import { getThemeModeIcon, getThemeModeLabel } from "../core/themeControl.js";
   import {
@@ -121,7 +122,6 @@ Svelte コンポーネント外（Astro や素の TypeScript エントリ等）�
     trailing,
   } = $props();
   const uid = $props.id();
-  const safeToken = uid.replace(/[^a-zA-Z0-9_-]/g, "");
   let menuRootEl = $state(null);
   let preferredMenuId = $state(null);
   let activeMenuPos = $state(null);
@@ -187,14 +187,30 @@ Svelte コンポーネント外（Astro や素の TypeScript エントリ等）�
     });
   });
   $effect(() => {
+    if (!isVisible && barState.openMenuId !== null) {
+      barState.closeMenu();
+    }
+  });
+  $effect(() => {
     if (
       !enableShortcuts ||
+      !isVisible ||
       menus.length === 0 ||
       typeof window === "undefined"
     ) {
       return;
     }
     const onGlobalKeyDown = (event) => {
+      const inertAncestor = menuRootEl?.closest("[inert]");
+      if (
+        event.defaultPrevented ||
+        (inertAncestor &&
+          !inertAncestor.hasAttribute("data-aq-drawer-inert")) ||
+        (typeof document !== "undefined" &&
+          document.querySelector("dialog[open]"))
+      ) {
+        return;
+      }
       const matched = findMatchingMenuShortcutItem(menus, event);
       if (matched) {
         event.preventDefault();
@@ -241,6 +257,7 @@ Svelte コンポーネント外（Astro や素の TypeScript エントリ等）�
     preferredMenuId = menuId;
     barState.openMenu(menuId);
     queueMicrotask(() => {
+      if (barState.openMenuId !== menuId) return;
       const { items } = findMenuElements(menuId, menuRootEl);
       const target = pos === "last" ? items.at(-1) : items[0];
       target?.focus({ preventScroll: true });
@@ -251,6 +268,13 @@ Svelte コンポーネント外（Astro や素の TypeScript エントリ等）�
     if (!action) return;
     event.preventDefault();
     if (action.type === "open-item") {
+      if (
+        (event.key === "Enter" || event.key === " ") &&
+        barState.openMenuId === menuId
+      ) {
+        barState.closeMenu();
+        return;
+      }
       focusMenuAt(menuId, action.position);
     } else {
       const nextId = resolveAdjacentMenuId(menus, menuId, action.delta);
@@ -303,7 +327,7 @@ Svelte コンポーネント外（Astro や素の TypeScript エントリ等）�
     dragging = false;
   }
   function menuAnchorFor(menuId) {
-    return `--aq-tb-m-${safeToken}-${menuId.replace(/[^a-zA-Z0-9_-]/g, "")}`;
+    return toCssAnchorName("tb-m", `${uid}-${menuId}`);
   }
   function isCheckableEntry(entry) {
     return entry.role === "menuitemcheckbox" || entry.role === "menuitemradio";
@@ -425,7 +449,10 @@ Svelte コンポーネント外（Astro や素の TypeScript エントリ等）�
                       onclick={() => executeMenuItem(entry)}
                     >
                       {#if isCheckableEntry(entry)}
-                        <Icon name={entry.checked ? "check" : ""} size="1rem" />
+                        <Icon
+                          name={entry.checked ? "check" : ""}
+                          size="1.1rem"
+                        />
                       {:else if entry.icon}
                         <Icon name={entry.icon} size="1.1rem" />
                       {/if}
@@ -474,8 +501,11 @@ Svelte コンポーネント外（Astro や素の TypeScript エントリ等）�
             <Chip
               label={badge.label}
               icon={badge.icon}
+              dot={badge.dot}
               tone={badge.tone}
-              onclick={badge.onClick}
+              title={badge.title}
+              ariaLabel={badge.ariaLabel}
+              onClick={badge.onClick}
             />
           {/each}
         </div>
@@ -491,8 +521,11 @@ Svelte コンポーネント外（Astro や素の TypeScript エントリ等）�
             label={act.label}
             icon={act.icon}
             tone={act.tone}
+            title={act.title}
+            ariaLabel={act.ariaLabel}
             selected={act.active}
-            onclick={act.disabled ? undefined : () => act.onClick?.()}
+            disabled={act.disabled}
+            onClick={act.onClick ? () => act.onClick?.() : undefined}
           />
         {:else}
           <button

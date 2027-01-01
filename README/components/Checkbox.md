@@ -36,9 +36,10 @@
 | :------------------------------------- | :--------------------------- | :---------- | :-------------------------------------------------------------------------------------------------- |
 | `checked` (`bind:checked`)             | `boolean`                    | `false`     | チェック状態                                                                                        |
 | `indeterminate` (`bind:indeterminate`) | `boolean`                    | `false`     | 不確定（一部選択）状態                                                                              |
+| `required`                             | `boolean`                    | `false`     | 必須フラグ                                                                                          |
 | `disabled`                             | `boolean`                    | `false`     | 無効化フラグ                                                                                        |
 | `ariaLabel`                            | `string`                     | `undefined` | `label` 未指定時のアクセシブル名                                                                    |
-| `onchange`                             | `(checked: boolean) => void` | `undefined` | 状態変更時のコールバック                                                                            |
+| `onChange`                             | `(checked: boolean) => void` | `undefined` | 状態変更時のコールバック                                                                            |
 | `label`                                | `string`                     | `undefined` | ラベル文字列（指定時は `<label>` または `aria-labelledby` を自動結線）                              |
 | `description`                          | `string`                     | `undefined` | 補足説明テキスト（自動で `aria-describedby` に結線）                                                |
 | `error`                                | `string`                     | `undefined` | バリデーションエラーメッセージ（指定時は `aria-invalid="true"` と `aria-describedby` を自動結線）   |

@@ -16,20 +16,33 @@ export const DEFAULT_TECT_START_MIN_PX = 220;
 /** `TectLayout` の右（`end`）カラムの既定最小幅 (px) */
 export const DEFAULT_TECT_END_MIN_PX = 260;
 
+function toNonNegativeFinite(
+  value: number | undefined,
+  fallback: number,
+): number {
+  if (value === undefined || Number.isNaN(value)) {
+    return fallback;
+  }
+  if (value === Number.POSITIVE_INFINITY) {
+    return 1_000_000;
+  }
+  return Math.max(0, value);
+}
+
 /**
  * コンテナ実幅と各カラムの最小幅条件から `TectLayout` の展開・ドロワー退避ステージを解決する
  *
  * @param spec コンテナ幅・ペイン有無・最小幅・優先順位定義
  */
 export function resolveTectState(spec: TectLayoutSpec): TectResolvedState {
-  const width = Math.max(0, spec.containerWidth);
-  const mainMin = Math.max(0, spec.mainMin);
-  const gap = Math.max(0, spec.gap ?? 0);
+  const width = toNonNegativeFinite(spec.containerWidth, 0);
+  const mainMin = toNonNegativeFinite(spec.mainMin, DEFAULT_TECT_MAIN_MIN_PX);
+  const gap = toNonNegativeFinite(spec.gap, 0);
   const startMin = spec.hasStart
-    ? Math.max(0, spec.startMin ?? DEFAULT_TECT_START_MIN_PX)
+    ? toNonNegativeFinite(spec.startMin, DEFAULT_TECT_START_MIN_PX)
     : 0;
   const endMin = spec.hasEnd
-    ? Math.max(0, spec.endMin ?? DEFAULT_TECT_END_MIN_PX)
+    ? toNonNegativeFinite(spec.endMin, DEFAULT_TECT_END_MIN_PX)
     : 0;
   const priority = spec.priority ?? "end-first";
 
@@ -124,7 +137,13 @@ export function clampTectPaneWidth(
   containerWidthPx: number,
   reservedOtherPx: number,
 ): number {
-  const safeMin = Math.max(120, paneMinPx);
-  const maxAllowed = Math.max(safeMin, containerWidthPx - reservedOtherPx);
-  return Math.round(Math.min(maxAllowed, Math.max(safeMin, requestedWidthPx)));
+  const safePaneMin = toNonNegativeFinite(paneMinPx, 120);
+  const safeMin = Math.max(120, safePaneMin);
+  const safeContainer = toNonNegativeFinite(containerWidthPx, safeMin);
+  const safeReserved = toNonNegativeFinite(reservedOtherPx, 0);
+  const maxAllowed = Math.max(safeMin, safeContainer - safeReserved);
+  const safeRequested = Number.isFinite(requestedWidthPx)
+    ? requestedWidthPx
+    : safeMin;
+  return Math.round(Math.min(maxAllowed, Math.max(safeMin, safeRequested)));
 }

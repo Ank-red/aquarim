@@ -442,9 +442,94 @@ function buildExtractedProps(
   });
 }
 
+function assertComponentApiConsistency(params: {
+  readonly componentName: string;
+  readonly propsName: string;
+  readonly svelteSource: string;
+  readonly flattenedMembers: readonly RawInterfaceMember[];
+  readonly runtimeBindings: ReadonlyMap<string, RuntimeBindingInfo>;
+}): void {
+  const {
+    componentName,
+    propsName,
+    svelteSource,
+    flattenedMembers,
+    runtimeBindings,
+  } = params;
+  const declaredNames = new Set<string>();
+
+  for (const member of flattenedMembers) {
+    declaredNames.add(member.name);
+    if (/^on[a-z]/.test(member.name)) {
+      throw new Error(
+        `[${propsName}] イベントコールバック Prop "${member.name}" はキャメルケース（例: onClick / onChange / onInput）に統一してください。`,
+      );
+    }
+  }
+
+  for (const declared of declaredNames) {
+    if (!runtimeBindings.has(declared)) {
+      throw new Error(
+        `[src/components/${componentName}.svelte] ${propsName} に定義された Prop "${declared}" が $props() 分割代入で受け取られていません（死蔵 Prop）。`,
+      );
+    }
+  }
+
+  for (const used of runtimeBindings.keys()) {
+    if (!declaredNames.has(used)) {
+      throw new Error(
+        `[src/components/${componentName}.svelte] $props() の "${used}" が公開型 ${propsName} に存在しません。`,
+      );
+    }
+  }
+
+  assertStaticIconsExist(componentName, svelteSource);
+}
+
+function assertStaticIconsExist(
+  componentName: string,
+  svelteSource: string,
+): void {
+  const localRegistered = new Set<string>();
+  for (const regMatch of svelteSource.matchAll(
+    /registerAquarimIcons\s*\(\s*\{([\s\S]*?)\}\s*\)/g,
+  )) {
+    for (const keyMatch of (regMatch[1] ?? "").matchAll(
+      /([a-zA-Z0-9_-]+)\s*:/g,
+    )) {
+      if (keyMatch[1]) {
+        localRegistered.add(keyMatch[1].toLowerCase().replaceAll("-", "_"));
+      }
+    }
+  }
+
+  const iconAttrPattern =
+    /\b(?:icon|trailingIcon|triggerIcon|name|startIcon|endIcon)\s*=\s*["']([^"']+)["']/g;
+  for (const match of svelteSource.matchAll(iconAttrPattern)) {
+    const rawIcon = (match[1] ?? "").trim();
+    if (!rawIcon || rawIcon.includes("{") || rawIcon === "faq") continue;
+    const isNameAttr = match[0].trimStart().startsWith("name");
+    if (
+      isNameAttr &&
+      !/<\s*Icon\b[^>]*$/.test(svelteSource.slice(0, match.index))
+    ) {
+      continue;
+    }
+    const normalized = rawIcon.toLowerCase().replaceAll("-", "_");
+    if (
+      !(normalized in BUILTIN_ICON_PATHS) &&
+      !localRegistered.has(normalized)
+    ) {
+      throw new Error(
+        `[src/components/${componentName}.svelte] 未登録の内蔵アイコン名 "${rawIcon}" が参照されています。`,
+      );
+    }
+  }
+}
+
 /**
  * `src/` 配下の全コンポーネント `.svelte` と `svelteComponentProps.ts` / `types.ts` から
- * ドキュメント正本データを一括抽出する
+ * ドキュメント正本データを一括抽出・一貫性検証する
  */
 export function extractAllComponentDocs(
   rootDir: string,
@@ -481,6 +566,13 @@ export function extractAllComponentDocs(
         `Props 型 "${propsName}" のプロパティ定義を抽出できませんでした。`,
       );
     }
+    assertComponentApiConsistency({
+      componentName: name,
+      propsName,
+      svelteSource,
+      flattenedMembers: flattened,
+      runtimeBindings,
+    });
 
     return {
       name,
@@ -569,7 +661,7 @@ function renderComponentsIndexMarkdown(
     "",
     "### ① 入力・選択部品は「1 タグ」でラベル・補足・エラーまで完結する",
     "",
-    "`TextInput`, `NumberInput`, `SearchInput`, `TextArea`, `Select`, `Switch`, `Checkbox`, `RadioGroup`, `Slider`, `FileTrigger`, `SegmentedButton` はすべて共通の `label` / `description` / `error` / `layout` を直接受け取ります。`<label>` やエラー表示用のラッパーを自分で書く必要はありません（すべて省略した場合は余分な外枠なしの単体要素になります）。",
+    '`TextInput`（`type="search"` 含む）, `NumberInput`, `TextArea`, `Select`, `Switch`, `Checkbox`, `RadioGroup`, `Slider`, `FileTrigger`, `SegmentedButton` はすべて共通の `label` / `description` / `error` / `layout` を直接受け取ります。`<label>` やエラー表示用のラッパーを自分で書く必要はありません（すべて省略した場合は余分な外枠なしの単体要素になります）。',
     "",
     "```svelte",
     '<TextInput bind:value={name} label="表示名" description="後から変更できます" error={nameError} />',

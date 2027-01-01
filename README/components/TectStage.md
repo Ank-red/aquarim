@@ -10,13 +10,7 @@
 
 ```svelte
 <script lang="ts">
-  import {
-    Badge,
-    Button,
-    IconButton,
-    TectStage,
-    Toolbar,
-  } from "aquarim/svelte";
+  import { Badge, Button, TectStage, Toolbar } from "aquarim/svelte";
 </script>
 
 <TectStage ariaLabel="リアルタイム地図ステージ">
@@ -30,13 +24,13 @@
 
   {#snippet hudTopEnd()}
     <Toolbar ariaLabel="ズーム操作" orientation="vertical">
-      <IconButton icon="add" ariaLabel="拡大" variant="tonal" />
-      <IconButton icon="remove" ariaLabel="縮小" variant="tonal" />
+      <Button icon="add" ariaLabel="拡大" variant="tonal" />
+      <Button icon="remove" ariaLabel="縮小" variant="tonal" />
     </Toolbar>
   {/snippet}
 
   {#snippet hudBottomEnd()}
-    <Button variant="filled" icon="my_location">現在地へ移動</Button>
+    <Button variant="filled" icon="explore">基準位置へ移動</Button>
   {/snippet}
 </TectStage>
 ```

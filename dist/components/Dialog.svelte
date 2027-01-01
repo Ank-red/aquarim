@@ -19,8 +19,8 @@ let folderName = $state("");
 <Dialog bind:open title="新規フォルダ" icon="folder_open" size="sm">
   <TextInput bind:value={folderName} label="フォルダ名" required />
   {#snippet footer()}
-    <Button variant="text" onclick={() => { open = false; }}>キャンセル</Button>
-    <Button variant="filled" icon="check" onclick={() => { open = false; }}>作成する</Button>
+    <Button variant="text" onClick={() => { open = false; }}>キャンセル</Button>
+    <Button variant="filled" icon="check" onClick={() => { open = false; }}>作成する</Button>
   {/snippet}
 </Dialog>
 
@@ -60,7 +60,6 @@ let folderName = $state("");
   } from "../core/dialog.js";
   import Button from "./Button.svelte";
   import Icon from "./Icon.svelte";
-  import IconButton from "./IconButton.svelte";
   let {
     open = $bindable(false),
     title,
@@ -77,6 +76,7 @@ let folderName = $state("");
     confirmLabel,
     cancelLabel = "キャンセル",
     onConfirm,
+    onCancel,
     onClose,
     headerLeading,
     headerActions,
@@ -91,9 +91,14 @@ let folderName = $state("");
   const closedByAttr = $derived({
     closedby: resolveDialogClosedBy(dismissible),
   });
+  function resolveConfirmTone(dialogTone) {
+    if (dialogTone === "danger") return "error";
+    if (dialogTone === "warning") return "warning";
+    return;
+  }
   $effect(() => {
     const el = dialogEl;
-    if (!el) return;
+    if (!el || !el.isConnected) return;
     if (open) {
       if (!el.open) {
         el.showModal();
@@ -101,6 +106,11 @@ let folderName = $state("");
     } else if (el.open) {
       el.close();
     }
+    return () => {
+      if (el.open) {
+        el.close();
+      }
+    };
   });
   function requestDismiss() {
     if (!dismissible) return;
@@ -109,6 +119,10 @@ let folderName = $state("");
   function handleCancel(event) {
     if (!dismissible) {
       event.preventDefault();
+      return;
+    }
+    onCancel?.(event);
+    if (event.defaultPrevented) {
       return;
     }
     open = false;
@@ -124,7 +138,12 @@ let folderName = $state("");
     }
   }
   function handlePointerDown(event) {
-    if (!dismissible || hasNativeClosedBy || !dialogEl) {
+    if (
+      !dismissible ||
+      hasNativeClosedBy ||
+      !dialogEl ||
+      dialogEl.querySelector(":popover-open")
+    ) {
       pressedOutside = false;
       return;
     }
@@ -189,10 +208,10 @@ let folderName = $state("");
           {@render headerActions()}
         {/if}
         {#if showCloseButton && dismissible}
-          <IconButton
+          <Button
             icon="close"
             ariaLabel={closeLabel}
-            onclick={requestDismiss}
+            onClick={requestDismiss}
           />
         {/if}
       </div>
@@ -210,18 +229,14 @@ let folderName = $state("");
   {:else if confirmLabel}
     <div class="aq-dialog-footer">
       {#if dismissible}
-        <Button variant="text" onclick={requestDismiss}>
+        <Button variant="text" onClick={requestDismiss}>
           {cancelLabel}
         </Button>
       {/if}
       <Button
         variant="filled"
-        tone={tone === "danger"
-          ? "error"
-          : tone === "warning"
-            ? "warning"
-            : undefined}
-        onclick={() => onConfirm?.()}
+        tone={resolveConfirmTone(tone)}
+        onClick={() => onConfirm?.()}
       >
         {confirmLabel}
       </Button>

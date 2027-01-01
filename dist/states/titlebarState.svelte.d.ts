@@ -53,6 +53,8 @@ export declare class TitlebarState {
   private unlistenResize;
   /** 現在リサイズ監視をバインド済みのアダプタ参照（同一参照時の再購読スキップ用） */
   private boundAdapter;
+  /** 稼働中の `mount()` クリーンアップ関数（二重マウント時のリーク防止用） */
+  private activeCleanup;
   constructor(options?: TitlebarStateOptions);
   /**
    * このタイトルバーインスタンスが管理するメニューバー要素を登録する

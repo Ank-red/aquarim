@@ -113,49 +113,29 @@ import { AboutPanel } from "aquarim/svelte";
     {#if license || author || safeRepoUrl}
       <div class="aq-cluster aq-about-meta-links">
         {#if license}
-          {#if safeLicenseUrl}
-            <a
-              href={safeLicenseUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              class="aq-chip"
-            >
-              <Icon name="verified_user" size="0.95rem" />
-              <span>ライセンス: {license}</span>
-              <Icon name="open_in_new" size="0.85rem" />
-            </a>
-          {:else}
-            <Chip label={`ライセンス: ${license}`} icon="verified_user" />
-          {/if}
+          <Chip
+            label={`ライセンス: ${license}`}
+            icon="verified_user"
+            href={safeLicenseUrl}
+            external={Boolean(safeLicenseUrl)}
+          />
         {/if}
 
         {#if author}
-          {#if safeAuthorUrl}
-            <a
-              href={safeAuthorUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              class="aq-chip"
-            >
-              <span>開発: {author}</span>
-              <Icon name="open_in_new" size="0.85rem" />
-            </a>
-          {:else}
-            <Chip label={`開発: ${author}`} />
-          {/if}
+          <Chip
+            label={`開発: ${author}`}
+            href={safeAuthorUrl}
+            external={Boolean(safeAuthorUrl)}
+          />
         {/if}
 
         {#if safeRepoUrl}
-          <a
+          <Chip
+            label={repositoryLabel}
+            icon="code"
             href={safeRepoUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            class="aq-chip"
-          >
-            <Icon name="code" size="0.95rem" />
-            <span>{repositoryLabel}</span>
-            <Icon name="open_in_new" size="0.85rem" />
-          </a>
+            external
+          />
         {/if}
       </div>
     {/if}

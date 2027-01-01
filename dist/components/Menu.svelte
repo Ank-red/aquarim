@@ -53,6 +53,7 @@ let autoRefresh = $state(true);
   import {
     computeAnchoredPosition,
     supportsCssAnchorPositioning,
+    toCssAnchorName,
   } from "../core/anchorPosition.js";
   import { resolveRovingKeyIndex } from "../core/rovingFocus.js";
   import { isMenuSeparator } from "../core/titlebarMenu.js";
@@ -69,13 +70,13 @@ let autoRefresh = $state(true);
     disabled = false,
   } = $props();
   const uid = $props.id();
-  const safeToken = uid.replace(/[^a-zA-Z0-9_-]/g, "");
-  const anchorName = `--aq-menu-${safeToken}`;
+  const anchorName = toCssAnchorName("menu", uid);
   const panelId = `${uid}-menu-panel`;
   let triggerEl = $state(null);
   let panelEl = $state(null);
   let isOpen = $state(false);
   let jsPos = $state(null);
+  let wasOpenOnPointerDown = false;
   const useCssAnchor = $derived(supportsCssAnchorPositioning());
   const isIconOnly = $derived(!label && Boolean(triggerIcon));
   const resolvedVariant = $derived(
@@ -107,10 +108,11 @@ let autoRefresh = $state(true);
     isOpen = true;
     updatePosition();
     queueMicrotask(() => {
+      if (!isOpen) return;
       updatePosition();
       const buttons = collectActionButtons().filter((b) => !b.disabled);
       const target = focusPosition === "last" ? buttons.at(-1) : buttons[0];
-      target?.focus({ preventScroll: true });
+      (target ?? panelEl)?.focus({ preventScroll: true });
     });
   }
   function closeMenu(restoreFocus) {
@@ -122,14 +124,40 @@ let autoRefresh = $state(true);
       triggerEl?.focus({ preventScroll: true });
     }
   }
+  function handleTriggerPointerDown() {
+    wasOpenOnPointerDown = isOpen || Boolean(panelEl?.matches(":popover-open"));
+  }
   function toggleMenu() {
-    if (isOpen) {
+    const shouldClose = isOpen || wasOpenOnPointerDown;
+    wasOpenOnPointerDown = false;
+    if (shouldClose) {
       closeMenu(true);
     } else {
       openMenu("first");
     }
   }
+  $effect(() => {
+    if (disabled && isOpen) {
+      closeMenu(false);
+    }
+  });
+  $effect(() => {
+    if (!isOpen || useCssAnchor || typeof window === "undefined") return;
+    const onRelayout = () => updatePosition();
+    window.addEventListener("resize", onRelayout);
+    window.addEventListener("scroll", onRelayout, true);
+    return () => {
+      window.removeEventListener("resize", onRelayout);
+      window.removeEventListener("scroll", onRelayout, true);
+    };
+  });
   function handleTriggerKeyDown(event) {
+    if (isOpen && event.key === "Escape") {
+      event.preventDefault();
+      event.stopPropagation();
+      closeMenu(true);
+      return;
+    }
     if (event.key === "ArrowDown") {
       event.preventDefault();
       openMenu("first");
@@ -192,6 +220,7 @@ let autoRefresh = $state(true);
     aria-label={ariaLabel ?? label}
     style:anchor-name={anchorName}
     {disabled}
+    onpointerdown={handleTriggerPointerDown}
     onclick={toggleMenu}
     onkeydown={handleTriggerKeyDown}
   >
@@ -242,7 +271,7 @@ let autoRefresh = $state(true);
           onclick={() => activateItem(entry)}
         >
           {#if isCheckableEntry(entry)}
-            <Icon name={entry.checked ? "check" : ""} size="1rem" />
+            <Icon name={entry.checked ? "check" : ""} size="1.1rem" />
           {:else if entry.icon}
             <Icon name={entry.icon} size="1.1rem" />
           {/if}

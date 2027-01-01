@@ -15,7 +15,7 @@ const toasts = new ToastState({ maxVisible: 5 });
 </script>
 
 <Button
-  onclick={() => {
+  onClick={() => {
     toasts.push({
       title: "保存完了",
       message: "プロジェクト設定を保存しました。",
@@ -43,12 +43,21 @@ const toasts = new ToastState({ maxVisible: 5 });
 ```
 -->
 <script>
+  import { resolveToneIcon } from "../core/icons.js";
   import Button from "./Button.svelte";
   import Icon from "./Icon.svelte";
-  import IconButton from "./IconButton.svelte";
   const { store, items, ariaLabel = "通知", onDismiss } = $props();
   let regionEl = $state(null);
+  let isPointerOver = false;
+  let hasFocusWithin = false;
   const activeItems = $derived(store ? store.items : (items ?? []));
+  function syncPauseState() {
+    if (isPointerOver || hasFocusWithin) {
+      store?.pauseAll?.();
+    } else {
+      store?.resumeAll?.();
+    }
+  }
   const latestPoliteText = $derived.by(() => {
     const polite = activeItems.filter((t) => t.tone !== "error").at(-1);
     if (!polite) return "";
@@ -66,9 +75,25 @@ const toasts = new ToastState({ maxVisible: 5 });
       if (!el.matches(":popover-open")) {
         el.showPopover();
       }
-    } else if (el.matches(":popover-open")) {
-      el.hidePopover();
+    } else {
+      if (el.matches(":popover-open")) {
+        el.hidePopover();
+      }
+      if (isPointerOver || hasFocusWithin) {
+        isPointerOver = false;
+        hasFocusWithin = false;
+        store?.resumeAll?.();
+      }
     }
+  });
+  $effect(() => {
+    return () => {
+      if (isPointerOver || hasFocusWithin) {
+        isPointerOver = false;
+        hasFocusWithin = false;
+        store?.resumeAll?.();
+      }
+    };
   });
   function dismissItem(id) {
     if (store) {
@@ -85,7 +110,8 @@ const toasts = new ToastState({ maxVisible: 5 });
     ) {
       return;
     }
-    store?.resumeAll?.();
+    hasFocusWithin = false;
+    syncPauseState();
   }
 </script>
 
@@ -103,23 +129,23 @@ const toasts = new ToastState({ maxVisible: 5 });
   role="region"
   aria-label={ariaLabel}
   class="aq-toast-region"
-  onpointerenter={() => store?.pauseAll?.()}
-  onpointerleave={() => store?.resumeAll?.()}
-  onfocusin={() => store?.pauseAll?.()}
+  onpointerenter={() => {
+    isPointerOver = true;
+    syncPauseState();
+  }}
+  onpointerleave={() => {
+    isPointerOver = false;
+    syncPauseState();
+  }}
+  onfocusin={() => {
+    hasFocusWithin = true;
+    syncPauseState();
+  }}
   onfocusout={handleFocusOut}
 >
   {#each activeItems as toast (toast.id)}
     <div class="aq-toast" data-tone={toast.tone}>
-      <Icon
-        name={toast.tone === "error"
-          ? "error"
-          : toast.tone === "success"
-            ? "check_circle"
-            : toast.tone === "warning"
-              ? "warning"
-              : "notifications"}
-        size="1.2rem"
-      />
+      <Icon name={resolveToneIcon(toast.tone, "notifications")} size="1.2rem" />
       <div class="aq-stack aq-toast-body">
         {#if toast.title}
           <strong class="aq-toast-title">{toast.title}</strong>
@@ -132,7 +158,7 @@ const toasts = new ToastState({ maxVisible: 5 });
             <Button
               variant="tonal"
               size="sm"
-              onclick={() => {
+              onClick={() => {
                 toast.onAction?.();
                 dismissItem(toast.id);
               }}
@@ -142,11 +168,11 @@ const toasts = new ToastState({ maxVisible: 5 });
           </div>
         {/if}
       </div>
-      <IconButton
+      <Button
         icon="close"
         size="sm"
         ariaLabel="通知を閉じる"
-        onclick={() => dismissItem(toast.id)}
+        onClick={() => dismissItem(toast.id)}
       />
     </div>
   {/each}

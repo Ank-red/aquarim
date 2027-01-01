@@ -51,43 +51,20 @@
   import Icon from "./Icon.svelte";
 
   let {
-    /** セグメント選択肢の定義配列 */
     options,
-    /** 現在選択中の値（`bind:value` 双方向バインド対応） */
     value = $bindable(),
-    /** ボタンサイズ段階（`"sm"` / `"md"` / `"lg"`） */
     size = "md",
-    /** `label` 未指定時に `role="radiogroup"` へ付与するアクセシブル名 */
     ariaLabel,
-    /** グループ全体の無効化フラグ */
     disabled = false,
-    /** フィールド見出しラベル（指定時は `aria-labelledby` を自動結線） */
     label,
-    /** フィールド補足説明文（自動で `aria-describedby` に結線） */
     description,
-    /** バリデーションエラー文（自動で `aria-describedby` に結線） */
     error,
-    /** ラベルとセグメントバーの並び方向（`"stacked"` / `"row"`） */
     layout = "stacked",
-    /** 選択値変更時のコールバック */
-    onchange,
+    onChange,
   }: SegmentedButtonProps = $props();
 
-  /** コンポーネントインスタンス固有のベース ID */
-  const uid = $props.id();
   /** `role="radiogroup"` コンテナ要素参照（キーボード移動時のフォーカス制御用） */
   let groupEl = $state<HTMLDivElement | null>(null);
-
-  /** 見出しラベル要素に付与する ID（`label` 指定時のみ生成） */
-  const labelId = $derived(label ? `${uid}-label` : undefined);
-  /** 補足説明 `<p>` に付与する ID（`description` 指定時のみ生成） */
-  const descId = $derived(description ? `${uid}-desc` : undefined);
-  /** エラー `<p>` に付与する ID（`error` 指定時のみ生成） */
-  const errId = $derived(error ? `${uid}-err` : undefined);
-  /** `description` と `error` の ID を空白連結した `aria-describedby` 属性値 */
-  const describedBy = $derived(
-    [descId, errId].filter(Boolean).join(" ") || undefined,
-  );
 
   /** 現在選択されている `value` に対応する `options` 配列上のインデックス（未一致時は `-1`） */
   const selectedIndex = $derived(
@@ -108,7 +85,7 @@
     if (!target || disabled || target.disabled) return;
     if (value !== target.value) {
       value = target.value;
-      onchange?.(target.value);
+      onChange?.(target.value);
     }
     if (moveFocus && groupEl) {
       const buttons =
@@ -124,6 +101,7 @@
       currentIndex: index,
       itemCount: options.length,
       orientation: "horizontal",
+      rtl: Boolean(groupEl?.closest('[dir="rtl"]')),
       isDisabled: (idx) => disabled || Boolean(options[idx]?.disabled),
     });
     if (nextIdx !== null) {
@@ -133,50 +111,44 @@
   }
 </script>
 
-<ControlField
-  {label}
-  {description}
-  {error}
-  {layout}
-  {labelId}
-  descriptionId={descId}
-  errorId={errId}
-  bareWhenEmpty
->
-  <div
-    bind:this={groupEl}
-    class="aq-segmented"
-    role="radiogroup"
-    aria-labelledby={labelId}
-    aria-label={labelId ? undefined : ariaLabel}
-    aria-describedby={describedBy}
-  >
-    {#each options as item, idx (item.value)}
-      <button
-        type="button"
-        role="radio"
-        class={[
-          "aq-btn",
-          "aq-segmented-item",
-          size === "sm" && "is-sm",
-          size === "lg" && "is-lg",
-        ]}
-        aria-checked={item.value === value}
-        disabled={disabled || Boolean(item.disabled)}
-        tabindex={idx === activeStopIndex ? 0 : -1}
-        onclick={() => selectAt(idx, false)}
-        onkeydown={(e) => handleKeyDown(e, idx)}
-      >
-        {#if item.value === value}
-          <Icon name="check" size="1rem" />
-        {:else if item.icon}
-          <Icon name={item.icon} size="1rem" />
-        {/if}
-        <span class="aq-btn-label">{item.label}</span>
-        {#if item.badge !== undefined}
-          <Badge value={item.badge} />
-        {/if}
-      </button>
-    {/each}
-  </div>
+<ControlField {label} {description} {error} {layout} groupLabel bareWhenEmpty>
+  {#snippet children(field)}
+    <div
+      bind:this={groupEl}
+      class="aq-segmented"
+      role="radiogroup"
+      aria-labelledby={field.labelId}
+      aria-label={field.labelId ? undefined : ariaLabel}
+      aria-describedby={field.describedBy}
+      aria-invalid={field.invalid}
+    >
+      {#each options as item, idx (item.value)}
+        <button
+          type="button"
+          role="radio"
+          class={[
+            "aq-btn",
+            "aq-segmented-item",
+            size === "sm" && "is-sm",
+            size === "lg" && "is-lg",
+          ]}
+          aria-checked={item.value === value}
+          disabled={disabled || Boolean(item.disabled)}
+          tabindex={idx === activeStopIndex ? 0 : -1}
+          onclick={() => selectAt(idx, false)}
+          onkeydown={(e) => handleKeyDown(e, idx)}
+        >
+          {#if item.value === value}
+            <Icon name="check" size="1rem" />
+          {:else if item.icon}
+            <Icon name={item.icon} size="1rem" />
+          {/if}
+          <span class="aq-btn-label">{item.label}</span>
+          {#if item.badge !== undefined}
+            <Badge value={item.badge} />
+          {/if}
+        </button>
+      {/each}
+    </div>
+  {/snippet}
 </ControlField>

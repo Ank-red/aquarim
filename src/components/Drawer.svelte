@@ -18,26 +18,26 @@
   let onlyActive = $state(true);
 </script>
 
-<Button variant="outlined" icon="tune" onclick={() => { filterOpen = true; }}>
+<Button variant="outlined" icon="tune" onClick={() => { filterOpen = true; }}>
   詳細フィルタ
 </Button>
 
-<Drawer bind:open={filterOpen} side="end" title="詳細フィルタ" width="22rem">
+<Drawer bind:open={filterOpen} side="end" title="詳細フィルタ" icon="tune" width="22rem">
   <Switch bind:checked={onlyActive} label="稼働中のノードのみ表示" />
   {#snippet footer()}
-    <Button variant="filled" onclick={() => { filterOpen = false; }}>適用</Button>
+    <Button variant="filled" onClick={() => { filterOpen = false; }}>適用</Button>
   {/snippet}
 </Drawer>
 ```
 
 ## 技術仕様（出力 HTML・ARIA・CSS クラス）
 
-- `<Dialog>` と同じくネイティブ `<dialog class="aq-drawer">`（`.showModal()`）で動作し、`@starting-style` と `transition-behavior: allow-discrete` による開閉トランジションを備えています。
+- `<Dialog>` と同じくネイティブ `<dialog class="aq-drawer">`（`.showModal()`）と `.aq-dialog-header` / `.aq-dialog-body` / `.aq-dialog-footer` の対称 2 層構造で動作し、`@starting-style` と `transition-behavior: allow-discrete` による開閉トランジションを備えています。
 
 ```html
 <dialog class="aq-drawer is-end" closedby="any" aria-labelledby="{titleId}" style="--_drawer-w: 22rem;">
   <div class="aq-dialog-header">...</div>
-  <div class="aq-dialog-body">...</div>
+  <div class="aq-dialog-body [is-flush]">...</div>
   <div class="aq-dialog-footer">...</div>
 </dialog>
 ```
@@ -49,26 +49,21 @@
     supportsNativeDialogClosedBy,
   } from "../core/dialog.ts";
   import type { DrawerProps } from "../core/svelteComponentProps.ts";
-  import IconButton from "./IconButton.svelte";
+  import Button from "./Button.svelte";
+  import Icon from "./Icon.svelte";
 
   let {
-    /** ドロワーの開閉状態（`bind:open` 双方向バインド対応） */
     open = $bindable(false),
-    /** スライドインする画面端（`"start"` = 左端、`"end"` = 右端、`"bottom"` = 下部ボトムシート） */
     side = "start",
-    /** ヘッダーに表示するドロワー見出し（自動で `aria-labelledby` に結線） */
     title,
-    /** `title` 未指定時のスクリーンリーダー向けアクセシブル名 */
+    icon,
     ariaLabel,
-    /** 左右ドロワー時のパネル幅 CSS 値（例: `"22rem"`, `"360px"`） */
     width = "22rem",
-    /** 背景クリック・`Escape` キー・右上閉じるボタンでの閉鎖を許可するか */
+    flushBody = false,
     dismissible = true,
-    /** ドロワーが閉じた後に呼ばれるコールバック */
+    closeLabel = "閉じる",
     onClose,
-    /** ドロワー本文を描画するスニペット */
     children,
-    /** ドロワー下部の固定フッターを描画するスニペット */
     footer,
   }: DrawerProps = $props();
 
@@ -83,10 +78,7 @@
 
   /** 実行ブラウザがネイティブ `<dialog closedby="any">` に対応しているかどうか */
   const hasNativeClosedBy = $derived(supportsNativeDialogClosedBy());
-  /**
-   * `dismissible` に応じて `<dialog>` に展開付与する `closedby` 属性マップ（`"any"` または
-   * `"none"`）
-   */
+  /** `dismissible` に応じて `<dialog>` に展開付与する `closedby` 属性マップ */
   const closedByAttr = $derived({
     closedby: resolveDialogClosedBy(dismissible),
   } as Record<string, string>);
@@ -94,7 +86,7 @@
   /** `open` Prop の真偽値に合わせてネイティブ `<dialog>` の `.showModal()` / `.close()` を同期する */
   $effect(() => {
     const el = dialogEl;
-    if (!el) return;
+    if (!el || !el.isConnected) return;
     if (open) {
       if (!el.open) {
         el.showModal();
@@ -102,6 +94,11 @@
     } else if (el.open) {
       el.close();
     }
+    return () => {
+      if (el.open) {
+        el.close();
+      }
+    };
   });
 
   /** `dismissible` 許可時のみ `open` を `false` に落として閉鎖を開始する */
@@ -119,8 +116,11 @@
     open = false;
   }
 
-  /** ネイティブ `<dialog>` 閉鎖完了時に `open` 状態と `onClose` コールバックを同期する */
+  /** ネイティブ `<dialog>` 閉鎖完了時に `returnValue` をクリアし、`open` 状態と `onClose` を同期する */
   function handleNativeClose(): void {
+    if (dialogEl) {
+      dialogEl.returnValue = "";
+    }
     const wasOpen = open;
     open = false;
     if (wasOpen) {
@@ -128,9 +128,17 @@
     }
   }
 
-  /** `closedby` 未対応エンジン向けに、バックドロップ上のポインタ押下開始位置がドロワー外かを記録する */
+  /**
+   * `closedby` 未対応エンジン向けに、バックドロップ上のポインタ押下開始位置がドロワー外かを記録する（内部 Popover
+   * 展開中はそちらの閉鎖を優先）
+   */
   function handlePointerDown(event: PointerEvent): void {
-    if (!dismissible || hasNativeClosedBy || !dialogEl) {
+    if (
+      !dismissible ||
+      hasNativeClosedBy ||
+      !dialogEl ||
+      dialogEl.querySelector(":popover-open")
+    ) {
       pressedOutside = false;
       return;
     }
@@ -175,20 +183,23 @@
   onpointerup={handlePointerUp}
   {...closedByAttr}
 >
-  {#if title || dismissible}
+  {#if title || icon || dismissible}
     <div class="aq-dialog-header">
       <div class="aq-dialog-title-group">
+        {#if icon}
+          <Icon name={icon} size="1.35rem" />
+        {/if}
         {#if title}
           <h2 id={titleId} class="aq-dialog-title">{title}</h2>
         {/if}
       </div>
       {#if dismissible}
-        <IconButton icon="close" ariaLabel="閉じる" onclick={requestDismiss} />
+        <Button icon="close" ariaLabel={closeLabel} onClick={requestDismiss} />
       {/if}
     </div>
   {/if}
 
-  <div class="aq-dialog-body">
+  <div class={["aq-dialog-body", flushBody && "is-flush"]}>
     {@render children()}
   </div>
 

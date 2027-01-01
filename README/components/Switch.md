@@ -30,7 +30,7 @@
 | `disabled`                 | `boolean`                    | `false`     | 無効化フラグ                                                                                        |
 | `showCheckIcon`            | `boolean`                    | `true`      | ON 時にサム内にチェックアイコンを表示するか（色覚多様性配慮）                                       |
 | `ariaLabel`                | `string`                     | `undefined` | `label` 未指定時のアクセシブル名                                                                    |
-| `onchange`                 | `(checked: boolean) => void` | `undefined` | 状態変更時のコールバック                                                                            |
+| `onChange`                 | `(checked: boolean) => void` | `undefined` | 状態変更時のコールバック                                                                            |
 | `label`                    | `string`                     | `undefined` | ラベル文字列（指定時は `<label>` または `aria-labelledby` を自動結線）                              |
 | `description`              | `string`                     | `undefined` | 補足説明テキスト（自動で `aria-describedby` に結線）                                                |
 | `error`                    | `string`                     | `undefined` | バリデーションエラーメッセージ（指定時は `aria-invalid="true"` と `aria-describedby` を自動結線）   |

@@ -12,6 +12,13 @@ import type {
 } from "./types.js";
 /** CSS Anchor Positioning (`position-area`) をブラウザがネイティブサポートしているか判定する */
 export declare function supportsCssAnchorPositioning(): boolean;
+/**
+ * コンポーネント固有 ID から安全な CSS `<dashed-ident>`（`--aq-<prefix>-<id>`）を生成する
+ *
+ * @param prefix コンポーネント識別接頭辞（例: `"sel"`, `"menu"`, `"tip"`）
+ * @param rawId `$props.id()` 等の任意識別子文字列
+ */
+export declare function toCssAnchorName(prefix: string, rawId: string): string;
 /** Anchor 座標計算のオプション */
 export interface ComputeAnchorOptions {
   /** 希望する基準配置（既定: `"bottom-start"`） */

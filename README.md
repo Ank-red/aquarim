@@ -64,7 +64,7 @@ mount(App, { target: document.body });
   {#snippet titlebar()}
     <BarTitle
       title="My Application"
-      version="0.0.2"
+      version="1.0.0"
       position="flow"
       showThemeToggle
     />
@@ -116,7 +116,7 @@ mount(App, { target: document.body });
 
 ## コンポーネント使い方ガイド & リファレンス
 
-- **[コンポーネント使い方ガイド & 全 40 種早見表（`README/COMPONENTS.md`）](./README/COMPONENTS.md)**: やりたいこと別の選び方・共通の書き方・最短コード例の一覧
+- **[コンポーネント使い方ガイド & 全 36 種早見表（`README/COMPONENTS.md`）](./README/COMPONENTS.md)**: やりたいこと別の選び方・共通の書き方・最短コード例の一覧
 - **[個別コンポーネントページ（`README/components/*.md`）](./README/components/)**: 各コンポーネントの実用コード例、全 Props / Snippets 一覧、および出力 HTML・WAI-ARIA・CSS クラスの技術仕様
 - **[モジュール構成 & 公開 API アーキテクチャ（`README/ARCHITECTURE.md`）](./README/ARCHITECTURE.md)**: 純粋 TS コアと Svelte 層のモジュール依存関係図・全公開要素リファレンス（JSDoc から自動生成）
 

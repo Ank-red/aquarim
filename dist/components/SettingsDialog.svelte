@@ -56,7 +56,11 @@ const CATEGORIES = [
 ```
 -->
 <script>
-  import { resolveActiveSettingsCategory } from "../core/settingsDialog.js";
+  import { isImeComposing } from "../core/domInput.js";
+  import {
+    resolveActiveSettingsCategory,
+    SETTINGS_DIALOG_BREAKPOINT_PX,
+  } from "../core/settingsDialog.js";
   import Badge from "./Badge.svelte";
   import Button from "./Button.svelte";
   import Dialog from "./Dialog.svelte";
@@ -65,26 +69,114 @@ const CATEGORIES = [
     open = $bindable(false),
     categories,
     activeCategoryId = $bindable(),
+    mobileView = $bindable("categories"),
     title = "設定",
     dismissible = true,
     onClose,
     panel,
     headerActions,
   } = $props();
-  let mobileView = $state("categories");
+  let settingsEl = $state(null);
+  let isNarrowLayout = $state(false);
+  let wasOpen = open;
+  let lastTrackedCategoryId = activeCategoryId;
   const activeCategory = $derived(
     resolveActiveSettingsCategory(categories, activeCategoryId),
   );
+  const showNavCurrent = $derived(!isNarrowLayout || mobileView === "detail");
   $effect(() => {
-    if (open && activeCategory && activeCategoryId !== activeCategory.id) {
+    const el = settingsEl;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const syncNarrow = (width) => {
+      if (width > 0) {
+        isNarrowLayout = width < SETTINGS_DIALOG_BREAKPOINT_PX;
+      }
+    };
+    syncNarrow(Math.round(el.getBoundingClientRect().width));
+    const observer = new ResizeObserver((entries) => {
+      const entry = entries.at(-1);
+      if (entry) {
+        syncNarrow(Math.round(entry.contentRect.width));
+      }
+    });
+    observer.observe(el);
+    return () => {
+      observer.disconnect();
+    };
+  });
+  $effect(() => {
+    const justOpened = open && !wasOpen;
+    wasOpen = open;
+    if (!activeCategory) {
+      if (mobileView === "detail") {
+        mobileView = "categories";
+      }
+      return;
+    }
+    const isExplicitValidCategory =
+      activeCategoryId !== undefined && activeCategoryId === activeCategory.id;
+    const changedExternally =
+      isExplicitValidCategory && activeCategoryId !== lastTrackedCategoryId;
+    const isNonDefaultCategory = categories[0]?.id !== activeCategory.id;
+    if (open && activeCategoryId !== activeCategory.id) {
       activeCategoryId = activeCategory.id;
+    }
+    if (
+      justOpened &&
+      isExplicitValidCategory &&
+      (changedExternally || isNonDefaultCategory)
+    ) {
+      mobileView = "detail";
+    } else if (open && !justOpened && changedExternally) {
+      mobileView = "detail";
+    }
+    if (open) {
+      lastTrackedCategoryId = activeCategory.id;
     }
   });
   function selectCategory(id) {
     activeCategoryId = id;
+    lastTrackedCategoryId = id;
     mobileView = "detail";
   }
+  function returnToCategories() {
+    const currentId = activeCategory?.id;
+    mobileView = "categories";
+    queueMicrotask(() => {
+      if (!settingsEl) return;
+      const buttons = settingsEl.querySelectorAll(".aq-settings-nav-btn");
+      const idx = currentId
+        ? categories.findIndex((c) => c.id === currentId)
+        : 0;
+      (buttons[idx >= 0 ? idx : 0] ?? buttons[0])?.focus({
+        preventScroll: true,
+      });
+    });
+  }
+  function handleDialogCancel(event) {
+    if (dismissible && isNarrowLayout && mobileView === "detail") {
+      event.preventDefault();
+      returnToCategories();
+    }
+  }
+  function handleSettingsKeyDown(event) {
+    if (
+      dismissible &&
+      isNarrowLayout &&
+      mobileView === "detail" &&
+      event.key === "Escape" &&
+      !event.defaultPrevented &&
+      !isImeComposing(event) &&
+      !settingsEl?.querySelector(":popover-open")
+    ) {
+      event.preventDefault();
+      event.stopPropagation();
+      returnToCategories();
+    }
+  }
   function handleDialogClose() {
+    lastTrackedCategoryId = activeCategoryId;
+    wasOpen = false;
     mobileView = "categories";
     onClose?.();
   }
@@ -100,15 +192,24 @@ const CATEGORIES = [
   fillHeight={true}
   flushBody={true}
   {headerActions}
+  onCancel={handleDialogCancel}
   onClose={handleDialogClose}
 >
-  <div class="aq-settings" data-mobile-view={mobileView}>
+  <!-- svelte-ignore a11y_no_static_element_interactions -->
+  <div
+    bind:this={settingsEl}
+    class="aq-settings"
+    data-mobile-view={mobileView}
+    onkeydown={handleSettingsKeyDown}
+  >
     <nav class="aq-settings-nav" aria-label={`${title}カテゴリ`}>
       {#each categories as cat (cat.id)}
         <button
           type="button"
           class="aq-settings-nav-btn"
-          aria-current={activeCategory?.id === cat.id ? "true" : undefined}
+          aria-current={showNavCurrent && activeCategory?.id === cat.id
+            ? "true"
+            : undefined}
           onclick={() => selectCategory(cat.id)}
         >
           <span class="aq-cluster aq-settings-nav-lead">
@@ -133,9 +234,7 @@ const CATEGORIES = [
           variant="text"
           size="sm"
           icon="arrow_back"
-          onclick={() => {
-            mobileView = "categories";
-          }}
+          onClick={returnToCategories}
         >
           カテゴリ一覧
         </Button>

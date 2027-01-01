@@ -4,7 +4,7 @@
 
 > 本ページはソースコード内の `<!-- @component -->` コメントおよび `svelteComponentProps.ts` の JSDoc から自動生成されます。
 
-複数の候補から 1 つを選ぶラジオボタングループです。通常のリスト形式（`variant="standard"`）に加え、アイコンと説明文を備えたリッチな選択カード形式（`variant="card"`）を 1 プロパティで切り替えられます。
+複数の候補から 1 つを選ぶラジオボタングループです。通常のリスト形式（`variant="standard"`）に加え、アイコン・バッジ・説明文を備えたリッチな選択カード形式（`variant="card"`）を 1 プロパティで切り替えられます。
 
 ## 基本的な使い方
 
@@ -12,25 +12,25 @@
 <script lang="ts">
   import { RadioGroup } from "aquarim/svelte";
 
-  let routeProfile = $state("transit");
+  let syncProfile = $state("realtime");
 </script>
 
 <RadioGroup
-  bind:value={routeProfile}
+  bind:value={syncProfile}
   variant="card"
-  label="優先ルーティングプロファイル"
+  label="データ同期プロファイル"
   options={[
     {
-      value: "transit",
-      label: "鉄道・都市交通",
-      description: "定時性と乗換効率を優先",
-      icon: "directions_bus",
+      value: "realtime",
+      label: "リアルタイム同期",
+      description: "変更をミリ秒単位で配信",
+      icon: "wifi_tethering",
     },
     {
-      value: "drive",
-      label: "幹線道路ナビ",
-      description: "高速道路と渋滞回避を優先",
-      icon: "directions_car",
+      value: "batch",
+      label: "省電力バッチ同期",
+      description: "一定間隔ごとに圧縮送信",
+      icon: "layers",
     },
   ]}
 />
@@ -46,7 +46,7 @@
 | `orientation`          | `"vertical" \| "horizontal"` | `"vertical"` | 選択肢の並び方向                                                                                    |
 | `ariaLabel`            | `string`                     | `undefined`  | `label` 未指定時のアクセシブル名                                                                    |
 | `disabled`             | `boolean`                    | `false`      | 全体無効化フラグ                                                                                    |
-| `onchange`             | `(value: string) => void`    | `undefined`  | 値変更時のコールバック                                                                              |
+| `onChange`             | `(value: string) => void`    | `undefined`  | 値変更時のコールバック                                                                              |
 | `label`                | `string`                     | `undefined`  | ラベル文字列（指定時は `<label>` または `aria-labelledby` を自動結線）                              |
 | `description`          | `string`                     | `undefined`  | 補足説明テキスト（自動で `aria-describedby` に結線）                                                |
 | `error`                | `string`                     | `undefined`  | バリデーションエラーメッセージ（指定時は `aria-invalid="true"` と `aria-describedby` を自動結線）   |
@@ -59,14 +59,14 @@
 
 ```html
 <fieldset class="aq-fieldset aq-field">
-  <legend class="aq-field-label">優先ルーティングプロファイル</legend>
+  <legend class="aq-field-label">データ同期プロファイル</legend>
   <div class="aq-stack aq-radio-list">
     <label class="aq-choice-card">
       <input
         type="radio"
         class="aq-radio"
         name="{groupName}"
-        value="transit"
+        value="realtime"
         checked
       />
       ...

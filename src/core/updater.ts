@@ -493,6 +493,23 @@ async function queryUpdateCandidate(
   };
 }
 
+function resolveSafeStableFallback(
+  rawEndpoint: string,
+  allowedHosts: ReadonlySet<string>,
+): UpdateEndpointPlan {
+  const safeEndpoint = validateReleaseDownloadUrl(rawEndpoint, allowedHosts);
+  if (!safeEndpoint) {
+    throw new Error(
+      "フォールバック更新エンドポイントの URL が許可ホストまたは HTTPS 要件を満たしていません",
+    );
+  }
+  return {
+    mode: "fallback-latest",
+    endpoint: safeEndpoint,
+    notice: "",
+  };
+}
+
 async function resolveUpdateEndpointPlan(params: {
   options: CreateUpdateControllerOptions;
   fetchImpl: typeof fetch;
@@ -527,22 +544,20 @@ async function resolveUpdateEndpointPlan(params: {
       return { mode: "split", selected, notice };
     }
     if (channel === "stable" && res.status === 403) {
-      return {
-        mode: "fallback-latest",
-        endpoint: options.stableFallbackEndpoint,
-        notice: "",
-      };
+      return resolveSafeStableFallback(
+        options.stableFallbackEndpoint,
+        allowedHosts,
+      );
     }
     throw new Error(
       `リリース API からの取得に失敗しました (HTTP ${res.status})`,
     );
   } catch (err) {
     if (channel === "stable" && err instanceof TypeError) {
-      return {
-        mode: "fallback-latest",
-        endpoint: options.stableFallbackEndpoint,
-        notice: "",
-      };
+      return resolveSafeStableFallback(
+        options.stableFallbackEndpoint,
+        allowedHosts,
+      );
     }
     throw err;
   }

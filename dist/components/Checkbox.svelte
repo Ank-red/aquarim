@@ -46,16 +46,18 @@ let partial = $state(true);
 ```
 -->
 <script>
+  import ControlField from "./ControlField.svelte";
   let {
     checked = $bindable(false),
     indeterminate = $bindable(false),
+    required = false,
     disabled = false,
     ariaLabel,
     label,
     description,
     error,
     layout = "stacked",
-    onchange,
+    onChange,
   } = $props();
   const uid = $props.id();
   const inputId = `${uid}-check`;
@@ -76,49 +78,36 @@ let partial = $state(true);
     if (el instanceof HTMLInputElement) {
       checked = el.checked;
       indeterminate = false;
-      onchange?.(el.checked);
+      onChange?.(el.checked);
     }
   }
 </script>
 
-{#if !hasMeta}
-  <input
-    bind:this={inputEl}
-    id={inputId}
-    type="checkbox"
-    class="aq-checkbox"
-    {checked}
-    {disabled}
-    aria-label={ariaLabel}
-    onchange={handleChange}
-  />
-{:else if layout === "row"}
-  <div class="aq-field is-row">
-    <div class="aq-field-meta">
-      {#if label}
-        <label class="aq-field-label" for={inputId}>{label}</label>
-      {/if}
-      {#if description}
-        <p id={descId} class="aq-field-desc">{description}</p>
-      {/if}
-      {#if error}
-        <p id={errId} class="aq-field-error">{error}</p>
-      {/if}
-    </div>
-    <div class="aq-field-control">
+{#if !hasMeta || layout === "row"}
+  <ControlField
+    {label}
+    {description}
+    {error}
+    layout="row"
+    {required}
+    bareWhenEmpty
+  >
+    {#snippet children(field)}
       <input
         bind:this={inputEl}
-        id={inputId}
+        id={field.id}
         type="checkbox"
         class="aq-checkbox"
         {checked}
+        {required}
         {disabled}
-        aria-describedby={describedBy}
-        aria-invalid={error ? "true" : undefined}
+        aria-label={hasMeta ? undefined : ariaLabel}
+        aria-describedby={field.describedBy}
+        aria-invalid={field.invalid}
         onchange={handleChange}
       />
-    </div>
-  </div>
+    {/snippet}
+  </ControlField>
 {:else}
   <div class="aq-field">
     <label class="aq-check-label" for={inputId}>
@@ -128,6 +117,7 @@ let partial = $state(true);
         type="checkbox"
         class="aq-checkbox"
         {checked}
+        {required}
         {disabled}
         aria-describedby={describedBy}
         aria-invalid={error ? "true" : undefined}
@@ -135,13 +125,18 @@ let partial = $state(true);
       />
       <span class="aq-field-meta">
         {#if label}
-          <span class="aq-field-label">{label}</span>
-        {/if}
-        {#if description}
-          <span id={descId} class="aq-field-desc">{description}</span>
+          <span class="aq-field-label">
+            {label}
+            {#if required}
+              <span class="aq-field-required" aria-hidden="true"> *</span>
+            {/if}
+          </span>
         {/if}
       </span>
     </label>
+    {#if description}
+      <p id={descId} class="aq-field-desc">{description}</p>
+    {/if}
     {#if error}
       <p id={errId} class="aq-field-error">{error}</p>
     {/if}

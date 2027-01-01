@@ -16,7 +16,7 @@
 </script>
 
 <Button
-  onclick={() => {
+  onClick={() => {
     toasts.push({
       title: "保存完了",
       message: "プロジェクト設定を保存しました。",

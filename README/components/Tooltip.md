@@ -10,7 +10,7 @@
 
 ```svelte
 <script lang="ts">
-  import { Button, IconButton, Tooltip } from "aquarim/svelte";
+  import { Button, Tooltip } from "aquarim/svelte";
 </script>
 
 <Tooltip text="変更内容をローカルへ即時保存します (Ctrl+S)">
@@ -18,7 +18,7 @@
 </Tooltip>
 
 <Tooltip text="接続ステータスを再取得" placement="bottom-center" delayMs={150}>
-  <IconButton icon="refresh" ariaLabel="接続ステータスを再取得" title="" />
+  <Button icon="refresh" ariaLabel="接続ステータスを再取得" title="" />
 </Tooltip>
 ```
 

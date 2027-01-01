@@ -102,6 +102,12 @@
 
   /** 更新確認中またはインストール処理中に重複操作をロックするためのビジー状態フラグ */
   const isBusy = $derived(isChecking || isUpdating);
+  /** `NaN` や範囲外値を防いだ `0`〜`100` の安全な進捗パーセント値 */
+  const safeProgressPercent = $derived(
+    Number.isFinite(progressPercent)
+      ? Math.min(100, Math.max(0, progressPercent))
+      : 0,
+  );
   /** `channels` 配列を `<SegmentedButton>` が受け取る `{ value, label }` 形式へ変換した選択肢配列 */
   const segmentedOptions = $derived(
     channels.map((opt) => ({
@@ -126,7 +132,7 @@
           icon="refresh"
           loading={isChecking}
           disabled={isBusy}
-          onclick={onCheck}
+          onClick={onCheck}
         >
           更新を確認
         </Button>
@@ -144,7 +150,7 @@
         label="更新チャンネル"
         description="安定版・プレリリース版・LTS 保守版から配信系統を選択できます"
         disabled={isBusy}
-        onchange={(next) => {
+        onChange={(next) => {
           if (isValidUpdateChannel(next)) {
             onChannelChange?.(next);
           }
@@ -176,12 +182,12 @@
               アップデートをダウンロード・適用中...
             </span>
             <span class="aq-mono aq-update-progress-pct">
-              {progressDetail ?? `${Math.round(progressPercent)}%`}
+              {progressDetail ?? `${Math.round(safeProgressPercent)}%`}
             </span>
           </div>
           <Progress
             variant="bar"
-            value={progressPercent > 0 ? progressPercent : undefined}
+            value={safeProgressPercent > 0 ? safeProgressPercent : undefined}
             ariaLabel="アップデートのダウンロード進捗"
           />
         </div>
@@ -206,7 +212,7 @@
               icon="download"
               loading={isUpdating}
               disabled={isBusy}
-              onclick={() => onInstall?.("same-major")}
+              onClick={() => onInstall?.("same-major")}
             >
               今すぐ更新して再起動
             </Button>
@@ -235,7 +241,7 @@
               variant="outlined"
               icon="upgrade"
               disabled={isBusy || availableUpdate !== null}
-              onclick={() => onInstall?.("major")}
+              onClick={() => onInstall?.("major")}
             >
               メジャーアップグレードを適用
             </Button>

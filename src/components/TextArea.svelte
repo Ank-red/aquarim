@@ -45,80 +45,57 @@
   import ControlField from "./ControlField.svelte";
 
   let {
-    /** 現在の複数行テキスト文字列（`bind:value` 双方向バインド対応） */
     value = $bindable(""),
-    /** 未入力時のプレースホルダー文字列 */
     placeholder,
-    /** 初期最小表示行数（CSS `field-sizing: content` で入力増に応じて自動伸長） */
     rows = 3,
-    /** 入力可能な最大文字数 */
     maxlength,
-    /** 読み取り専用フラグ */
     readonly = false,
-    /** 必須入力フラグ（ラベルにも `*` を表示） */
     required = false,
-    /** 無効化フラグ */
     disabled = false,
-    /** `label` 未指定時のスクリーンリーダー向けアクセシブル名 */
     ariaLabel,
-    /** フィールド見出しラベル（自動で `<label for>` 結線） */
     label,
-    /** 補足説明テキスト（自動で `aria-describedby` 結線） */
     description,
-    /** バリデーションエラー文（自動で `aria-invalid`・`aria-describedby` 結線） */
     error,
-    /** フィールド全体の並び方向（`"stacked"` / `"row"`） */
     layout = "stacked",
-    /** 入力テキスト変化ごとのコールバック */
-    oninput,
+    onInput,
+    onChange,
   }: TextAreaProps = $props();
 
-  /** コンポーネントインスタンス固有のベース ID */
-  const uid = $props.id();
-  /** `<textarea>` と `<label for>` を結ぶ一意 ID */
-  const areaId = `${uid}-textarea`;
-  /** 補足説明 `<p>` の要素 ID（`description` 指定時のみ生成） */
-  const descId = $derived(description ? `${uid}-desc` : undefined);
-  /** エラー `<p>` の要素 ID（`error` 指定時のみ生成） */
-  const errId = $derived(error ? `${uid}-err` : undefined);
-  /** 補足説明とエラーの ID を空白連結した `aria-describedby` 属性値 */
-  const describedBy = $derived(
-    [descId, errId].filter(Boolean).join(" ") || undefined,
-  );
-
-  /** テキスト入力イベントから `value` を更新し `oninput` を通知する */
+  /** テキスト入力イベントから `value` を更新し `onInput` を通知する */
   function handleInput(event: Event): void {
     const el = event.currentTarget;
     if (el instanceof HTMLTextAreaElement) {
       value = el.value;
-      oninput?.(el.value);
+      onInput?.(el.value);
+    }
+  }
+
+  /** フォーカス離脱確定時に `value` を同期し `onChange` を通知する */
+  function handleChange(event: Event): void {
+    const el = event.currentTarget;
+    if (el instanceof HTMLTextAreaElement) {
+      value = el.value;
+      onChange?.(el.value);
     }
   }
 </script>
 
-<ControlField
-  {label}
-  {description}
-  {error}
-  {layout}
-  {required}
-  htmlFor={areaId}
-  descriptionId={descId}
-  errorId={errId}
-  bareWhenEmpty
->
-  <textarea
-    id={areaId}
-    class="aq-textarea"
-    {value}
-    {placeholder}
-    {rows}
-    {maxlength}
-    {readonly}
-    {required}
-    {disabled}
-    aria-label={label ? undefined : ariaLabel}
-    aria-describedby={describedBy}
-    aria-invalid={error ? "true" : undefined}
-    oninput={handleInput}></textarea>
+<ControlField {label} {description} {error} {layout} {required} bareWhenEmpty>
+  {#snippet children(field)}
+    <textarea
+      id={field.id}
+      class="aq-textarea"
+      {value}
+      {placeholder}
+      {rows}
+      {maxlength}
+      {readonly}
+      {required}
+      {disabled}
+      aria-label={label ? undefined : ariaLabel}
+      aria-describedby={field.describedBy}
+      aria-invalid={field.invalid}
+      oninput={handleInput}
+      onchange={handleChange}></textarea>
+  {/snippet}
 </ControlField>

@@ -37,7 +37,8 @@
 | `required`             | `boolean`                 | `false`     | 必須フラグ                                                                                          |
 | `disabled`             | `boolean`                 | `false`     | 無効化フラグ                                                                                        |
 | `ariaLabel`            | `string`                  | `undefined` | `label` 未指定時のアクセシブル名                                                                    |
-| `oninput`              | `(value: string) => void` | `undefined` | 入力変化時のコールバック                                                                            |
+| `onInput`              | `(value: string) => void` | `undefined` | 入力変化時のコールバック                                                                            |
+| `onChange`             | `(value: string) => void` | `undefined` | フォーカス離脱確定時のコールバック                                                                  |
 | `label`                | `string`                  | `undefined` | ラベル文字列（指定時は `<label>` または `aria-labelledby` を自動結線）                              |
 | `description`          | `string`                  | `undefined` | 補足説明テキスト（自動で `aria-describedby` に結線）                                                |
 | `error`                | `string`                  | `undefined` | バリデーションエラーメッセージ（指定時は `aria-invalid="true"` と `aria-describedby` を自動結線）   |

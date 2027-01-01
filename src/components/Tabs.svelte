@@ -58,17 +58,11 @@
   import Icon from "./Icon.svelte";
 
   let {
-    /** タブ項目定義配列 */
     tabs,
-    /** 現在アクティブなタブ ID（`bind:activeId` 双方向バインド対応） */
     activeId = $bindable(),
-    /** `role="tablist"` に付与するアクセシブル名 */
     ariaLabel,
-    /** 非アクティブパネルを `hidden="until-found"` にし、ブラウザの `Ctrl+F` 検索ヒット時に自動展開させるか */
     searchableHiddenPanels = true,
-    /** アクティブタブ切替時のコールバック */
-    onchange,
-    /** 各タブに対応するパネル内容を描画するスニペット */
+    onChange,
     panel,
   }: TabsProps = $props();
 
@@ -95,6 +89,21 @@
     ),
   );
 
+  /** `activeId` が未指定または削除済み ID だった際に実効タブ ID へ同期する */
+  $effect(() => {
+    if (tabs.length > 0 && resolvedActiveId && activeId !== resolvedActiveId) {
+      activeId = resolvedActiveId;
+    }
+  });
+
+  /** 各タブパネルに設定する `hidden` 属性値を解決する */
+  function resolvePanelHidden(tabId: string): "until-found" | true | undefined {
+    if (tabId === resolvedActiveId) {
+      return undefined;
+    }
+    return searchableHiddenPanels ? "until-found" : true;
+  }
+
   /** 指定 ID のタブをアクティブ化し、キーボード移動時は対応するタブボタンへフォーカスを移す */
   function selectTab(id: string, focusButton: boolean): void {
     const idx = tabs.findIndex((t) => t.id === id);
@@ -102,7 +111,7 @@
     if (!target || target.disabled) return;
     if (activeId !== id) {
       activeId = id;
-      onchange?.(id);
+      onChange?.(id);
     }
     if (focusButton && tablistEl) {
       const buttons = tablistEl.querySelectorAll<HTMLButtonElement>(".aq-tab");
@@ -117,6 +126,7 @@
       currentIndex: index,
       itemCount: tabs.length,
       orientation: "horizontal",
+      rtl: Boolean(tablistEl?.closest('[dir="rtl"]')),
       isDisabled: (idx) => Boolean(tabs[idx]?.disabled),
     });
     const nextTab = nextIdx !== null ? tabs[nextIdx] : undefined;
@@ -136,12 +146,12 @@
   >
     {#each tabs as tab, idx (tab.id)}
       <button
-        id="{uid}-tab-{tab.id}"
+        id="{uid}-tab-{idx}"
         type="button"
         role="tab"
         class="aq-tab"
         aria-selected={tab.id === resolvedActiveId}
-        aria-controls="{uid}-panel-{tab.id}"
+        aria-controls="{uid}-panel-{idx}"
         disabled={tab.disabled}
         tabindex={idx === activeStopIndex ? 0 : -1}
         onclick={() => selectTab(tab.id, false)}
@@ -158,17 +168,13 @@
     {/each}
   </div>
 
-  {#each tabs as tab (tab.id)}
+  {#each tabs as tab, idx (tab.id)}
     <div
-      id="{uid}-panel-{tab.id}"
+      id="{uid}-panel-{idx}"
       role="tabpanel"
       class="aq-tabpanel"
-      aria-labelledby="{uid}-tab-{tab.id}"
-      hidden={tab.id === resolvedActiveId
-        ? undefined
-        : searchableHiddenPanels
-          ? "until-found"
-          : true}
+      aria-labelledby="{uid}-tab-{idx}"
+      hidden={resolvePanelHidden(tab.id)}
       onbeforematch={() => selectTab(tab.id, false)}
     >
       {@render panel(tab)}

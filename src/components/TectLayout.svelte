@@ -12,7 +12,7 @@
 
 ```svelte
 <script lang="ts">
-  import { TectLayout, TectScroll } from "aquarim/svelte";
+  import { TectLayout, TectPane } from "aquarim/svelte";
 </script>
 
 <TectLayout
@@ -30,9 +30,9 @@
     <div class="aq-stack aq-p-4">幅不足の第 2 段階で左ドロワーへ自動退避</div>
   {/snippet}
 
-  <TectScroll>
+  <TectPane>
     <h1>メインワークスペース</h1>
-  </TectScroll>
+  </TectPane>
 
   {#snippet end()}
     <div class="aq-stack aq-p-4">幅不足の第 1 段階で最初に右ドロワーへ自動退避</div>
@@ -59,6 +59,7 @@
 ```
 -->
 <script lang="ts">
+  import { isImeComposing } from "../core/domInput.ts";
   import type { TectLayoutProps } from "../core/svelteComponentProps.ts";
   import {
     clampTectPaneWidth,
@@ -69,7 +70,6 @@
   } from "../core/tect.ts";
   import type { TectStageMode } from "../core/types.ts";
   import Button from "./Button.svelte";
-  import IconButton from "./IconButton.svelte";
 
   let {
     /** 中央メイン領域の最小保証幅 (px) */
@@ -82,6 +82,8 @@
     startWidth = $bindable(260),
     /** 右（`end`）カラムの現在の推奨幅 (px、`bind:endWidth` 対応) */
     endWidth = $bindable(300),
+    /** ドロワー退避中に現在オーバーレイ展開されているサイド（`bind:openDrawer` 双方向バインド対応、未展開時は `null`） */
+    openDrawer = $bindable(null),
     /** 幅不足時にどちらのサイドカラムから先にドロワーへ退避させるか（`"end-first"` / `"start-first"`） */
     priority = "end-first",
     /** インライン並列時にドラッグ＆矢印キー操作可能なリサイズスプリッタを表示するか */
@@ -131,8 +133,6 @@
 
   /** `ResizeObserver` で計測されたコンテナの現在実幅 (px) */
   let measuredWidth = $state<number>(1280);
-  /** ドロワー退避中に現在オーバーレイ展開されているサイド（未展開時は `null`） */
-  let openDrawer = $state<"start" | "end" | null>(null);
   /** 現在ポインタドラッグ中のスプリッタ側（ドラッグ中でなければ `null`） */
   let draggingSide = $state<"start" | "end" | null>(null);
   /** `onModeChange` の重複発火を防ぐための直近通知済みステージモード */
@@ -156,6 +156,24 @@
       hasEnd: Boolean(end),
       priority,
     }),
+  );
+  /** 左スプリッタで現在調整可能な最大幅 (px) */
+  const startMaxWidth = $derived(
+    Math.max(
+      startMin,
+      effectiveWidth -
+        mainMin -
+        (tectState.endInline ? Math.max(endMin, endWidth) : 0),
+    ),
+  );
+  /** 右スプリッタで現在調整可能な最大幅 (px) */
+  const endMaxWidth = $derived(
+    Math.max(
+      endMin,
+      effectiveWidth -
+        mainMin -
+        (tectState.startInline ? Math.max(startMin, startWidth) : 0),
+    ),
   );
 
   /** `ResizeObserver` でコンテナ自身の実幅を監視し、`measuredWidth` をリアクティブに更新する */
@@ -186,6 +204,17 @@
     }
   });
 
+  /** ドロワー閉鎖時に内部で開いていた子 Popover（`<Select>` / `<Menu>` 等）が残存しないよう一括閉鎖する */
+  function closeDescendantPopovers(paneEl: HTMLElement): void {
+    for (const childPop of paneEl.querySelectorAll<HTMLElement>(
+      "[popover]:popover-open",
+    )) {
+      if (childPop !== paneEl) {
+        childPop.hidePopover();
+      }
+    }
+  }
+
   /** 単一 DOM を維持したまま、ペイン要素を通常インライン配置と `popover="manual"` Top Layer ドロワーの間で切り替える */
   function syncPanePopover(
     paneEl: HTMLElement | null,
@@ -197,24 +226,46 @@
       if (paneEl.getAttribute("popover") !== "manual") {
         paneEl.setAttribute("popover", "manual");
       }
+      if (paneEl.getAttribute("tabindex") !== "-1") {
+        paneEl.setAttribute("tabindex", "-1");
+      }
       if (isOpen) {
         if (!paneEl.matches(":popover-open")) {
           paneEl.showPopover();
         }
       } else if (paneEl.matches(":popover-open")) {
+        closeDescendantPopovers(paneEl);
         paneEl.hidePopover();
       }
     } else {
       if (paneEl.hasAttribute("popover")) {
         if (paneEl.matches(":popover-open")) {
+          closeDescendantPopovers(paneEl);
           paneEl.hidePopover();
         }
         paneEl.removeAttribute("popover");
       }
+      if (paneEl.hasAttribute("tabindex")) {
+        paneEl.removeAttribute("tabindex");
+      }
     }
   }
 
-  /** 画面幅が広がってインラインへ復帰したドロワーを自動で閉じ、左右ペインの Popover 状態を同期する */
+  /** 退避ドロワー展開時にフォーカスがドロワー外にあれば内部の先頭操作要素（またはペイン自身）へ移動する */
+  function focusOpenedDrawerPane(paneEl: HTMLElement | null): void {
+    if (!paneEl || typeof document === "undefined") return;
+    if (paneEl.contains(document.activeElement)) return;
+    const bodyEl = paneEl.querySelector<HTMLElement>(".aq-tect-pane-body");
+    const bodyFocusable = bodyEl?.querySelector<HTMLElement>(
+      'input:not(:disabled), select:not(:disabled), textarea:not(:disabled), button:not(:disabled), a[href], [tabindex]:not([tabindex="-1"])',
+    );
+    const headerClose = paneEl.querySelector<HTMLElement>(
+      ".aq-dialog-header button:not(:disabled)",
+    );
+    (bodyFocusable ?? headerClose ?? paneEl).focus({ preventScroll: true });
+  }
+
+  /** 画面幅が広がってインラインへ復帰したドロワーを自動で閉じ、左右ペインの Popover 状態と初期フォーカスを同期する */
   $effect(() => {
     if (!tectState.startDocked && openDrawer === "start") {
       openDrawer = null;
@@ -224,6 +275,57 @@
     }
     syncPanePopover(startPaneEl, tectState.startDocked, openDrawer === "start");
     syncPanePopover(endPaneEl, tectState.endDocked, openDrawer === "end");
+
+    const activeSide = openDrawer;
+    if (activeSide === "start" && tectState.startDocked) {
+      queueMicrotask(() => {
+        if (openDrawer === "start") focusOpenedDrawerPane(startPaneEl);
+      });
+    } else if (activeSide === "end" && tectState.endDocked) {
+      queueMicrotask(() => {
+        if (openDrawer === "end") focusOpenedDrawerPane(endPaneEl);
+      });
+    }
+  });
+
+  /** 退避モーダルドロワー展開中は親 `TectShell` のタイトルバー・ナビゲーションも一時的に `inert` 化する */
+  $effect(() => {
+    if (openDrawer === null || !rootEl) return;
+    const shell = rootEl.closest(".aq-shell");
+    if (!shell) return;
+    const outsideShellChrome: HTMLElement[] = [];
+    for (const child of Array.from(shell.children)) {
+      if (
+        child instanceof HTMLElement &&
+        child.classList.contains("aq-titlebar") &&
+        !child.hasAttribute("inert")
+      ) {
+        outsideShellChrome.push(child);
+      } else if (
+        child instanceof HTMLElement &&
+        child.classList.contains("aq-shell-body")
+      ) {
+        for (const sub of Array.from(child.children)) {
+          if (
+            sub instanceof HTMLElement &&
+            sub.classList.contains("aq-nav") &&
+            !sub.hasAttribute("inert")
+          ) {
+            outsideShellChrome.push(sub);
+          }
+        }
+      }
+    }
+    for (const el of outsideShellChrome) {
+      el.setAttribute("inert", "");
+      el.setAttribute("data-aq-drawer-inert", "");
+    }
+    return () => {
+      for (const el of outsideShellChrome) {
+        el.removeAttribute("inert");
+        el.removeAttribute("data-aq-drawer-inert");
+      }
+    };
   });
 
   /** 現在開いている退避ドロワーを閉じ、必要に応じてドックバーの開閉トリガーボタンへフォーカスを戻す */
@@ -253,15 +355,30 @@
     }
   }
 
-  /** 退避ドロワー展開中の `Escape` キー押下でドロワーを閉じてトリガーへフォーカスを戻す */
+  /** 退避ドロワー展開中の `Escape` キー押下でドロワーを閉じてトリガーへフォーカスを戻す（上位モーダル・子 Popover・IME を優先） */
   $effect(() => {
     if (openDrawer === null || typeof window === "undefined") return;
     const onKeyDown = (event: KeyboardEvent): void => {
-      if (event.key === "Escape") {
-        event.preventDefault();
-        event.stopPropagation();
-        closeActiveDrawer(true);
+      if (
+        event.key !== "Escape" ||
+        event.defaultPrevented ||
+        isImeComposing(event)
+      ) {
+        return;
       }
+      if (typeof document !== "undefined") {
+        if (document.querySelector("dialog[open]")) return;
+        if (
+          document.querySelector(
+            '[popover="auto"]:popover-open, .aq-popover-panel:popover-open, .aq-tooltip:popover-open',
+          )
+        ) {
+          return;
+        }
+      }
+      event.preventDefault();
+      event.stopPropagation();
+      closeActiveDrawer(true);
     };
     window.addEventListener("keydown", onKeyDown, true);
     return () => {
@@ -293,7 +410,11 @@
     const splitter = event.currentTarget;
     if (!(splitter instanceof HTMLElement) || !rootEl) return;
     event.preventDefault();
-    splitter.setPointerCapture(event.pointerId);
+    try {
+      splitter.setPointerCapture(event.pointerId);
+    } catch {
+      // 合成イベントや非アクティブ pointerId ではキャプチャ省略
+    }
     draggingSide = side;
 
     const rootRect = rootEl.getBoundingClientRect();
@@ -315,13 +436,27 @@
     splitter.addEventListener("pointercancel", onEnd);
   }
 
-  /** スプリッタ上での左右矢印キー操作（`Shift` 併用で 40px、通常 16px 刻み）でペイン幅を増減する */
+  /** スプリッタ上での左右矢印・`Home`・`End` キー操作でペイン幅を調整する */
   function handleSplitterKeyDown(
     event: KeyboardEvent,
     side: "start" | "end",
   ): void {
     const step = event.shiftKey ? 40 : 16;
-    if (event.key === "ArrowLeft") {
+    if (event.key === "Home") {
+      event.preventDefault();
+      if (side === "start") {
+        resizeStartTo(startMin);
+      } else {
+        resizeEndTo(endMin);
+      }
+    } else if (event.key === "End") {
+      event.preventDefault();
+      if (side === "start") {
+        resizeStartTo(startMaxWidth);
+      } else {
+        resizeEndTo(endMaxWidth);
+      }
+    } else if (event.key === "ArrowLeft") {
       event.preventDefault();
       if (side === "start") {
         resizeStartTo(startWidth - step);
@@ -349,7 +484,11 @@
     : undefined}
 >
   {#if showDockBar && (tectState.startDocked || tectState.endDocked)}
-    <div bind:this={dockBarEl} class="aq-tect-dock-bar">
+    <div
+      bind:this={dockBarEl}
+      class="aq-tect-dock-bar"
+      inert={openDrawer !== null ? true : undefined}
+    >
       {#if tectState.startDocked}
         <Button
           id={`${uid}-dock-start`}
@@ -357,7 +496,7 @@
           size="sm"
           icon={startIcon}
           pressed={openDrawer === "start"}
-          onclick={() => toggleDrawer("start")}
+          onClick={() => toggleDrawer("start")}
         >
           {startLabel}
         </Button>
@@ -369,7 +508,7 @@
           size="sm"
           icon={endIcon}
           pressed={openDrawer === "end"}
-          onclick={() => toggleDrawer("end")}
+          onClick={() => toggleDrawer("end")}
         >
           {endLabel}
         </Button>
@@ -410,11 +549,11 @@
                 {startLabel}
               </h2>
             </div>
-            <IconButton
+            <Button
               icon="close"
               size="sm"
               ariaLabel={`${startLabel}を閉じる`}
-              onclick={() => closeActiveDrawer(true)}
+              onClick={() => closeActiveDrawer(true)}
             />
           </div>
         {/if}
@@ -433,7 +572,7 @@
           aria-controls={startPaneId}
           aria-label={`${startLabel}の幅を調整`}
           aria-valuemin={startMin}
-          aria-valuemax={Math.max(startMin, effectiveWidth - mainMin)}
+          aria-valuemax={startMaxWidth}
           aria-valuenow={Math.max(startMin, startWidth)}
           class={[
             "aq-tect-splitter",
@@ -464,7 +603,7 @@
           aria-controls={endPaneId}
           aria-label={`${endLabel}の幅を調整`}
           aria-valuemin={endMin}
-          aria-valuemax={Math.max(endMin, effectiveWidth - mainMin)}
+          aria-valuemax={endMaxWidth}
           aria-valuenow={Math.max(endMin, endWidth)}
           class={["aq-tect-splitter", draggingSide === "end" && "is-dragging"]}
           onpointerdown={(e) => startSplitterDrag(e, "end")}
@@ -493,11 +632,11 @@
                 {endLabel}
               </h2>
             </div>
-            <IconButton
+            <Button
               icon="close"
               size="sm"
               ariaLabel={`${endLabel}を閉じる`}
-              onclick={() => closeActiveDrawer(true)}
+              onClick={() => closeActiveDrawer(true)}
             />
           </div>
         {/if}

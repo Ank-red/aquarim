@@ -28,11 +28,18 @@ export function shouldShowCaptionButtons(params) {
       return params.isTauri || params.hasAdapter;
   }
 }
+function sanitizeCssLengthValue(raw) {
+  const cleaned = (raw ?? "").trim().replace(/;+$/, "").trim();
+  if (!cleaned || /[;{}<>\\\r\n]/.test(cleaned)) {
+    return DEFAULT_TITLEBAR_HEIGHT;
+  }
+  return cleaned;
+}
 export function computeTitlebarCssHeight(params) {
   if (!params.visible) {
     return "0px";
   }
-  const baseHeight = params.height?.trim() || DEFAULT_TITLEBAR_HEIGHT;
+  const baseHeight = sanitizeCssLengthValue(params.height);
   if (params.isWcoActive) {
     return params.position === "fixed"
       ? `env(titlebar-area-height, ${baseHeight})`

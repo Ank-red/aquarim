@@ -12,7 +12,7 @@
 
 ```svelte
 <script lang="ts">
-  import { TectLayout, TectScroll } from "aquarim/svelte";
+  import { TectLayout, TectPane } from "aquarim/svelte";
 </script>
 
 <TectLayout
@@ -30,9 +30,9 @@
     <div class="aq-stack aq-p-4">幅不足の第 2 段階で左ドロワーへ自動退避</div>
   {/snippet}
 
-  <TectScroll>
+  <TectPane>
     <h1>メインワークスペース</h1>
-  </TectScroll>
+  </TectPane>
 
   {#snippet end()}
     <div class="aq-stack aq-p-4">
@@ -53,6 +53,7 @@
 | `endMin`                         | `number`                        | `undefined`       | 右（`end`）カラムの最小保証幅 (px)                                                                  |
 | `startWidth` (`bind:startWidth`) | `number`                        | `260`             | 左（`start`）カラムの初期推奨幅 (px)                                                                |
 | `endWidth` (`bind:endWidth`)     | `number`                        | `300`             | 右（`end`）カラムの初期推奨幅 (px)                                                                  |
+| `openDrawer` (`bind:openDrawer`) | `"start" \| "end" \| null`      | `null`            | ドロワー退避中に現在展開されているサイド（双方向バインド対応、未展開時は `null`）                   |
 | `priority`                       | `TectCollapsePriority`          | `"end-first"`     | 幅不足時に先にドロワー退避させる優先順                                                              |
 | `resizable`                      | `boolean`                       | `true`            | インライン並列時にドラッグ＆キーボード操作可能なリサイズスプリッタを表示するか                      |
 | `startLabel`                     | `string`                        | `"左パネル"`      | 左カラムの表示名（ドロワー退避時の自動開閉ボタン・ダイアログ見出しに使用）                          |

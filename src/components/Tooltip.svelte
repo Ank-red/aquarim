@@ -4,13 +4,13 @@
 
 @category overlay
 @when ボタンやアイコンのホバー／フォーカス時に補足テキストを表示するとき
-@quick `<Tooltip text="Ctrl+S で保存"><IconButton icon="save" ariaLabel="保存" /></Tooltip>`
+@quick `<Tooltip text="Ctrl+S で保存"><Button icon="save" ariaLabel="保存" /></Tooltip>`
 
 ## 基本的な使い方
 
 ```svelte
 <script lang="ts">
-  import { Button, IconButton, Tooltip } from "aquarim/svelte";
+  import { Button, Tooltip } from "aquarim/svelte";
 </script>
 
 <Tooltip text="変更内容をローカルへ即時保存します (Ctrl+S)">
@@ -18,7 +18,7 @@
 </Tooltip>
 
 <Tooltip text="接続ステータスを再取得" placement="bottom-center" delayMs={150}>
-  <IconButton icon="refresh" ariaLabel="接続ステータスを再取得" title="" />
+  <Button icon="refresh" ariaLabel="接続ステータスを再取得" title="" />
 </Tooltip>
 ```
 
@@ -37,6 +37,7 @@
   import {
     computeAnchoredPosition,
     supportsCssAnchorPositioning,
+    toCssAnchorName,
   } from "../core/anchorPosition.ts";
   import type { TooltipProps } from "../core/svelteComponentProps.ts";
   import type { AnchoredPositionResult } from "../core/types.ts";
@@ -54,10 +55,8 @@
 
   /** コンポーネントインスタンス固有のベース ID */
   const uid = $props.id();
-  /** CSS `anchor-name` 用の英数字・ハイフン正規化済みトークン */
-  const safeToken = uid.replace(/[^a-zA-Z0-9_-]/g, "");
   /** トリガー枠とツールチップを結ぶ一意の CSS アンカー名 */
-  const anchorName = `--aq-tip-${safeToken}`;
+  const anchorName = toCssAnchorName("tip", uid);
   /** `role="tooltip"` 要素の ID（内部フォーカス要素の `aria-describedby` に自動結線） */
   const tipId = `${uid}-tooltip`;
 
@@ -69,9 +68,15 @@
   let jsPos = $state<AnchoredPositionResult | null>(null);
   /** ホバー遅延表示用の `setTimeout` ハンドル */
   let delayTimer: ReturnType<typeof setTimeout> | null = null;
+  /** トリガーからツールチップ本体へポインタを移動するための非表示猶予タイマー（WCAG 1.4.13 Hoverable 対応） */
+  let hideTimer: ReturnType<typeof setTimeout> | null = null;
 
   /** 実行ブラウザがネイティブ CSS Anchor Positioning に対応しているかどうか */
   const useCssAnchor = $derived(supportsCssAnchorPositioning());
+  /** 異常値やオーバーフローを防いだ安全な遅延ミリ秒 */
+  const safeDelayMs = $derived(
+    Number.isFinite(delayMs) ? Math.min(10_000, Math.max(0, delayMs)) : 280,
+  );
 
   /** 待機中のホバー表示タイマーがあればキャンセルする */
   function clearDelayTimer(): void {
@@ -81,11 +86,20 @@
     }
   }
 
+  /** 待機中の非表示猶予タイマーがあればキャンセルする */
+  function clearHideTimer(): void {
+    if (hideTimer !== null) {
+      clearTimeout(hideTimer);
+      hideTimer = null;
+    }
+  }
+
   /**
    * ツールチップを `popover="manual"`（既存の `popover="auto"` メニューを閉じない）で Top Layer
    * 表示し座標を合わせる
    */
   function showTip(): void {
+    clearHideTimer();
     if (!text.trim() || !tipEl || !hostEl) return;
     if (!tipEl.matches(":popover-open")) {
       tipEl.showPopover();
@@ -105,30 +119,45 @@
     }
   }
 
-  /** キーボードフォーカス時は即時、ポインタホバー時は `delayMs` 経過後にツールチップを表示予約する */
+  /** キーボードフォーカス時は即時、ポインタホバー時は `safeDelayMs` 経過後にツールチップを表示予約する */
   function scheduleShow(immediate: boolean): void {
+    clearHideTimer();
     clearDelayTimer();
-    if (immediate || delayMs <= 0) {
+    if (immediate || safeDelayMs <= 0) {
       showTip();
     } else {
-      delayTimer = setTimeout(showTip, delayMs);
+      delayTimer = setTimeout(showTip, safeDelayMs);
     }
   }
 
-  /** タイマーを解除し、表示中のツールチップを隠す */
+  /** タイマーを解除し、表示中のツールチップを即座に隠す */
   function hideTip(): void {
     clearDelayTimer();
+    clearHideTimer();
     if (tipEl?.matches(":popover-open")) {
       tipEl.hidePopover();
     }
   }
 
+  /** ポインタ離脱時に短い猶予を設けて、ツールチップ上へのホバー移動を許可する */
+  function scheduleHide(): void {
+    clearDelayTimer();
+    clearHideTimer();
+    hideTimer = setTimeout(() => {
+      hideTimer = null;
+      if (tipEl?.matches(":popover-open")) {
+        tipEl.hidePopover();
+      }
+    }, 100);
+  }
+
   /**
-   * WCGA 1.4.13（Hover or Focus Content）に従い、`Escape`
-   * キー単体でフォーカスを動かさずツールチップのみを消せるようにする
+   * WCAG 1.4.13（Hover or Focus Content）に従い、`Escape`
+   * キー単体で親モーダルを巻き込まずツールチップのみを消せるようにする
    */
   function handleKeyDown(event: KeyboardEvent): void {
     if (event.key === "Escape" && tipEl?.matches(":popover-open")) {
+      event.preventDefault();
       event.stopPropagation();
       hideTip();
     }
@@ -168,6 +197,7 @@
   $effect(() => {
     return () => {
       clearDelayTimer();
+      clearHideTimer();
     };
   });
 </script>
@@ -178,7 +208,8 @@
   class="aq-tooltip-trigger"
   style:anchor-name={anchorName}
   onpointerenter={() => scheduleShow(false)}
-  onpointerleave={hideTip}
+  onpointerleave={scheduleHide}
+  onpointerdown={hideTip}
   onfocusin={() => scheduleShow(true)}
   onfocusout={hideTip}
   onkeydown={handleKeyDown}
@@ -198,8 +229,11 @@
     style:position-anchor={useCssAnchor ? anchorName : undefined}
     style:top={!useCssAnchor && jsPos ? `${jsPos.top}px` : undefined}
     style:left={!useCssAnchor && jsPos ? `${jsPos.left}px` : undefined}
-    onpointerenter={() => clearDelayTimer()}
-    onpointerleave={hideTip}
+    onpointerenter={() => {
+      clearDelayTimer();
+      clearHideTimer();
+    }}
+    onpointerleave={scheduleHide}
   >
     {text}
   </div>

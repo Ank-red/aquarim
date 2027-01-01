@@ -38,21 +38,10 @@ import { Button, Callout } from "aquarim/svelte";
 ```
 -->
 <script>
+  import { resolveToneIcon } from "../core/icons.js";
   import Icon from "./Icon.svelte";
   const { tone = "info", title, icon, children, actions } = $props();
-  function defaultIconForTone(role) {
-    switch (role) {
-      case "success":
-        return "check_circle";
-      case "warning":
-        return "warning";
-      case "error":
-        return "error";
-      default:
-        return "info";
-    }
-  }
-  const resolvedIcon = $derived(icon ?? defaultIconForTone(tone));
+  const resolvedIcon = $derived(icon ?? resolveToneIcon(tone, "info"));
 </script>
 
 <div

@@ -1,5 +1,6 @@
 /** カスタムタイトルバー `BarTitle` のリアクティブ状態管理（Svelte 5 Runes） */
 
+import { isImeComposing } from "../core/domInput.ts";
 import {
   isTauriRuntime,
   isWindowControlsOverlayActive,
@@ -84,6 +85,8 @@ export class TitlebarState {
   private unlistenResize: (() => void) | null = null;
   /** 現在リサイズ監視をバインド済みのアダプタ参照（同一参照時の再購読スキップ用） */
   private boundAdapter: TitlebarWindowAdapter | null = null;
+  /** 稼働中の `mount()` クリーンアップ関数（二重マウント時のリーク防止用） */
+  private activeCleanup: (() => void) | null = null;
 
   constructor(options: TitlebarStateOptions = {}) {
     this.getWindowAdapter = options.getWindowAdapter ?? (() => null);
@@ -106,6 +109,7 @@ export class TitlebarState {
    * @returns アンマウント時に呼ぶクリーンアップ関数
    */
   mount(options: TitlebarMountOptions = {}): () => void {
+    this.activeCleanup?.();
     this.mounted = true;
     this.isTauri = isTauriRuntime();
     this.isWcoActive = isWindowControlsOverlayActive();
@@ -143,7 +147,14 @@ export class TitlebarState {
     this.syncWindowAdapter();
 
     const handleKeyDown = (event: KeyboardEvent): void => {
+      if (isImeComposing(event)) return;
       if (event.key === "Escape" && this.openMenuId !== null) {
+        if (
+          typeof document !== "undefined" &&
+          document.querySelector("dialog[open]")
+        ) {
+          return;
+        }
         const closedId = this.openMenuId;
         event.preventDefault();
         event.stopPropagation();
@@ -171,8 +182,12 @@ export class TitlebarState {
       window.addEventListener("blur", handleWindowBlur);
     }
 
-    return () => {
+    const cleanup = (): void => {
+      if (disposed) return;
       disposed = true;
+      if (this.activeCleanup === cleanup) {
+        this.activeCleanup = null;
+      }
       this.mounted = false;
       this.menuRoot = null;
       this.adapterBindGeneration += 1;
@@ -188,6 +203,8 @@ export class TitlebarState {
         window.removeEventListener("blur", handleWindowBlur);
       }
     };
+    this.activeCleanup = cleanup;
+    return cleanup;
   }
 
   /** 現在の `windowAdapter` に合わせて最大化状態同期とリサイズ監視を再購読する */
@@ -312,11 +329,14 @@ export class TitlebarState {
     if (!adapter?.isSupported()) {
       return;
     }
+    const generation = this.adapterBindGeneration;
     void adapter
       .toggleMaximize()
       .then(() => adapter.isMaximized())
       .then((maximized) => {
-        this.isMaximized = maximized;
+        if (this.mounted && generation === this.adapterBindGeneration) {
+          this.isMaximized = maximized;
+        }
       })
       .catch(() => {});
   }

@@ -12,7 +12,7 @@
 
 ```svelte
 <script>
-import { TectLayout, TectScroll } from "aquarim/svelte";
+import { TectLayout, TectPane } from "aquarim/svelte";
 </script>
 
 <TectLayout
@@ -30,9 +30,9 @@ import { TectLayout, TectScroll } from "aquarim/svelte";
     <div class="aq-stack aq-p-4">幅不足の第 2 段階で左ドロワーへ自動退避</div>
   {/snippet}
 
-  <TectScroll>
+  <TectPane>
     <h1>メインワークスペース</h1>
-  </TectScroll>
+  </TectPane>
 
   {#snippet end()}
     <div class="aq-stack aq-p-4">幅不足の第 1 段階で最初に右ドロワーへ自動退避</div>
@@ -59,6 +59,7 @@ import { TectLayout, TectScroll } from "aquarim/svelte";
 ```
 -->
 <script>
+  import { isImeComposing } from "../core/domInput.js";
   import {
     clampTectPaneWidth,
     DEFAULT_TECT_END_MIN_PX,
@@ -67,13 +68,13 @@ import { TectLayout, TectScroll } from "aquarim/svelte";
     resolveTectState,
   } from "../core/tect.js";
   import Button from "./Button.svelte";
-  import IconButton from "./IconButton.svelte";
   let {
     mainMin = DEFAULT_TECT_MAIN_MIN_PX,
     startMin = DEFAULT_TECT_START_MIN_PX,
     endMin = DEFAULT_TECT_END_MIN_PX,
     startWidth = $bindable(260),
     endWidth = $bindable(300),
+    openDrawer = $bindable(null),
     priority = "end-first",
     resizable = true,
     startLabel = "左パネル",
@@ -96,7 +97,6 @@ import { TectLayout, TectScroll } from "aquarim/svelte";
   let endPaneEl = $state(null);
   let dockBarEl = $state(null);
   let measuredWidth = $state(1280);
-  let openDrawer = $state(null);
   let draggingSide = $state(null);
   let lastReportedMode = null;
   const effectiveWidth = $derived(
@@ -114,6 +114,22 @@ import { TectLayout, TectScroll } from "aquarim/svelte";
       hasEnd: Boolean(end),
       priority,
     }),
+  );
+  const startMaxWidth = $derived(
+    Math.max(
+      startMin,
+      effectiveWidth -
+        mainMin -
+        (tectState.endInline ? Math.max(endMin, endWidth) : 0),
+    ),
+  );
+  const endMaxWidth = $derived(
+    Math.max(
+      endMin,
+      effectiveWidth -
+        mainMin -
+        (tectState.startInline ? Math.max(startMin, startWidth) : 0),
+    ),
   );
   $effect(() => {
     const el = rootEl;
@@ -139,27 +155,54 @@ import { TectLayout, TectScroll } from "aquarim/svelte";
       onModeChange?.(currentMode);
     }
   });
+  function closeDescendantPopovers(paneEl) {
+    for (const childPop of paneEl.querySelectorAll("[popover]:popover-open")) {
+      if (childPop !== paneEl) {
+        childPop.hidePopover();
+      }
+    }
+  }
   function syncPanePopover(paneEl, isDocked, isOpen) {
     if (!paneEl) return;
     if (isDocked) {
       if (paneEl.getAttribute("popover") !== "manual") {
         paneEl.setAttribute("popover", "manual");
       }
+      if (paneEl.getAttribute("tabindex") !== "-1") {
+        paneEl.setAttribute("tabindex", "-1");
+      }
       if (isOpen) {
         if (!paneEl.matches(":popover-open")) {
           paneEl.showPopover();
         }
       } else if (paneEl.matches(":popover-open")) {
+        closeDescendantPopovers(paneEl);
         paneEl.hidePopover();
       }
     } else {
       if (paneEl.hasAttribute("popover")) {
         if (paneEl.matches(":popover-open")) {
+          closeDescendantPopovers(paneEl);
           paneEl.hidePopover();
         }
         paneEl.removeAttribute("popover");
       }
+      if (paneEl.hasAttribute("tabindex")) {
+        paneEl.removeAttribute("tabindex");
+      }
     }
+  }
+  function focusOpenedDrawerPane(paneEl) {
+    if (!paneEl || typeof document === "undefined") return;
+    if (paneEl.contains(document.activeElement)) return;
+    const bodyEl = paneEl.querySelector(".aq-tect-pane-body");
+    const bodyFocusable = bodyEl?.querySelector(
+      'input:not(:disabled), select:not(:disabled), textarea:not(:disabled), button:not(:disabled), a[href], [tabindex]:not([tabindex="-1"])',
+    );
+    const headerClose = paneEl.querySelector(
+      ".aq-dialog-header button:not(:disabled)",
+    );
+    (bodyFocusable ?? headerClose ?? paneEl).focus({ preventScroll: true });
   }
   $effect(() => {
     if (!tectState.startDocked && openDrawer === "start") {
@@ -170,6 +213,54 @@ import { TectLayout, TectScroll } from "aquarim/svelte";
     }
     syncPanePopover(startPaneEl, tectState.startDocked, openDrawer === "start");
     syncPanePopover(endPaneEl, tectState.endDocked, openDrawer === "end");
+    const activeSide = openDrawer;
+    if (activeSide === "start" && tectState.startDocked) {
+      queueMicrotask(() => {
+        if (openDrawer === "start") focusOpenedDrawerPane(startPaneEl);
+      });
+    } else if (activeSide === "end" && tectState.endDocked) {
+      queueMicrotask(() => {
+        if (openDrawer === "end") focusOpenedDrawerPane(endPaneEl);
+      });
+    }
+  });
+  $effect(() => {
+    if (openDrawer === null || !rootEl) return;
+    const shell = rootEl.closest(".aq-shell");
+    if (!shell) return;
+    const outsideShellChrome = [];
+    for (const child of Array.from(shell.children)) {
+      if (
+        child instanceof HTMLElement &&
+        child.classList.contains("aq-titlebar") &&
+        !child.hasAttribute("inert")
+      ) {
+        outsideShellChrome.push(child);
+      } else if (
+        child instanceof HTMLElement &&
+        child.classList.contains("aq-shell-body")
+      ) {
+        for (const sub of Array.from(child.children)) {
+          if (
+            sub instanceof HTMLElement &&
+            sub.classList.contains("aq-nav") &&
+            !sub.hasAttribute("inert")
+          ) {
+            outsideShellChrome.push(sub);
+          }
+        }
+      }
+    }
+    for (const el of outsideShellChrome) {
+      el.setAttribute("inert", "");
+      el.setAttribute("data-aq-drawer-inert", "");
+    }
+    return () => {
+      for (const el of outsideShellChrome) {
+        el.removeAttribute("inert");
+        el.removeAttribute("data-aq-drawer-inert");
+      }
+    };
   });
   function closeActiveDrawer(restoreTriggerFocus) {
     const closingSide = openDrawer;
@@ -195,11 +286,26 @@ import { TectLayout, TectScroll } from "aquarim/svelte";
   $effect(() => {
     if (openDrawer === null || typeof window === "undefined") return;
     const onKeyDown = (event) => {
-      if (event.key === "Escape") {
-        event.preventDefault();
-        event.stopPropagation();
-        closeActiveDrawer(true);
+      if (
+        event.key !== "Escape" ||
+        event.defaultPrevented ||
+        isImeComposing(event)
+      ) {
+        return;
       }
+      if (typeof document !== "undefined") {
+        if (document.querySelector("dialog[open]")) return;
+        if (
+          document.querySelector(
+            '[popover="auto"]:popover-open, .aq-popover-panel:popover-open, .aq-tooltip:popover-open',
+          )
+        ) {
+          return;
+        }
+      }
+      event.preventDefault();
+      event.stopPropagation();
+      closeActiveDrawer(true);
     };
     window.addEventListener("keydown", onKeyDown, true);
     return () => {
@@ -225,7 +331,9 @@ import { TectLayout, TectScroll } from "aquarim/svelte";
     const splitter = event.currentTarget;
     if (!(splitter instanceof HTMLElement) || !rootEl) return;
     event.preventDefault();
-    splitter.setPointerCapture(event.pointerId);
+    try {
+      splitter.setPointerCapture(event.pointerId);
+    } catch {}
     draggingSide = side;
     const rootRect = rootEl.getBoundingClientRect();
     const onMove = (moveEv) => {
@@ -247,7 +355,21 @@ import { TectLayout, TectScroll } from "aquarim/svelte";
   }
   function handleSplitterKeyDown(event, side) {
     const step = event.shiftKey ? 40 : 16;
-    if (event.key === "ArrowLeft") {
+    if (event.key === "Home") {
+      event.preventDefault();
+      if (side === "start") {
+        resizeStartTo(startMin);
+      } else {
+        resizeEndTo(endMin);
+      }
+    } else if (event.key === "End") {
+      event.preventDefault();
+      if (side === "start") {
+        resizeStartTo(startMaxWidth);
+      } else {
+        resizeEndTo(endMaxWidth);
+      }
+    } else if (event.key === "ArrowLeft") {
       event.preventDefault();
       if (side === "start") {
         resizeStartTo(startWidth - step);
@@ -275,7 +397,11 @@ import { TectLayout, TectScroll } from "aquarim/svelte";
     : undefined}
 >
   {#if showDockBar && (tectState.startDocked || tectState.endDocked)}
-    <div bind:this={dockBarEl} class="aq-tect-dock-bar">
+    <div
+      bind:this={dockBarEl}
+      class="aq-tect-dock-bar"
+      inert={openDrawer !== null ? true : undefined}
+    >
       {#if tectState.startDocked}
         <Button
           id={`${uid}-dock-start`}
@@ -283,7 +409,7 @@ import { TectLayout, TectScroll } from "aquarim/svelte";
           size="sm"
           icon={startIcon}
           pressed={openDrawer === "start"}
-          onclick={() => toggleDrawer("start")}
+          onClick={() => toggleDrawer("start")}
         >
           {startLabel}
         </Button>
@@ -295,7 +421,7 @@ import { TectLayout, TectScroll } from "aquarim/svelte";
           size="sm"
           icon={endIcon}
           pressed={openDrawer === "end"}
-          onclick={() => toggleDrawer("end")}
+          onClick={() => toggleDrawer("end")}
         >
           {endLabel}
         </Button>
@@ -336,11 +462,11 @@ import { TectLayout, TectScroll } from "aquarim/svelte";
                 {startLabel}
               </h2>
             </div>
-            <IconButton
+            <Button
               icon="close"
               size="sm"
               ariaLabel={`${startLabel}を閉じる`}
-              onclick={() => closeActiveDrawer(true)}
+              onClick={() => closeActiveDrawer(true)}
             />
           </div>
         {/if}
@@ -359,7 +485,7 @@ import { TectLayout, TectScroll } from "aquarim/svelte";
           aria-controls={startPaneId}
           aria-label={`${startLabel}の幅を調整`}
           aria-valuemin={startMin}
-          aria-valuemax={Math.max(startMin, effectiveWidth - mainMin)}
+          aria-valuemax={startMaxWidth}
           aria-valuenow={Math.max(startMin, startWidth)}
           class={[
             "aq-tect-splitter",
@@ -390,7 +516,7 @@ import { TectLayout, TectScroll } from "aquarim/svelte";
           aria-controls={endPaneId}
           aria-label={`${endLabel}の幅を調整`}
           aria-valuemin={endMin}
-          aria-valuemax={Math.max(endMin, effectiveWidth - mainMin)}
+          aria-valuemax={endMaxWidth}
           aria-valuenow={Math.max(endMin, endWidth)}
           class={["aq-tect-splitter", draggingSide === "end" && "is-dragging"]}
           onpointerdown={(e) => startSplitterDrag(e, "end")}
@@ -419,11 +545,11 @@ import { TectLayout, TectScroll } from "aquarim/svelte";
                 {endLabel}
               </h2>
             </div>
-            <IconButton
+            <Button
               icon="close"
               size="sm"
               ariaLabel={`${endLabel}を閉じる`}
-              onclick={() => closeActiveDrawer(true)}
+              onClick={() => closeActiveDrawer(true)}
             />
           </div>
         {/if}

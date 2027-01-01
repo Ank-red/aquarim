@@ -49,16 +49,17 @@
 
 ## Props / Snippets (`SettingsDialogProps`)
 
-| 名前                                         | 型                                | 既定値      | 説明                                         |
-| :------------------------------------------- | :-------------------------------- | :---------- | :------------------------------------------- |
-| `open` (`bind:open`)                         | `boolean`                         | `false`     | 開閉状態                                     |
-| `categories`                                 | `readonly SettingsCategoryItem[]` | **必須**    | 設定カテゴリ一覧                             |
-| `activeCategoryId` (`bind:activeCategoryId`) | `string`                          | `undefined` | 現在アクティブなカテゴリ ID                  |
-| `title`                                      | `string`                          | `"設定"`    | ダイアログ見出し                             |
-| `dismissible`                                | `boolean`                         | `true`      | 背景クリック・Escape での閉鎖を許可するか    |
-| `onClose`                                    | `() => void`                      | `undefined` | 閉鎖時コールバック                           |
-| `panel`                                      | `Snippet<[SettingsCategoryItem]>` | **必須**    | 選択中カテゴリの詳細画面を描画するスニペット |
-| `headerActions`                              | `Snippet`                         | `undefined` | ヘッダー追加アクションスニペット             |
+| 名前                                         | 型                                | 既定値         | 説明                                         |
+| :------------------------------------------- | :-------------------------------- | :------------- | :------------------------------------------- |
+| `open` (`bind:open`)                         | `boolean`                         | `false`        | 開閉状態                                     |
+| `categories`                                 | `readonly SettingsCategoryItem[]` | **必須**       | 設定カテゴリ一覧                             |
+| `activeCategoryId` (`bind:activeCategoryId`) | `string`                          | `undefined`    | 現在アクティブなカテゴリ ID                  |
+| `mobileView` (`bind:mobileView`)             | `SettingsMobileView`              | `"categories"` | 狭幅（モバイル 1 カラム）表示時の画面階層    |
+| `title`                                      | `string`                          | `"設定"`       | ダイアログ見出し                             |
+| `dismissible`                                | `boolean`                         | `true`         | 背景クリック・Escape での閉鎖を許可するか    |
+| `onClose`                                    | `() => void`                      | `undefined`    | 閉鎖時コールバック                           |
+| `panel`                                      | `Snippet<[SettingsCategoryItem]>` | **必須**       | 選択中カテゴリの詳細画面を描画するスニペット |
+| `headerActions`                              | `Snippet`                         | `undefined`    | ヘッダー追加アクションスニペット             |
 
 ## 技術仕様（出力 HTML・ARIA・CSS クラス）
 

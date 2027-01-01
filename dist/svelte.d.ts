@@ -6,17 +6,13 @@ import type {
   AppNavProps,
   TectLayoutProps,
   TectStageProps,
-  TectConsoleProps,
-  TectScrollProps,
+  TectPaneProps,
   ButtonProps,
-  IconButtonProps,
   SegmentedButtonProps,
   ToolbarProps,
   ControlFieldProps,
-  ControlRowProps,
   TextInputProps,
   NumberInputProps,
-  SearchInputProps,
   TextAreaProps,
   SelectProps,
   SwitchProps,
@@ -49,17 +45,13 @@ export type {
   AppNavProps,
   TectLayoutProps,
   TectStageProps,
-  TectConsoleProps,
-  TectScrollProps,
+  TectPaneProps,
   ButtonProps,
-  IconButtonProps,
   SegmentedButtonProps,
   ToolbarProps,
   ControlFieldProps,
-  ControlRowProps,
   TextInputProps,
   NumberInputProps,
-  SearchInputProps,
   TextAreaProps,
   SelectProps,
   SwitchProps,
@@ -92,7 +84,7 @@ export declare const TectShell: Component<TectShellProps>;
 /** Web・PWA（Window Controls Overlay 対応）・Tauri v2 デスクトップで共通利用できる統合アプリケーションタイトルバーです。メニューバー（グローバルショートカット対応）、ステータスバッジ、テーマ切替、Tauri ウィンドウ操作（最小化・最大化・閉じる・ドラッグ移動）を 1 つに統合します。 */
 export declare const BarTitle: Component<BarTitleProps>;
 
-/** PC 幅では左ナビゲーションレール（または上部バー）、モバイル幅（`760px` 未満）では画面下部のボトムナビゲーションバーへ **単一 DOM のまま自動変形** する主ナビゲーションです。 */
+/** PC 幅では左ナビゲーションレール（または上部バー）、モバイル幅（`760px` 未満）では画面下部のボトムナビゲーションバーへ **単一 DOM のまま自動変形** する主ナビゲーションです。`<TectShell>` 内に置くと親の `navMode`（`"rail"` / `"top"`）へ自動追従します。 */
 export declare const AppNav: Component<AppNavProps>;
 
 /** 各ペインの最小幅（`startMin`, `mainMin`, `endMin`）を指定するだけで、コンテナ実幅が不足した際に優先度の低いサイドカラムから **単一 DOM を維持したまま自動的に左右スライドドロワーへ退避** させるマルチペインレイアウト基盤です。 */
@@ -101,38 +93,26 @@ export declare const TectLayout: Component<TectLayoutProps>;
 /** 地図・2D/3D Canvas・映像ビューアなどの背面 100% ステージ上に、最大 8 箇所の HUD（ヘッドアップディスプレイ）オーバーレイを重ねるステージコンテナです。HUD の余白部分はポインタ操作を透過するため、背面のパンやズーム操作を妨げません。 */
 export declare const TectStage: Component<TectStageProps>;
 
-/** ページ全体の縦スクロールを発生させず、親ワークスペースの高さ・幅 100% にぴったり収める計器盤・ダッシュボード・テレメトリ画面向けの固定領域コンテナです。 */
-export declare const TectConsole: Component<TectConsoleProps>;
+/** `<TectShell>` や `<TectLayout>` の内部に置く統合ワークスペースペインです。既定の「読みやすい最大幅プリセット付きの独立縦スクロール領域（`scrollable={true}`）」と、計器盤・ダッシュボード向けの「ページスクロールなし 100% 固定充填領域（`scrollable={false}`）」を 1 つのコンポーネントで扱えます。 */
+export declare const TectPane: Component<TectPaneProps>;
 
-/** `<TectShell>` や `<TectLayout>` の内部で、読みやすい最大コンテンツ幅プリセットと独立した縦スクロール領域を提供するワークスペースコンテナです。 */
-export declare const TectScroll: Component<TectScrollProps>;
-
-/** Material 3 の 5 視覚バリアント・全 8 カラートーン・先頭／末尾アイコン・非同期 `loading` スピナー・トグル押下状態（`pressed`）を備えた標準アクションボタンです。既定で `type="button"` のため誤って親フォームを送信しません。 */
+/** Material 3 の 5 視覚バリアント・全 8 カラートーン・非同期 `loading` スピナー・トグル押下状態（`pressed`）を備えた統合アクションボタンです。ラベル（`children`）を省略して `icon` と `ariaLabel` を渡すと、自動的にコンパクトな正円アイコンボタン（既定 `variant="text"`）として描画されます。 */
 export declare const Button: Component<ButtonProps>;
-
-/** アイコン単独で操作を表すコンパクトな正円ボタンです。スクリーンリーダー利用者が用途を識別できるよう、型レベルで `ariaLabel` を必須としています。 */
-export declare const IconButton: Component<IconButtonProps>;
 
 /** 2〜5 個の排他的なモード・表示密度・配信チャンネル等を素早く切り替える連結セグメントボタンです。`label` や `description` を直接渡せる 1 タグ完結フィールドに対応し、左右矢印キー移動（Roving Tabindex）を内蔵しています。 */
 export declare const SegmentedButton: Component<SegmentedButtonProps>;
 
-/** 複数のアクションボタンやトグルボタンを 1 つの操作バーにまとめ、**単一 Tab ストップ ＋ 矢印キー移動（Roving Tabindex）** を自動付与するツールバーコンテナです。 */
+/** 複数のアクションボタンやトグルボタンを 1 つの操作バーにまとめ、**単一 Tab ストップ ＋ 矢印キー移動（Roving Tabindex）** を自動付与するツールバーコンテナです。内部ボタンの動的な増減や `disabled` 切り替えにも自動追従します。 */
 export declare const Toolbar: Component<ToolbarProps>;
 
-/** 任意の独自コントロール（`<input type="color">` や外部ウィジェット等）に対して、`aquarim` 標準のラベル・補足説明・バリデーションエラー枠を付与する汎用フィールドラッパーです。 */
+/** 任意の独自コントロール（`<input type="color">` 等）や複数のアクション要素に対して、`aquarim` 標準のラベル・先頭アイコン・補足説明・バリデーションエラー枠を付与する統合フィールド＆設定行コンテナです。 */
 export declare const ControlField: Component<ControlFieldProps>;
 
-/** 左側に「アイコン ＋ 項目名 ＋ 説明文」、右側に「複数のボタンやステータスバッジ等の任意要素」を綺麗に横並び整列させる設定行レイアウト部品です。 */
-export declare const ControlRow: Component<ControlRowProps>;
-
-/** ラベル・補足説明・バリデーションエラーを 1 タグで完結でき、日本語などの **IME 変換確定 Enter での誤発火を自動防止** する 1 行テキスト入力です。 */
+/** ラベル・補足説明・バリデーションエラーを 1 タグで完結でき、日本語などの **IME 変換確定 Enter での誤発火を自動防止** する統合テキスト＆検索入力コントロールです。`type="search"` を指定するとピル型検索バー・虫眼鏡アイコン・ワンクリック消去（フォーカス自動復帰付き）が既定で有効になります。 */
 export declare const TextInput: Component<TextInputProps>;
 
-/** 単位表記（`unit`）、最小・最大値クランプ付きの `±` ステッパーボタン、および桁ずれしない等幅数字（`tabular-nums`）を備えた数値入力コントロールです。 */
+/** 単位表記（`unit`）、最小・最大値クランプ付きの `±` ステッパーボタン、および桁ずれしない等幅数字（`tabular-nums`）を備えた数値入力コントロールです。キー入力途中は桁入力を妨げず、確定時（`change`）とステッパー操作時に上下限へ安全にクランプします。 */
 export declare const NumberInput: Component<NumberInputProps>;
-
-/** HTML 標準の `<search>` ランドマーク、ワンクリッククリアボタン（クリア後のフォーカス自動復帰付き）、および日本語 IME 変換確定 Enter の誤発火防止を備えた検索ボックスです。 */
-export declare const SearchInput: Component<SearchInputProps>;
 
 /** 入力された行数に応じて高さが自然に自動伸縮（CSS `field-sizing: content`）する複数行テキスト入力エリアです。 */
 export declare const TextArea: Component<TextAreaProps>;
@@ -146,7 +126,7 @@ export declare const Switch: Component<SwitchProps>;
 /** 複数選択・規約同意・親子の「一部選択中（`indeterminate`）」状態に対応するチェックボックスです。 */
 export declare const Checkbox: Component<CheckboxProps>;
 
-/** 複数の候補から 1 つを選ぶラジオボタングループです。通常のリスト形式（`variant="standard"`）に加え、アイコンと説明文を備えたリッチな選択カード形式（`variant="card"`）を 1 プロパティで切り替えられます。 */
+/** 複数の候補から 1 つを選ぶラジオボタングループです。通常のリスト形式（`variant="standard"`）に加え、アイコン・バッジ・説明文を備えたリッチな選択カード形式（`variant="card"`）を 1 プロパティで切り替えられます。 */
 export declare const RadioGroup: Component<RadioGroupProps>;
 
 /** 連続値やパーセンテージを直感的に調整するレンジスライダーです。右横に現在値（`<output for>`）を自動表示し、`unit` で単位（`%`, `px`, `dB` 等）を添えられます。 */
@@ -191,10 +171,10 @@ export declare const Accordion: Component<AccordionProps>;
 /** 列スキーマと行オブジェクト配列を渡すだけで、Sticky 列ヘッダー、横スクロール時の左端行ヘッダー固定（`rowHeader`）、数値列の右揃え等幅表示（`numeric`）、およびカスタムセルフォーマットを備えたセマンティックなデータ表を描画します。 */
 export declare const DataTable: Component<DataTableProps>;
 
-/** 関連する情報やフォーム群をまとめるサーフェスカードです。3 種類の視覚バリアント（`outlined`, `filled`, `elevated`）に加え、ヘッダー（アイコン・見出しレベル指定・サブタイトル・右端アクション）とフッター領域を備えています。 */
+/** 関連する情報やフォーム群をまとめるサーフェスカードです。3 種類の視覚バリアント（`outlined`, `filled`, `elevated`）に加え、`Dialog` / `Drawer` と対称なヘッダー（アイコン・見出しレベル指定・サブタイトル・右端アクション）・ボディ（`flush` 対応）・フッターの 2 層モデルを備えています。 */
 export declare const Card: Component<CardProps>;
 
-/** フィルタ条件のトグル選択、選択済みタグの削除（`×` ボタン付き）、または属性ラベル表示に使うコンパクトなピル型チップです。 */
+/** フィルタ条件のトグル選択、選択済みタグの削除（`×` ボタン付き）、外部／内部リンクピル（`href`）、またはインジケータドット付き属性ラベル表示に使うコンパクトなピル型チップです。 */
 export declare const Chip: Component<ChipProps>;
 
 /** 未読件数・バージョン番号・短い状態ラベルを表示するコンパクトなインラインバッジです。 */
@@ -226,6 +206,8 @@ export type {
   AppNavLayout,
   ButtonVariant,
   CaptionControlsVisibility,
+  ChoiceOption,
+  ControlFieldContext,
   ControlSize,
   DataTableColumn,
   DensityMode,

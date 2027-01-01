@@ -54,6 +54,7 @@
   import {
     computeAnchoredPosition,
     supportsCssAnchorPositioning,
+    toCssAnchorName,
   } from "../core/anchorPosition.ts";
   import { resolveRovingKeyIndex } from "../core/rovingFocus.ts";
   import type { MenuProps } from "../core/svelteComponentProps.ts";
@@ -86,10 +87,8 @@
 
   /** コンポーネントインスタンス固有のベース ID */
   const uid = $props.id();
-  /** CSS `anchor-name` 用の英数字・ハイフン正規化済みトークン */
-  const safeToken = uid.replace(/[^a-zA-Z0-9_-]/g, "");
   /** トリガーとメニューパネルを結ぶ一意の CSS アンカー名 */
-  const anchorName = `--aq-menu-${safeToken}`;
+  const anchorName = toCssAnchorName("menu", uid);
   /** `[popover="auto"]` メニューパネルの要素 ID（`aria-controls` 参照先） */
   const panelId = `${uid}-menu-panel`;
 
@@ -101,6 +100,8 @@
   let isOpen = $state<boolean>(false);
   /** CSS Anchor Positioning 未対応エンジン向けに JS 算出したパネル表示座標 */
   let jsPos = $state<AnchoredPositionResult | null>(null);
+  /** `pointerdown` 時点で既にメニューが開いていたかの記録フラグ（Light Dismiss 再オープン防止用） */
+  let wasOpenOnPointerDown = false;
 
   /** 実行ブラウザがネイティブ CSS Anchor Positioning に対応しているかどうか */
   const useCssAnchor = $derived(supportsCssAnchorPositioning());
@@ -144,10 +145,11 @@
     isOpen = true;
     updatePosition();
     queueMicrotask(() => {
+      if (!isOpen) return;
       updatePosition();
       const buttons = collectActionButtons().filter((b) => !b.disabled);
       const target = focusPosition === "last" ? buttons.at(-1) : buttons[0];
-      target?.focus({ preventScroll: true });
+      (target ?? panelEl)?.focus({ preventScroll: true });
     });
   }
 
@@ -162,17 +164,47 @@
     }
   }
 
+  /** トリガー押下開始時のオープン状態を記録する */
+  function handleTriggerPointerDown(): void {
+    wasOpenOnPointerDown = isOpen || Boolean(panelEl?.matches(":popover-open"));
+  }
+
   /** トリガーボタン押下時にメニュー開閉をトグルする */
   function toggleMenu(): void {
-    if (isOpen) {
+    const shouldClose = isOpen || wasOpenOnPointerDown;
+    wasOpenOnPointerDown = false;
+    if (shouldClose) {
       closeMenu(true);
     } else {
       openMenu("first");
     }
   }
 
-  /** 閉じた状態のトリガー上で下矢印なら先頭項目、上矢印なら末尾項目にフォーカスしてメニューを開く */
+  $effect(() => {
+    if (disabled && isOpen) {
+      closeMenu(false);
+    }
+  });
+
+  $effect(() => {
+    if (!isOpen || useCssAnchor || typeof window === "undefined") return;
+    const onRelayout = (): void => updatePosition();
+    window.addEventListener("resize", onRelayout);
+    window.addEventListener("scroll", onRelayout, true);
+    return () => {
+      window.removeEventListener("resize", onRelayout);
+      window.removeEventListener("scroll", onRelayout, true);
+    };
+  });
+
+  /** トリガー上での上下矢印展開および展開中トリガー残存フォーカス時の `Escape` 閉鎖を処理する */
   function handleTriggerKeyDown(event: KeyboardEvent): void {
+    if (isOpen && event.key === "Escape") {
+      event.preventDefault();
+      event.stopPropagation();
+      closeMenu(true);
+      return;
+    }
     if (event.key === "ArrowDown") {
       event.preventDefault();
       openMenu("first");
@@ -241,6 +273,7 @@
     aria-label={ariaLabel ?? label}
     style:anchor-name={anchorName}
     {disabled}
+    onpointerdown={handleTriggerPointerDown}
     onclick={toggleMenu}
     onkeydown={handleTriggerKeyDown}
   >
@@ -291,7 +324,7 @@
           onclick={() => activateItem(entry)}
         >
           {#if isCheckableEntry(entry)}
-            <Icon name={entry.checked ? "check" : ""} size="1rem" />
+            <Icon name={entry.checked ? "check" : ""} size="1.1rem" />
           {:else if entry.icon}
             <Icon name={entry.icon} size="1.1rem" />
           {/if}

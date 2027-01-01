@@ -58,7 +58,7 @@
     emptyMessage = "データがありません",
   }: DataTableProps = $props();
 
-  /** 列定義の `format` 関数があれば適用し、なければ該当プロパティ値を安全な文字列へ変換する */
+  /** 列定義の `format` 関数があれば適用し、なければ該当自身の所有プロパティ値を安全な文字列へ変換する */
   function formatCell(
     col: DataTableColumn,
     row: Record<string, unknown>,
@@ -66,19 +66,40 @@
     if (col.format) {
       return col.format(row);
     }
+    if (!Object.hasOwn(row, col.key)) {
+      return "";
+    }
     const raw = row[col.key];
     if (raw === null || raw === undefined) return "";
+    if (typeof raw === "object") {
+      try {
+        return JSON.stringify(raw);
+      } catch {
+        return "";
+      }
+    }
     return String(raw);
   }
 
-  /** `#each` の差分更新用に `row[rowKey]` から安定した一意キー文字列を取得する（未設定時は行インデックスで補完） */
-  function getRowKey(row: Record<string, unknown>, index: number): string {
-    const candidate = row[rowKey];
-    if (typeof candidate === "string" || typeof candidate === "number") {
-      return String(candidate);
-    }
-    return `row-${index}`;
-  }
+  /** 重複 ID・空文字 ID・プロトタイププロパティ混入時でも Svelte の `#each` が破綻しない一意行キー配列 */
+  const resolvedRowKeys = $derived.by((): readonly string[] => {
+    const seen = new Set<string>();
+    return rows.map((row, index) => {
+      const candidate = Object.hasOwn(row, rowKey) ? row[rowKey] : undefined;
+      const base =
+        (typeof candidate === "string" && candidate.length > 0) ||
+        (typeof candidate === "number" && Number.isFinite(candidate))
+          ? String(candidate)
+          : `row-${index}`;
+      if (!seen.has(base)) {
+        seen.add(base);
+        return base;
+      }
+      const deduped = `${base}#${index}`;
+      seen.add(deduped);
+      return deduped;
+    });
+  });
 </script>
 
 <div class="aq-table-wrap">
@@ -113,7 +134,7 @@
           </td>
         </tr>
       {:else}
-        {#each rows as row, rowIdx (getRowKey(row, rowIdx))}
+        {#each rows as row, rowIdx (resolvedRowKeys[rowIdx] ?? `row-${rowIdx}`)}
           <tr>
             {#each columns as col (col.key)}
               {#if col.rowHeader}

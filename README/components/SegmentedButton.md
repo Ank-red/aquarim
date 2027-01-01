@@ -38,7 +38,7 @@
 | `size`                 | `ControlSize`              | `"md"`      | サイズ段階                                                                                          |
 | `ariaLabel`            | `string`                   | `undefined` | グループ全体のアクセシビリティラベル（`label` 未指定時に使用）                                      |
 | `disabled`             | `boolean`                  | `false`     | 全体無効化フラグ                                                                                    |
-| `onchange`             | `(value: string) => void`  | `undefined` | 選択変更時のコールバック                                                                            |
+| `onChange`             | `(value: string) => void`  | `undefined` | 選択変更時のコールバック                                                                            |
 | `label`                | `string`                   | `undefined` | ラベル文字列（指定時は `<label>` または `aria-labelledby` を自動結線）                              |
 | `description`          | `string`                   | `undefined` | 補足説明テキスト（自動で `aria-describedby` に結線）                                                |
 | `error`                | `string`                   | `undefined` | バリデーションエラーメッセージ（指定時は `aria-invalid="true"` と `aria-describedby` を自動結線）   |

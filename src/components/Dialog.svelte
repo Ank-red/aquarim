@@ -20,8 +20,8 @@
 <Dialog bind:open title="新規フォルダ" icon="folder_open" size="sm">
   <TextInput bind:value={folderName} label="フォルダ名" required />
   {#snippet footer()}
-    <Button variant="text" onclick={() => { open = false; }}>キャンセル</Button>
-    <Button variant="filled" icon="check" onclick={() => { open = false; }}>作成する</Button>
+    <Button variant="text" onClick={() => { open = false; }}>キャンセル</Button>
+    <Button variant="filled" icon="check" onClick={() => { open = false; }}>作成する</Button>
   {/snippet}
 </Dialog>
 
@@ -60,50 +60,31 @@
     supportsNativeDialogClosedBy,
   } from "../core/dialog.ts";
   import type { DialogProps } from "../core/svelteComponentProps.ts";
+  import type { DialogTone, ToneRole } from "../core/types.ts";
   import Button from "./Button.svelte";
   import Icon from "./Icon.svelte";
-  import IconButton from "./IconButton.svelte";
 
   let {
-    /** モーダルの開閉状態（`bind:open` 双方向バインド対応） */
     open = $bindable(false),
-    /** ヘッダーに表示するダイアログ見出し（自動で `aria-labelledby` に結線） */
     title,
-    /** 見出し先頭に表示するベクターアイコン名 */
     icon,
-    /** `title` 未指定時のスクリーンリーダー向けアクセシブル名 */
     ariaLabel,
-    /** ダイアログの最大幅プリセット（`"sm"` / `"md"` / `"lg"` / `"xl"` / `"full"`） */
     size = "md",
-    /** 確認ダイアログ時の強調トーン（`"danger"` は赤色、`"warning"` は警告色の確定ボタンを描画） */
     tone = "default",
-    /** 背景クリック・`Escape` キー・右上閉じるボタンでの閉鎖を許可するか */
     dismissible = true,
-    /** 狭幅画面（760px 未満）で画面いっぱいのフルスクリーンシートにするか */
     mobileFullscreen = false,
-    /** 本文領域の高さをビューポート上限近くまで広げるか（`SettingsDialog` 等の固定ペイン向け） */
     fillHeight = false,
-    /** 本文 `.aq-dialog-body` の内側パディングをゼロにするか */
     flushBody = false,
-    /** ヘッダー右端に閉じる（`×`）ボタンを表示するか */
     showCloseButton = true,
-    /** 閉じるボタンの `aria-label` */
     closeLabel = "閉じる",
-    /** 確認ダイアログとして使う場合の確定ボタンラベル（指定時は標準フッターを自動描画） */
     confirmLabel,
-    /** 確認ダイアログのキャンセルボタンラベル */
     cancelLabel = "キャンセル",
-    /** 自動描画された確定ボタン押下時のコールバック */
     onConfirm,
-    /** ダイアログが閉じた後に呼ばれるコールバック */
+    onCancel,
     onClose,
-    /** ヘッダー見出しの手前に差し込むカスタムスニペット */
     headerLeading,
-    /** ヘッダー閉じるボタンの手前に差し込むカスタムスニペット */
     headerActions,
-    /** ダイアログ本文を描画するスニペット */
     children,
-    /** フッター領域を独自ボタン群で上書きするカスタムスニペット */
     footer,
   }: DialogProps = $props();
 
@@ -118,18 +99,22 @@
 
   /** 実行ブラウザがネイティブ `<dialog closedby="any">` に対応しているかどうか */
   const hasNativeClosedBy = $derived(supportsNativeDialogClosedBy());
-  /**
-   * `dismissible` に応じて `<dialog>` に展開付与する `closedby` 属性マップ（`"any"` または
-   * `"none"`）
-   */
+  /** `dismissible` に応じて `<dialog>` に展開付与する `closedby` 属性マップ */
   const closedByAttr = $derived({
     closedby: resolveDialogClosedBy(dismissible),
   } as Record<string, string>);
 
+  /** `DialogTone` に対応する確定ボタンの `ToneRole` を解決する */
+  function resolveConfirmTone(dialogTone: DialogTone): ToneRole | undefined {
+    if (dialogTone === "danger") return "error";
+    if (dialogTone === "warning") return "warning";
+    return undefined;
+  }
+
   /** `open` Prop の真偽値に合わせてネイティブ `<dialog>` の `.showModal()` / `.close()` を同期する */
   $effect(() => {
     const el = dialogEl;
-    if (!el) return;
+    if (!el || !el.isConnected) return;
     if (open) {
       if (!el.open) {
         el.showModal();
@@ -137,6 +122,11 @@
     } else if (el.open) {
       el.close();
     }
+    return () => {
+      if (el.open) {
+        el.close();
+      }
+    };
   });
 
   /** `dismissible` 許可時のみ `open` を `false` に落として閉鎖を開始する */
@@ -145,10 +135,17 @@
     open = false;
   }
 
-  /** `Escape` キー等によるネイティブ `cancel` イベントを制御し、`dismissible={false}` 時は閉鎖を阻止する */
+  /**
+   * `Escape` キー等によるネイティブ `cancel` イベントを制御し、`dismissible={false}` 時または
+   * `onCancel` で中断された場合は閉鎖を阻止する
+   */
   function handleCancel(event: Event): void {
     if (!dismissible) {
       event.preventDefault();
+      return;
+    }
+    onCancel?.(event);
+    if (event.defaultPrevented) {
       return;
     }
     open = false;
@@ -166,9 +163,17 @@
     }
   }
 
-  /** `closedby` 未対応エンジン向けに、バックドロップ上のポインタ押下開始位置がダイアログ外かを記録する */
+  /**
+   * `closedby` 未対応エンジン向けに、バックドロップ上のポインタ押下開始位置がダイアログ外かを記録する（内部 Popover
+   * 展開中はそちらの閉鎖を優先）
+   */
   function handlePointerDown(event: PointerEvent): void {
-    if (!dismissible || hasNativeClosedBy || !dialogEl) {
+    if (
+      !dismissible ||
+      hasNativeClosedBy ||
+      !dialogEl ||
+      dialogEl.querySelector(":popover-open")
+    ) {
       pressedOutside = false;
       return;
     }
@@ -235,10 +240,10 @@
           {@render headerActions()}
         {/if}
         {#if showCloseButton && dismissible}
-          <IconButton
+          <Button
             icon="close"
             ariaLabel={closeLabel}
-            onclick={requestDismiss}
+            onClick={requestDismiss}
           />
         {/if}
       </div>
@@ -256,18 +261,14 @@
   {:else if confirmLabel}
     <div class="aq-dialog-footer">
       {#if dismissible}
-        <Button variant="text" onclick={requestDismiss}>
+        <Button variant="text" onClick={requestDismiss}>
           {cancelLabel}
         </Button>
       {/if}
       <Button
         variant="filled"
-        tone={tone === "danger"
-          ? "error"
-          : tone === "warning"
-            ? "warning"
-            : undefined}
-        onclick={() => onConfirm?.()}
+        tone={resolveConfirmTone(tone)}
+        onClick={() => onConfirm?.()}
       >
         {confirmLabel}
       </Button>

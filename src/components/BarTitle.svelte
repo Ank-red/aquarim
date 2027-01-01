@@ -65,6 +65,7 @@ Svelte コンポーネント外（Astro や素の TypeScript エントリ等）�
   import {
     computeAnchoredPosition,
     supportsCssAnchorPositioning,
+    toCssAnchorName,
   } from "../core/anchorPosition.ts";
   import type { BarTitleProps } from "../core/svelteComponentProps.ts";
   import { getThemeModeIcon, getThemeModeLabel } from "../core/themeControl.ts";
@@ -164,8 +165,6 @@ Svelte コンポーネント外（Astro や素の TypeScript エントリ等）�
 
   /** コンポーネントインスタンス固有のベース ID */
   const uid = $props.id();
-  /** CSS `--anchor-name` に安全に埋め込める英数字・ハイフン正規化済みトークン */
-  const safeToken = uid.replace(/[^a-zA-Z0-9_-]/g, "");
 
   /** メニューバー領域（`role="menubar"`）のルート DOM 参照 */
   let menuRootEl = $state<HTMLDivElement | null>(null);
@@ -256,16 +255,34 @@ Svelte コンポーネント外（Astro や素の TypeScript エントリ等）�
     });
   });
 
+  /** タイトルバーが非表示へ切り替わった際に展開中メニュー状態を確実にリセットする */
+  $effect(() => {
+    if (!isVisible && barState.openMenuId !== null) {
+      barState.closeMenu();
+    }
+  });
+
   /** `enableShortcuts` 有効時、メニュー項目に定義されたグローバルショートカットキーを監視・実行する */
   $effect(() => {
     if (
       !enableShortcuts ||
+      !isVisible ||
       menus.length === 0 ||
       typeof window === "undefined"
     ) {
       return;
     }
     const onGlobalKeyDown = (event: KeyboardEvent): void => {
+      const inertAncestor = menuRootEl?.closest("[inert]");
+      if (
+        event.defaultPrevented ||
+        (inertAncestor &&
+          !inertAncestor.hasAttribute("data-aq-drawer-inert")) ||
+        (typeof document !== "undefined" &&
+          document.querySelector("dialog[open]"))
+      ) {
+        return;
+      }
       const matched = findMatchingMenuShortcutItem(menus, event);
       if (matched) {
         event.preventDefault();
@@ -321,18 +338,26 @@ Svelte コンポーネント外（Astro や素の TypeScript エントリ等）�
     preferredMenuId = menuId;
     barState.openMenu(menuId);
     queueMicrotask(() => {
+      if (barState.openMenuId !== menuId) return;
       const { items } = findMenuElements(menuId, menuRootEl);
       const target = pos === "last" ? items.at(-1) : items[0];
       target?.focus({ preventScroll: true });
     });
   }
 
-  /** メニュートリガーボタン上での上下矢印（展開）および左右矢印（隣接メニュー移動）を処理する */
+  /** メニュートリガーボタン上での上下矢印・`Enter`・`Space`（展開＆先頭フォーカス）および左右矢印（隣接メニュー移動）を処理する */
   function handleTriggerKeyDown(event: KeyboardEvent, menuId: string): void {
     const action = resolveMenuTriggerKeyAction(event.key);
     if (!action) return;
     event.preventDefault();
     if (action.type === "open-item") {
+      if (
+        (event.key === "Enter" || event.key === " ") &&
+        barState.openMenuId === menuId
+      ) {
+        barState.closeMenu();
+        return;
+      }
       focusMenuAt(menuId, action.position);
     } else {
       const nextId = resolveAdjacentMenuId(menus, menuId, action.delta);
@@ -395,7 +420,7 @@ Svelte コンポーネント外（Astro や素の TypeScript エントリ等）�
 
   /** 各メニュートリガーとドロップダウンを結ぶ一意の CSS `anchor-name` を生成する */
   function menuAnchorFor(menuId: string): string {
-    return `--aq-tb-m-${safeToken}-${menuId.replace(/[^a-zA-Z0-9_-]/g, "")}`;
+    return toCssAnchorName("tb-m", `${uid}-${menuId}`);
   }
 
   /** メニュー項目がチェック状態（`aria-checked`）を持つロールかどうかを判定する */
@@ -519,7 +544,10 @@ Svelte コンポーネント外（Astro や素の TypeScript エントリ等）�
                       onclick={() => executeMenuItem(entry)}
                     >
                       {#if isCheckableEntry(entry)}
-                        <Icon name={entry.checked ? "check" : ""} size="1rem" />
+                        <Icon
+                          name={entry.checked ? "check" : ""}
+                          size="1.1rem"
+                        />
                       {:else if entry.icon}
                         <Icon name={entry.icon} size="1.1rem" />
                       {/if}
@@ -568,8 +596,11 @@ Svelte コンポーネント外（Astro や素の TypeScript エントリ等）�
             <Chip
               label={badge.label}
               icon={badge.icon}
+              dot={badge.dot}
               tone={badge.tone}
-              onclick={badge.onClick}
+              title={badge.title}
+              ariaLabel={badge.ariaLabel}
+              onClick={badge.onClick}
             />
           {/each}
         </div>
@@ -585,8 +616,11 @@ Svelte コンポーネント外（Astro や素の TypeScript エントリ等）�
             label={act.label}
             icon={act.icon}
             tone={act.tone}
+            title={act.title}
+            ariaLabel={act.ariaLabel}
             selected={act.active}
-            onclick={act.disabled ? undefined : () => act.onClick?.()}
+            disabled={act.disabled}
+            onClick={act.onClick ? () => act.onClick?.() : undefined}
           />
         {:else}
           <button

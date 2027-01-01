@@ -1,6 +1,6 @@
 <!--
 @component
-複数の候補から 1 つを選ぶラジオボタングループです。通常のリスト形式（`variant="standard"`）に加え、アイコンと説明文を備えたリッチな選択カード形式（`variant="card"`）を 1 プロパティで切り替えられます。
+複数の候補から 1 つを選ぶラジオボタングループです。通常のリスト形式（`variant="standard"`）に加え、アイコン・バッジ・説明文を備えたリッチな選択カード形式（`variant="card"`）を 1 プロパティで切り替えられます。
 
 @category control
 @when 単一選択ラジオボタン、またはアイコン＋説明付きの選択カード（`variant="card"`）
@@ -11,16 +11,16 @@
 ```svelte
 <script>
 import { RadioGroup } from "aquarim/svelte";
-let routeProfile = $state("transit");
+let syncProfile = $state("realtime");
 </script>
 
 <RadioGroup
-  bind:value={routeProfile}
+  bind:value={syncProfile}
   variant="card"
-  label="優先ルーティングプロファイル"
+  label="データ同期プロファイル"
   options={[
-    { value: "transit", label: "鉄道・都市交通", description: "定時性と乗換効率を優先", icon: "directions_bus" },
-    { value: "drive", label: "幹線道路ナビ", description: "高速道路と渋滞回避を優先", icon: "directions_car" },
+    { value: "realtime", label: "リアルタイム同期", description: "変更をミリ秒単位で配信", icon: "wifi_tethering" },
+    { value: "batch", label: "省電力バッチ同期", description: "一定間隔ごとに圧縮送信", icon: "layers" },
   ]}
 />
 ```
@@ -32,10 +32,10 @@ let routeProfile = $state("transit");
 
 ```html
 <fieldset class="aq-fieldset aq-field">
-  <legend class="aq-field-label">優先ルーティングプロファイル</legend>
+  <legend class="aq-field-label">データ同期プロファイル</legend>
   <div class="aq-stack aq-radio-list">
     <label class="aq-choice-card">
-      <input type="radio" class="aq-radio" name="{groupName}" value="transit" checked />
+      <input type="radio" class="aq-radio" name="{groupName}" value="realtime" checked />
       ...
     </label>
   </div>
@@ -43,6 +43,7 @@ let routeProfile = $state("transit");
 ```
 -->
 <script>
+  import Badge from "./Badge.svelte";
   import ControlField from "./ControlField.svelte";
   import Icon from "./Icon.svelte";
   let {
@@ -56,81 +57,94 @@ let routeProfile = $state("transit");
     description,
     error,
     layout = "stacked",
-    onchange,
+    onChange,
   } = $props();
   const uid = $props.id();
   const groupName = `${uid}-radios`;
+  const legendId = $derived(label ? `${uid}-legend` : undefined);
   const descId = $derived(description ? `${uid}-desc` : undefined);
   const errId = $derived(error ? `${uid}-err` : undefined);
   const describedBy = $derived(
     [descId, errId].filter(Boolean).join(" ") || undefined,
   );
-  const needsAriaGroup = $derived(!label);
   function selectValue(next) {
     if (disabled) return;
     if (value !== next) {
       value = next;
-      onchange?.(next);
+      onChange?.(next);
     }
   }
 </script>
 
-{#snippet radioOptions()}
-  <div
-    role={needsAriaGroup ? "radiogroup" : undefined}
-    aria-label={needsAriaGroup ? ariaLabel : undefined}
-    aria-describedby={needsAriaGroup ? describedBy : undefined}
-    aria-invalid={error ? "true" : undefined}
-    class={[
-      orientation === "horizontal" ? "aq-cluster" : "aq-stack",
-      "aq-radio-list",
-    ]}
-  >
-    {#each options as opt (opt.value)}
-      <label
-        class={variant === "card" ? "aq-choice-card" : "aq-check-label"}
-        for={`${uid}-opt-${opt.value}`}
-      >
-        <input
-          id={`${uid}-opt-${opt.value}`}
-          type="radio"
-          class="aq-radio"
-          name={groupName}
-          value={opt.value}
-          checked={value === opt.value}
-          disabled={disabled || Boolean(opt.disabled)}
-          onchange={() => selectValue(opt.value)}
-        />
-        <span class="aq-cluster aq-radio-option-content">
-          {#if opt.icon}
-            <Icon name={opt.icon} />
-          {/if}
-          <span class="aq-field-meta">
+{#snippet optionItems()}
+  {#each options as opt, idx (opt.value)}
+    <label
+      class={variant === "card" ? "aq-choice-card" : "aq-check-label"}
+      for={`${uid}-opt-${idx}`}
+    >
+      <input
+        id={`${uid}-opt-${idx}`}
+        type="radio"
+        class="aq-radio"
+        name={groupName}
+        value={opt.value}
+        checked={value === opt.value}
+        disabled={disabled || Boolean(opt.disabled)}
+        onchange={() => selectValue(opt.value)}
+      />
+      <span class="aq-cluster aq-radio-option-content">
+        {#if opt.icon}
+          <Icon name={opt.icon} />
+        {/if}
+        <span class="aq-field-meta">
+          <span class="aq-cluster">
             <span class="aq-field-label">{opt.label}</span>
-            {#if opt.description}
-              <span class="aq-field-desc">{opt.description}</span>
+            {#if opt.badge !== undefined}
+              <Badge value={opt.badge} tone="secondary" />
             {/if}
           </span>
+          {#if opt.description}
+            <span class="aq-field-desc">{opt.description}</span>
+          {/if}
         </span>
-      </label>
-    {/each}
-  </div>
+      </span>
+    </label>
+  {/each}
 {/snippet}
 
 {#if label && layout === "stacked"}
-  <fieldset class="aq-fieldset aq-field" aria-describedby={describedBy}>
-    <legend class="aq-field-label">{label}</legend>
+  <fieldset
+    class="aq-fieldset aq-field"
+    role="radiogroup"
+    aria-labelledby={legendId}
+    aria-describedby={describedBy}
+    aria-invalid={error ? "true" : undefined}
+  >
+    <legend id={legendId} class="aq-field-label">{label}</legend>
     {#if description}
       <p id={descId} class="aq-field-desc">{description}</p>
     {/if}
-    {@render radioOptions()}
+    <div
+      class={[
+        orientation === "horizontal" ? "aq-cluster" : "aq-stack",
+        "aq-radio-list",
+      ]}
+    >
+      {@render optionItems()}
+    </div>
     {#if error}
       <p id={errId} class="aq-field-error">{error}</p>
     {/if}
   </fieldset>
 {:else if label}
-  <fieldset class="aq-fieldset" aria-describedby={describedBy}>
-    <legend class="aq-sr-only">{label}</legend>
+  <fieldset
+    class="aq-fieldset"
+    role="radiogroup"
+    aria-labelledby={legendId}
+    aria-describedby={describedBy}
+    aria-invalid={error ? "true" : undefined}
+  >
+    <legend id={legendId} class="aq-sr-only">{label}</legend>
     <div class="aq-field is-row">
       <div class="aq-field-meta">
         <span class="aq-field-label" aria-hidden="true">{label}</span>
@@ -142,19 +156,32 @@ let routeProfile = $state("transit");
         {/if}
       </div>
       <div class="aq-field-control">
-        {@render radioOptions()}
+        <div
+          class={[
+            orientation === "horizontal" ? "aq-cluster" : "aq-stack",
+            "aq-radio-list",
+          ]}
+        >
+          {@render optionItems()}
+        </div>
       </div>
     </div>
   </fieldset>
 {:else}
-  <ControlField
-    {description}
-    {error}
-    {layout}
-    descriptionId={descId}
-    errorId={errId}
-    bareWhenEmpty
-  >
-    {@render radioOptions()}
+  <ControlField {description} {error} {layout} bareWhenEmpty>
+    {#snippet children(field)}
+      <div
+        role="radiogroup"
+        aria-label={ariaLabel}
+        aria-describedby={field.describedBy}
+        aria-invalid={field.invalid}
+        class={[
+          orientation === "horizontal" ? "aq-cluster" : "aq-stack",
+          "aq-radio-list",
+        ]}
+      >
+        {@render optionItems()}
+      </div>
+    {/snippet}
   </ControlField>
 {/if}

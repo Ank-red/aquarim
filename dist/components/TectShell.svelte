@@ -10,7 +10,7 @@
 
 ```svelte
 <script>
-import { AppNav, BarTitle, TectScroll, TectShell } from "aquarim/svelte";
+import { AppNav, BarTitle, TectPane, TectShell } from "aquarim/svelte";
 let section = $state("dashboard");
 </script>
 
@@ -29,9 +29,9 @@ let section = $state("dashboard");
     />
   {/snippet}
 
-  <TectScroll id="main-content" as="main">
+  <TectPane id="main-content" as="main">
     <h1>ダッシュボード</h1>
-  </TectScroll>
+  </TectPane>
 </TectShell>
 ```
 

@@ -38,7 +38,8 @@
 ## 技術仕様（出力 HTML・ARIA・CSS クラス）
 
 - 隠し `<input type="file" class="aq-sr-only">` の `value` を選択直後にリセットするため、同一ファイルの連続再選択でも確実に `onFiles` が発火します。
-- `mode="button"` / `mode="dropzone"` の双方で `<label for="{triggerId}">` と `aria-describedby` が可視トリガーボタンに結線されます。
+- ドラッグ＆ドロップ時も `accept` 指定（MIME タイプおよび拡張子）のフィルタを自動適用します。
+- `mode="button"` / `mode="dropzone"` の双方で `<label for="{triggerId}">`・`aria-describedby`・`aria-invalid` が可視トリガーボタンに結線されます。
 
 ```html
 <div class="aq-field">
@@ -51,55 +52,32 @@
 ```
 -->
 <script lang="ts">
+  import { matchesFileAccept } from "../core/domInput.ts";
   import type { FileTriggerProps } from "../core/svelteComponentProps.ts";
   import Button from "./Button.svelte";
   import ControlField from "./ControlField.svelte";
   import Icon from "./Icon.svelte";
 
   const {
-    /** 表示モード（`"button"` = コンパクト選択ボタン、`"dropzone"` = ドラッグ＆ドロップ領域） */
     mode = "button",
-    /** 受け付ける MIME タイプ・拡張子（例: `"image/*,.json"`） */
     accept,
-    /** 複数ファイルの同時選択を許可するか */
     multiple = false,
-    /** ボタンまたはドロップゾーンに表示する主ラベル文字列 */
     buttonLabel = "ファイルを選択",
-    /** 先頭に表示するベクターアイコン名 */
     icon = "upload_file",
-    /** `mode="button"` 時のボタン視覚バリアント */
     variant = "tonal",
-    /** 無効化フラグ */
+    size = "md",
     disabled = false,
-    /** フィールド見出しラベル（可視トリガーボタンへ `<label for>` 結線） */
     label,
-    /** 補足説明テキスト（自動で `aria-describedby` 結線） */
     description,
-    /** バリデーションエラー文（自動で `data-invalid`・`aria-describedby` 結線） */
     error,
-    /** フィールド全体の並び方向（`"stacked"` / `"row"`） */
     layout = "stacked",
-    /** ファイル選択またはドロップ確定時に `File[]` を受け取るコールバック */
     onFiles,
   }: FileTriggerProps = $props();
 
-  /** コンポーネントインスタンス固有のベース ID */
-  const uid = $props.id();
-  /** 可視トリガーボタン（ドロップゾーンまたは `<Button>`）の要素 ID */
-  const triggerId = `${uid}-file-btn`;
   /** 実際の OS ファイルピッカーを起動する隠し `<input type="file">` 参照 */
   let fileInputEl = $state<HTMLInputElement | null>(null);
   /** ドロップゾーン上にファイルがドラッグホバー中かどうか（強調枠表示用） */
   let isDragOver = $state<boolean>(false);
-
-  /** 補足説明 `<p>` の要素 ID（`description` 指定時のみ生成） */
-  const descId = $derived(description ? `${uid}-desc` : undefined);
-  /** エラー `<p>` の要素 ID（`error` 指定時のみ生成） */
-  const errId = $derived(error ? `${uid}-err` : undefined);
-  /** 補足説明とエラーの ID を空白連結した `aria-describedby` 属性値 */
-  const describedBy = $derived(
-    [descId, errId].filter(Boolean).join(" ") || undefined,
-  );
 
   /** トリガー押下時に隠し `<input type="file">` のファイル選択ダイアログを起動する */
   function openPicker(): void {
@@ -107,10 +85,13 @@
     fileInputEl?.click();
   }
 
-  /** `FileList` を `multiple` 設定に応じた `File[]` へ整形し `onFiles` コールバックへ渡す */
+  /** `FileList` を `accept` と `multiple` 設定に応じてフィルタ整形し `onFiles` コールバックへ渡す */
   function emitFileList(list: FileList | null): void {
     if (!list || list.length === 0) return;
-    const files = Array.from(list).slice(0, multiple ? list.length : 1);
+    const accepted = Array.from(list).filter((file) =>
+      matchesFileAccept(file, accept),
+    );
+    const files = accepted.slice(0, multiple ? accepted.length : 1);
     if (files.length > 0) {
       onFiles?.(files);
     }
@@ -132,8 +113,15 @@
     isDragOver = true;
   }
 
-  /** ドロップゾーン外へポインタが離れた際にホバー強調状態を解除する */
-  function handleDragLeave(): void {
+  /** ドロップゾーン外へポインタが完全に離れたときのみホバー強調状態を解除する */
+  function handleDragLeave(event: DragEvent): void {
+    if (
+      event.currentTarget instanceof Node &&
+      event.relatedTarget instanceof Node &&
+      event.currentTarget.contains(event.relatedTarget)
+    ) {
+      return;
+    }
     isDragOver = false;
   }
 
@@ -146,57 +134,55 @@
   }
 </script>
 
-<ControlField
-  {label}
-  {description}
-  {error}
-  {layout}
-  htmlFor={triggerId}
-  descriptionId={descId}
-  errorId={errId}
-  bareWhenEmpty
->
-  <input
-    bind:this={fileInputEl}
-    id={`${uid}-file-input`}
-    type="file"
-    class="aq-sr-only"
-    tabindex="-1"
-    aria-hidden="true"
-    {accept}
-    {multiple}
-    {disabled}
-    onchange={handleInputChange}
-  />
-  {#if mode === "dropzone"}
-    <button
-      id={triggerId}
-      type="button"
-      class={["aq-dropzone", isDragOver && "is-dragover"]}
+<ControlField {label} {description} {error} {layout} bareWhenEmpty>
+  {#snippet children(field)}
+    <input
+      bind:this={fileInputEl}
+      id={`${field.id}-native`}
+      type="file"
+      class="aq-sr-only"
+      tabindex="-1"
+      aria-hidden="true"
+      aria-invalid={field.invalid}
+      {accept}
+      {multiple}
       {disabled}
-      data-invalid={error ? "true" : undefined}
-      aria-describedby={describedBy}
-      onclick={openPicker}
-      ondragover={handleDragOver}
-      ondragleave={handleDragLeave}
-      ondrop={handleDrop}
-    >
-      <Icon name={icon} size="1.85rem" />
-      <strong class="aq-dropzone-title">{buttonLabel}</strong>
-      <span class="aq-dropzone-hint">
-        クリックまたはドラッグ＆ドロップで追加
-      </span>
-    </button>
-  {:else}
-    <Button
-      id={triggerId}
-      {variant}
-      {icon}
-      {disabled}
-      ariaDescribedBy={describedBy}
-      onclick={openPicker}
-    >
-      {buttonLabel}
-    </Button>
-  {/if}
+      onchange={handleInputChange}
+    />
+    {#if mode === "dropzone"}
+      <button
+        id={field.id}
+        type="button"
+        class={[
+          "aq-dropzone",
+          isDragOver && "is-dragover",
+          field.invalid && "is-invalid",
+        ]}
+        {disabled}
+        aria-describedby={field.describedBy}
+        onclick={openPicker}
+        ondragover={handleDragOver}
+        ondragleave={handleDragLeave}
+        ondrop={handleDrop}
+      >
+        <Icon name={icon} size="1.85rem" />
+        <strong class="aq-dropzone-title">{buttonLabel}</strong>
+        <span class="aq-dropzone-hint">
+          クリックまたはドラッグ＆ドロップで追加
+        </span>
+      </button>
+    {:else}
+      <Button
+        id={field.id}
+        {variant}
+        {size}
+        {icon}
+        {disabled}
+        ariaDescribedBy={field.describedBy}
+        onClick={openPicker}
+      >
+        {buttonLabel}
+      </Button>
+    {/if}
+  {/snippet}
 </ControlField>

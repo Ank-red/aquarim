@@ -54,47 +54,41 @@ let memo = $state("");
     description,
     error,
     layout = "stacked",
-    oninput,
+    onInput,
+    onChange,
   } = $props();
-  const uid = $props.id();
-  const areaId = `${uid}-textarea`;
-  const descId = $derived(description ? `${uid}-desc` : undefined);
-  const errId = $derived(error ? `${uid}-err` : undefined);
-  const describedBy = $derived(
-    [descId, errId].filter(Boolean).join(" ") || undefined,
-  );
   function handleInput(event) {
     const el = event.currentTarget;
     if (el instanceof HTMLTextAreaElement) {
       value = el.value;
-      oninput?.(el.value);
+      onInput?.(el.value);
+    }
+  }
+  function handleChange(event) {
+    const el = event.currentTarget;
+    if (el instanceof HTMLTextAreaElement) {
+      value = el.value;
+      onChange?.(el.value);
     }
   }
 </script>
 
-<ControlField
-  {label}
-  {description}
-  {error}
-  {layout}
-  {required}
-  htmlFor={areaId}
-  descriptionId={descId}
-  errorId={errId}
-  bareWhenEmpty
->
-  <textarea
-    id={areaId}
-    class="aq-textarea"
-    {value}
-    {placeholder}
-    {rows}
-    {maxlength}
-    {readonly}
-    {required}
-    {disabled}
-    aria-label={label ? undefined : ariaLabel}
-    aria-describedby={describedBy}
-    aria-invalid={error ? "true" : undefined}
-    oninput={handleInput}></textarea>
+<ControlField {label} {description} {error} {layout} {required} bareWhenEmpty>
+  {#snippet children(field)}
+    <textarea
+      id={field.id}
+      class="aq-textarea"
+      {value}
+      {placeholder}
+      {rows}
+      {maxlength}
+      {readonly}
+      {required}
+      {disabled}
+      aria-label={label ? undefined : ariaLabel}
+      aria-describedby={field.describedBy}
+      aria-invalid={field.invalid}
+      oninput={handleInput}
+      onchange={handleChange}></textarea>
+  {/snippet}
 </ControlField>

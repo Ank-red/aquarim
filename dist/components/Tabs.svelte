@@ -58,7 +58,7 @@ const TAB_ITEMS = [
     activeId = $bindable(),
     ariaLabel,
     searchableHiddenPanels = true,
-    onchange,
+    onChange,
     panel,
   } = $props();
   const uid = $props.id();
@@ -76,13 +76,24 @@ const TAB_ITEMS = [
       Boolean(tabs[idx]?.disabled),
     ),
   );
+  $effect(() => {
+    if (tabs.length > 0 && resolvedActiveId && activeId !== resolvedActiveId) {
+      activeId = resolvedActiveId;
+    }
+  });
+  function resolvePanelHidden(tabId) {
+    if (tabId === resolvedActiveId) {
+      return;
+    }
+    return searchableHiddenPanels ? "until-found" : true;
+  }
   function selectTab(id, focusButton) {
     const idx = tabs.findIndex((t) => t.id === id);
     const target = tabs[idx];
     if (!target || target.disabled) return;
     if (activeId !== id) {
       activeId = id;
-      onchange?.(id);
+      onChange?.(id);
     }
     if (focusButton && tablistEl) {
       const buttons = tablistEl.querySelectorAll(".aq-tab");
@@ -95,6 +106,7 @@ const TAB_ITEMS = [
       currentIndex: index,
       itemCount: tabs.length,
       orientation: "horizontal",
+      rtl: Boolean(tablistEl?.closest('[dir="rtl"]')),
       isDisabled: (idx) => Boolean(tabs[idx]?.disabled),
     });
     const nextTab = nextIdx !== null ? tabs[nextIdx] : undefined;
@@ -114,12 +126,12 @@ const TAB_ITEMS = [
   >
     {#each tabs as tab, idx (tab.id)}
       <button
-        id="{uid}-tab-{tab.id}"
+        id="{uid}-tab-{idx}"
         type="button"
         role="tab"
         class="aq-tab"
         aria-selected={tab.id === resolvedActiveId}
-        aria-controls="{uid}-panel-{tab.id}"
+        aria-controls="{uid}-panel-{idx}"
         disabled={tab.disabled}
         tabindex={idx === activeStopIndex ? 0 : -1}
         onclick={() => selectTab(tab.id, false)}
@@ -136,17 +148,13 @@ const TAB_ITEMS = [
     {/each}
   </div>
 
-  {#each tabs as tab (tab.id)}
+  {#each tabs as tab, idx (tab.id)}
     <div
-      id="{uid}-panel-{tab.id}"
+      id="{uid}-panel-{idx}"
       role="tabpanel"
       class="aq-tabpanel"
-      aria-labelledby="{uid}-tab-{tab.id}"
-      hidden={tab.id === resolvedActiveId
-        ? undefined
-        : searchableHiddenPanels
-          ? "until-found"
-          : true}
+      aria-labelledby="{uid}-tab-{idx}"
+      hidden={resolvePanelHidden(tab.id)}
       onbeforematch={() => selectTab(tab.id, false)}
     >
       {@render panel(tab)}

@@ -48,102 +48,82 @@
 -->
 <script lang="ts">
   import type { CheckboxProps } from "../core/svelteComponentProps.ts";
+  import ControlField from "./ControlField.svelte";
 
   let {
-    /** チェック状態（`bind:checked` 双方向バインド対応） */
     checked = $bindable(false),
-    /** 不確定・一部選択状態（`bind:indeterminate` 双方向バインド対応） */
     indeterminate = $bindable(false),
-    /** 無効化フラグ */
+    required = false,
     disabled = false,
-    /** `label` 未指定時のスクリーンリーダー向けアクセシブル名 */
     ariaLabel,
-    /** チェック横（または左列）に表示する見出しラベル */
     label,
-    /** 補足説明テキスト（自動で `aria-describedby` 結線） */
     description,
-    /** バリデーションエラー文（自動で `aria-invalid`・`aria-describedby` 結線） */
     error,
-    /** フィールド全体の並び方向（`"stacked"` = チェック右にラベル、`"row"` = 左ラベル・右端チェック） */
     layout = "stacked",
-    /** チェック状態変更時のコールバック */
-    onchange,
+    onChange,
   }: CheckboxProps = $props();
 
   /** コンポーネントインスタンス固有のベース ID */
   const uid = $props.id();
-  /** `<input type="checkbox">` と `<label for>` を結ぶ一意 ID */
+  /** `stacked` 時の `<input type="checkbox">` ID */
   const inputId = `${uid}-check`;
   /** `indeterminate` プロパティ反映用の `<input>` DOM 参照 */
   let inputEl = $state<HTMLInputElement | null>(null);
 
-  /** `label`・`description`・`error` のいずれかが指定されているか（未指定時は素の `<input>` 単体で描画） */
+  /** メタ情報の有無（未指定時は素の `<input>` 単体で描画） */
   const hasMeta = $derived(Boolean(label || description || error));
-  /** 補足説明要素の ID（`description` 指定時のみ生成） */
+  /** `stacked` 時の補足説明 ID */
   const descId = $derived(description ? `${uid}-desc` : undefined);
-  /** エラー `<p>` の要素 ID（`error` 指定時のみ生成） */
+  /** `stacked` 時のエラー要素 ID */
   const errId = $derived(error ? `${uid}-err` : undefined);
-  /** 補足説明とエラーの ID を空白連結した `aria-describedby` 属性値 */
+  /** `stacked` 時の `aria-describedby` */
   const describedBy = $derived(
     [descId, errId].filter(Boolean).join(" ") || undefined,
   );
 
-  /** HTML 属性では表現できない `indeterminate`（一部選択ハイフン表示）を DOM プロパティへ同期する */
+  /** HTML 属性では表現できない `indeterminate` を DOM プロパティへ同期する */
   $effect(() => {
     if (inputEl) {
       inputEl.indeterminate = Boolean(indeterminate);
     }
   });
 
-  /** ユーザー操作によるチェック切替時に `checked` を更新し、`indeterminate` を解除して `onchange` を通知する */
+  /** ユーザー操作によるチェック切替時に `checked` を更新し、`indeterminate` を解除して `onChange` を通知する */
   function handleChange(event: Event): void {
     const el = event.currentTarget;
     if (el instanceof HTMLInputElement) {
       checked = el.checked;
       indeterminate = false;
-      onchange?.(el.checked);
+      onChange?.(el.checked);
     }
   }
 </script>
 
-{#if !hasMeta}
-  <input
-    bind:this={inputEl}
-    id={inputId}
-    type="checkbox"
-    class="aq-checkbox"
-    {checked}
-    {disabled}
-    aria-label={ariaLabel}
-    onchange={handleChange}
-  />
-{:else if layout === "row"}
-  <div class="aq-field is-row">
-    <div class="aq-field-meta">
-      {#if label}
-        <label class="aq-field-label" for={inputId}>{label}</label>
-      {/if}
-      {#if description}
-        <p id={descId} class="aq-field-desc">{description}</p>
-      {/if}
-      {#if error}
-        <p id={errId} class="aq-field-error">{error}</p>
-      {/if}
-    </div>
-    <div class="aq-field-control">
+{#if !hasMeta || layout === "row"}
+  <ControlField
+    {label}
+    {description}
+    {error}
+    layout="row"
+    {required}
+    bareWhenEmpty
+  >
+    {#snippet children(field)}
       <input
         bind:this={inputEl}
-        id={inputId}
+        id={field.id}
         type="checkbox"
         class="aq-checkbox"
         {checked}
+        {required}
         {disabled}
-        aria-describedby={describedBy}
-        aria-invalid={error ? "true" : undefined}
+        aria-label={hasMeta ? undefined : ariaLabel}
+        aria-describedby={field.describedBy}
+        aria-invalid={field.invalid}
         onchange={handleChange}
       />
-    </div>
-  </div>
+    {/snippet}
+  </ControlField>
 {:else}
   <div class="aq-field">
     <label class="aq-check-label" for={inputId}>
@@ -153,6 +133,7 @@
         type="checkbox"
         class="aq-checkbox"
         {checked}
+        {required}
         {disabled}
         aria-describedby={describedBy}
         aria-invalid={error ? "true" : undefined}
@@ -160,13 +141,18 @@
       />
       <span class="aq-field-meta">
         {#if label}
-          <span class="aq-field-label">{label}</span>
-        {/if}
-        {#if description}
-          <span id={descId} class="aq-field-desc">{description}</span>
+          <span class="aq-field-label">
+            {label}
+            {#if required}
+              <span class="aq-field-required" aria-hidden="true"> *</span>
+            {/if}
+          </span>
         {/if}
       </span>
     </label>
+    {#if description}
+      <p id={descId} class="aq-field-desc">{description}</p>
+    {/if}
     {#if error}
       <p id={errId} class="aq-field-error">{error}</p>
     {/if}

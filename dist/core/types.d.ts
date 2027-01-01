@@ -196,10 +196,21 @@ export interface FieldMetaProps {
   /** フィールド全体の並び方向（既定はコントロール種別ごとに最適化: 入力系 `"stacked"` / Switch `"row"`） */
   readonly layout?: FieldLayout;
 }
+/** `ControlField` が子コントロールスニペットへ供給する自動採番アクセシビリティ結線情報 */
+export interface ControlFieldContext {
+  /** 対象コントロールに付与する一意 `id`（`<label for>` の参照先） */
+  readonly id: string;
+  /** ラベル要素自体の `id`（`role="radiogroup"` 等の `aria-labelledby` 参照用） */
+  readonly labelId: string | undefined;
+  /** 補足説明とエラーの ID を空白連結した `aria-describedby` 属性値 */
+  readonly describedBy: string | undefined;
+  /** エラー存在時の `aria-invalid` 属性値（`"true"` または `undefined`） */
+  readonly invalid: "true" | undefined;
+}
 /** `Select` コンポーネントで選択可能なプリミティブ値型 */
 export type SelectValue = string | number;
-/** `Select` コンポーネントの選択肢アイテム */
-export interface SelectOption<T extends SelectValue = SelectValue> {
+/** 選択コントロール群（`Select` / `RadioGroup` / `SegmentedButton`）共通の選択肢アイテム構造 */
+export interface ChoiceOption<T extends SelectValue = string> {
   /** 選択値 */
   readonly value: T;
   /** 表示ラベル */
@@ -208,37 +219,17 @@ export interface SelectOption<T extends SelectValue = SelectValue> {
   readonly description?: string;
   /** 任意の先頭アイコン名 */
   readonly icon?: string;
-  /** 任意の末尾バッジ文字列 */
-  readonly badge?: string;
+  /** 任意の末尾バッジ表記 */
+  readonly badge?: string | number;
   /** 選択不可フラグ */
   readonly disabled?: boolean;
 }
+/** `Select` コンポーネントの選択肢アイテム */
+export type SelectOption<T extends SelectValue = SelectValue> = ChoiceOption<T>;
 /** `SegmentedButton` の選択肢アイテム */
-export interface SegmentedItem<T extends string = string> {
-  /** 識別値 */
-  readonly value: T;
-  /** 表示ラベル */
-  readonly label: string;
-  /** 任意のアイコン名 */
-  readonly icon?: string;
-  /** 任意の件数・状態バッジ */
-  readonly badge?: string | number;
-  /** 無効化フラグ */
-  readonly disabled?: boolean;
-}
+export type SegmentedItem<T extends string = string> = ChoiceOption<T>;
 /** `RadioGroup` の選択肢アイテム */
-export interface RadioOption<T extends string = string> {
-  /** 選択値 */
-  readonly value: T;
-  /** 表示ラベル */
-  readonly label: string;
-  /** 補足説明 */
-  readonly description?: string;
-  /** 任意のアイコン名 */
-  readonly icon?: string;
-  /** 無効化フラグ */
-  readonly disabled?: boolean;
-}
+export type RadioOption<T extends string = string> = ChoiceOption<T>;
 /** `Tabs` のタブ定義 */
 export interface TabItem<T extends string = string> {
   /** タブ識別子 */

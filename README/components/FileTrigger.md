@@ -43,11 +43,12 @@
 | 名前          | 型                        | 既定値             | 説明                                                                                                |
 | :------------ | :------------------------ | :----------------- | :-------------------------------------------------------------------------------------------------- |
 | `mode`        | `"button" \| "dropzone"`  | `"button"`         | 表示モード（`"button"` = コンパクトボタン選択、`"dropzone"` = ドラッグ＆ドロップ領域）              |
-| `accept`      | `string`                  | `undefined`        | 許可する MIME タイプ・拡張子（例: `"image/*,.json"`）                                               |
+| `accept`      | `string`                  | `undefined`        | 許可する MIME タイプ・拡張子（例: `"image/*,.json"`、ドロップ時もフィルタ適用）                     |
 | `multiple`    | `boolean`                 | `false`            | 複数ファイル選択を許可するか                                                                        |
 | `buttonLabel` | `string`                  | `"ファイルを選択"` | トリガーボタンまたはドロップゾーンの主ラベル                                                        |
 | `icon`        | `string`                  | `"upload_file"`    | 先頭アイコン名                                                                                      |
 | `variant`     | `ButtonVariant`           | `"tonal"`          | ボタンバリアント（`mode="button"` 時）                                                              |
+| `size`        | `ControlSize`             | `"md"`             | ボタンのサイズ段階（`mode="button"` 時）                                                            |
 | `disabled`    | `boolean`                 | `false`            | 無効化フラグ                                                                                        |
 | `onFiles`     | `(files: File[]) => void` | `undefined`        | ファイル選択・ドロップ確定時のコールバック                                                          |
 | `label`       | `string`                  | `undefined`        | ラベル文字列（指定時は `<label>` または `aria-labelledby` を自動結線）                              |
@@ -58,7 +59,8 @@
 ## 技術仕様（出力 HTML・ARIA・CSS クラス）
 
 - 隠し `<input type="file" class="aq-sr-only">` の `value` を選択直後にリセットするため、同一ファイルの連続再選択でも確実に `onFiles` が発火します。
-- `mode="button"` / `mode="dropzone"` の双方で `<label for="{triggerId}">` と `aria-describedby` が可視トリガーボタンに結線されます。
+- ドラッグ＆ドロップ時も `accept` 指定（MIME タイプおよび拡張子）のフィルタを自動適用します。
+- `mode="button"` / `mode="dropzone"` の双方で `<label for="{triggerId}">`・`aria-describedby`・`aria-invalid` が可視トリガーボタンに結線されます。
 
 ```html
 <div class="aq-field">

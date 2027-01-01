@@ -1,6 +1,6 @@
 <!--
 @component
-単位表記（`unit`）、最小・最大値クランプ付きの `±` ステッパーボタン、および桁ずれしない等幅数字（`tabular-nums`）を備えた数値入力コントロールです。
+単位表記（`unit`）、最小・最大値クランプ付きの `±` ステッパーボタン、および桁ずれしない等幅数字（`tabular-nums`）を備えた数値入力コントロールです。キー入力途中は桁入力を妨げず、確定時（`change`）とステッパー操作時に上下限へ安全にクランプします。
 
 @category control
 @when 単位表示・上下限クランプ・`±` ステッパー付きの数値入力
@@ -27,7 +27,7 @@ let workers = $state(8);
 
 ## 技術仕様（出力 HTML・ARIA・CSS クラス）
 
-- ブラウザ固有の不揃いなネイティブスピンボタンを CSS で非表示にし、タッチ操作しやすい `<IconButton size="sm">` ステッパーに統一しています。
+- ブラウザ固有の不揃いなネイティブスピンボタンを CSS で非表示にし、タッチ操作しやすい `<Button size="sm">` ステッパーに統一しています。
 
 ```html
 <div class="aq-input-box has-trailing">
@@ -41,109 +41,183 @@ let workers = $state(8);
 ```
 -->
 <script>
+  import { isImeComposing } from "../core/domInput.js";
+  import Button from "./Button.svelte";
   import ControlField from "./ControlField.svelte";
-  import IconButton from "./IconButton.svelte";
   let {
     value = $bindable(0),
     min,
     max,
     step = 1,
+    placeholder,
     unit,
     showSteppers = true,
+    readonly = false,
+    required = false,
     disabled = false,
     ariaLabel,
     label,
     description,
     error,
     layout = "stacked",
-    onchange,
+    onInput,
+    onChange,
   } = $props();
-  const uid = $props.id();
-  const inputId = `${uid}-num`;
-  const descId = $derived(description ? `${uid}-desc` : undefined);
-  const errId = $derived(error ? `${uid}-err` : undefined);
-  const describedBy = $derived(
-    [descId, errId].filter(Boolean).join(" ") || undefined,
-  );
+  let inputEl = $state(null);
   function clampNumber(next) {
+    const hasMin = typeof min === "number" && Number.isFinite(min);
+    const hasMax = typeof max === "number" && Number.isFinite(max);
+    let lower = hasMin ? min : undefined;
+    let upper = hasMax ? max : undefined;
+    if (lower !== undefined && upper !== undefined && lower > upper) {
+      [lower, upper] = [upper, lower];
+    }
     let resolved = next;
-    if (typeof min === "number" && Number.isFinite(min)) {
-      resolved = Math.max(min, resolved);
+    if (typeof step === "number" && Number.isFinite(step) && step > 0) {
+      const anchor = lower ?? 0;
+      const steps = Math.round(
+        Number(((resolved - anchor) / step).toPrecision(12)),
+      );
+      resolved = anchor + steps * step;
     }
-    if (typeof max === "number" && Number.isFinite(max)) {
-      resolved = Math.min(max, resolved);
+    if (lower !== undefined) {
+      resolved = Math.max(lower, resolved);
     }
-    return Number(resolved.toFixed(6));
+    if (upper !== undefined) {
+      resolved = Math.min(upper, resolved);
+    }
+    const rounded = Number(resolved.toFixed(6));
+    return rounded === 0 ? 0 : rounded;
   }
-  function commitValue(next) {
+  function syncInputDomValue(clamped) {
+    if (
+      inputEl &&
+      (inputEl.validity?.badInput || String(inputEl.value) !== String(clamped))
+    ) {
+      inputEl.value = String(clamped);
+    }
+  }
+  function commitClamped(next) {
     if (!Number.isFinite(next)) return;
     const clamped = clampNumber(next);
-    if (value !== clamped) {
-      value = clamped;
-      onchange?.(clamped);
+    const changed = value !== clamped;
+    value = clamped;
+    syncInputDomValue(clamped);
+    if (changed) {
+      onChange?.(clamped);
     }
   }
   function stepBy(direction) {
-    if (disabled) return;
+    if (disabled || readonly) return;
     const safeStep = Number.isFinite(step) && step > 0 ? step : 1;
-    commitValue((Number.isFinite(value) ? value : 0) + safeStep * direction);
+    const base = Number.isFinite(value) ? value : 0;
+    const clamped = clampNumber(base + safeStep * direction);
+    const changed = value !== clamped;
+    value = clamped;
+    syncInputDomValue(clamped);
+    if (changed) {
+      onInput?.(clamped);
+      onChange?.(clamped);
+    }
   }
   function handleInput(event) {
     const el = event.currentTarget;
-    if (el instanceof HTMLInputElement && el.value.trim() !== "") {
-      const parsed = Number(el.value);
-      if (Number.isFinite(parsed)) {
-        commitValue(parsed);
+    if (!(el instanceof HTMLInputElement)) return;
+    const trimmed = String(el.value ?? "").trim();
+    if (
+      trimmed === "" ||
+      trimmed === "-" ||
+      trimmed === "+" ||
+      trimmed.endsWith(".")
+    ) {
+      return;
+    }
+    const parsed = Number(trimmed);
+    if (Object.is(parsed, -0)) {
+      return;
+    }
+    if (Number.isFinite(parsed) && value !== parsed) {
+      value = parsed;
+      onInput?.(parsed);
+    }
+  }
+  function finalizeElementValue(el) {
+    const trimmed = String(el.value ?? "").trim();
+    if (trimmed === "") {
+      if (el.validity?.badInput) {
+        commitClamped(Number.isFinite(value) ? value : 0);
+        return;
+      }
+      commitClamped(0);
+      return;
+    }
+    const parsed = Number(trimmed);
+    if (Number.isFinite(parsed)) {
+      commitClamped(parsed);
+    } else {
+      commitClamped(Number.isFinite(value) ? value : 0);
+    }
+  }
+  function handleChange(event) {
+    const el = event.currentTarget;
+    if (el instanceof HTMLInputElement) {
+      finalizeElementValue(el);
+    }
+  }
+  function handleKeyDown(event) {
+    if (event.key === "Enter" && !isImeComposing(event)) {
+      const el = event.currentTarget;
+      if (el instanceof HTMLInputElement) {
+        finalizeElementValue(el);
       }
     }
   }
 </script>
 
-<ControlField
-  {label}
-  {description}
-  {error}
-  {layout}
-  htmlFor={inputId}
-  descriptionId={descId}
-  errorId={errId}
-  bareWhenEmpty
->
-  <div class={["aq-input-box", showSteppers && "has-trailing"]}>
-    <input
-      id={inputId}
-      class="aq-input aq-tabular"
-      type="number"
-      {value}
-      {min}
-      {max}
-      {step}
-      {disabled}
-      aria-label={label ? undefined : ariaLabel}
-      aria-describedby={describedBy}
-      aria-invalid={error ? "true" : undefined}
-      oninput={handleInput}
-    />
-    {#if unit}
-      <span class="aq-muted aq-mono aq-number-unit">{unit}</span>
-    {/if}
-    {#if showSteppers}
-      <div class="aq-cluster aq-number-steppers">
-        <IconButton
-          icon="remove"
-          size="sm"
-          ariaLabel="値を減らす"
-          disabled={disabled || (typeof min === "number" && value <= min)}
-          onclick={() => stepBy(-1)}
-        />
-        <IconButton
-          icon="add"
-          size="sm"
-          ariaLabel="値を増やす"
-          disabled={disabled || (typeof max === "number" && value >= max)}
-          onclick={() => stepBy(1)}
-        />
-      </div>
-    {/if}
-  </div>
+<ControlField {label} {description} {error} {layout} {required} bareWhenEmpty>
+  {#snippet children(field)}
+    <div class={["aq-input-box", showSteppers && !readonly && "has-trailing"]}>
+      <input
+        bind:this={inputEl}
+        id={field.id}
+        class="aq-input aq-tabular"
+        type="number"
+        {value}
+        {min}
+        {max}
+        {step}
+        {placeholder}
+        {readonly}
+        {required}
+        {disabled}
+        aria-label={label ? undefined : ariaLabel}
+        aria-describedby={field.describedBy}
+        aria-invalid={field.invalid}
+        oninput={handleInput}
+        onchange={handleChange}
+        onkeydown={handleKeyDown}
+      />
+      {#if unit}
+        <span class="aq-muted aq-mono aq-number-unit">{unit}</span>
+      {/if}
+      {#if showSteppers && !readonly}
+        <div class="aq-cluster aq-number-steppers">
+          <Button
+            icon="remove"
+            size="sm"
+            ariaLabel="値を減らす"
+            disabled={disabled || (typeof min === "number" && value <= min)}
+            onClick={() => stepBy(-1)}
+          />
+          <Button
+            icon="add"
+            size="sm"
+            ariaLabel="値を増やす"
+            disabled={disabled || (typeof max === "number" && value >= max)}
+            onClick={() => stepBy(1)}
+          />
+        </div>
+      {/if}
+    </div>
+  {/snippet}
 </ControlField>

@@ -57,16 +57,9 @@ let themeMode = $state("system");
     description,
     error,
     layout = "stacked",
-    onchange,
+    onChange,
   } = $props();
-  const uid = $props.id();
   let groupEl = $state(null);
-  const labelId = $derived(label ? `${uid}-label` : undefined);
-  const descId = $derived(description ? `${uid}-desc` : undefined);
-  const errId = $derived(error ? `${uid}-err` : undefined);
-  const describedBy = $derived(
-    [descId, errId].filter(Boolean).join(" ") || undefined,
-  );
   const selectedIndex = $derived(
     options.findIndex((item) => item.value === value),
   );
@@ -82,7 +75,7 @@ let themeMode = $state("system");
     if (!target || disabled || target.disabled) return;
     if (value !== target.value) {
       value = target.value;
-      onchange?.(target.value);
+      onChange?.(target.value);
     }
     if (moveFocus && groupEl) {
       const buttons = groupEl.querySelectorAll(".aq-segmented-item");
@@ -95,6 +88,7 @@ let themeMode = $state("system");
       currentIndex: index,
       itemCount: options.length,
       orientation: "horizontal",
+      rtl: Boolean(groupEl?.closest('[dir="rtl"]')),
       isDisabled: (idx) => disabled || Boolean(options[idx]?.disabled),
     });
     if (nextIdx !== null) {
@@ -104,50 +98,44 @@ let themeMode = $state("system");
   }
 </script>
 
-<ControlField
-  {label}
-  {description}
-  {error}
-  {layout}
-  {labelId}
-  descriptionId={descId}
-  errorId={errId}
-  bareWhenEmpty
->
-  <div
-    bind:this={groupEl}
-    class="aq-segmented"
-    role="radiogroup"
-    aria-labelledby={labelId}
-    aria-label={labelId ? undefined : ariaLabel}
-    aria-describedby={describedBy}
-  >
-    {#each options as item, idx (item.value)}
-      <button
-        type="button"
-        role="radio"
-        class={[
-          "aq-btn",
-          "aq-segmented-item",
-          size === "sm" && "is-sm",
-          size === "lg" && "is-lg",
-        ]}
-        aria-checked={item.value === value}
-        disabled={disabled || Boolean(item.disabled)}
-        tabindex={idx === activeStopIndex ? 0 : -1}
-        onclick={() => selectAt(idx, false)}
-        onkeydown={(e) => handleKeyDown(e, idx)}
-      >
-        {#if item.value === value}
-          <Icon name="check" size="1rem" />
-        {:else if item.icon}
-          <Icon name={item.icon} size="1rem" />
-        {/if}
-        <span class="aq-btn-label">{item.label}</span>
-        {#if item.badge !== undefined}
-          <Badge value={item.badge} />
-        {/if}
-      </button>
-    {/each}
-  </div>
+<ControlField {label} {description} {error} {layout} groupLabel bareWhenEmpty>
+  {#snippet children(field)}
+    <div
+      bind:this={groupEl}
+      class="aq-segmented"
+      role="radiogroup"
+      aria-labelledby={field.labelId}
+      aria-label={field.labelId ? undefined : ariaLabel}
+      aria-describedby={field.describedBy}
+      aria-invalid={field.invalid}
+    >
+      {#each options as item, idx (item.value)}
+        <button
+          type="button"
+          role="radio"
+          class={[
+            "aq-btn",
+            "aq-segmented-item",
+            size === "sm" && "is-sm",
+            size === "lg" && "is-lg",
+          ]}
+          aria-checked={item.value === value}
+          disabled={disabled || Boolean(item.disabled)}
+          tabindex={idx === activeStopIndex ? 0 : -1}
+          onclick={() => selectAt(idx, false)}
+          onkeydown={(e) => handleKeyDown(e, idx)}
+        >
+          {#if item.value === value}
+            <Icon name="check" size="1rem" />
+          {:else if item.icon}
+            <Icon name={item.icon} size="1rem" />
+          {/if}
+          <span class="aq-btn-label">{item.label}</span>
+          {#if item.badge !== undefined}
+            <Badge value={item.badge} />
+          {/if}
+        </button>
+      {/each}
+    </div>
+  {/snippet}
 </ControlField>

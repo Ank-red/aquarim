@@ -4,7 +4,7 @@
 
 > 本ページはソースコード内の `<!-- @component -->` コメントおよび `svelteComponentProps.ts` の JSDoc から自動生成されます。
 
-関連する情報やフォーム群をまとめるサーフェスカードです。3 種類の視覚バリアント（`outlined`, `filled`, `elevated`）に加え、ヘッダー（アイコン・見出しレベル指定・サブタイトル・右端アクション）とフッター領域を備えています。
+関連する情報やフォーム群をまとめるサーフェスカードです。3 種類の視覚バリアント（`outlined`, `filled`, `elevated`）に加え、`Dialog` / `Drawer` と対称なヘッダー（アイコン・見出しレベル指定・サブタイトル・右端アクション）・ボディ（`flush` 対応）・フッターの 2 層モデルを備えています。
 
 ## 基本的な使い方
 
@@ -44,6 +44,7 @@
 | `title`         | `string`                               | `undefined`  | カード見出しテキスト（省略可）                                                                      |
 | `subtitle`      | `string`                               | `undefined`  | カード補足サブタイトル（省略可）                                                                    |
 | `icon`          | `string`                               | `undefined`  | 見出し先頭アイコン名                                                                                |
+| `flush`         | `boolean`                              | `false`      | 本文領域の余白・ギャップをゼロにしてテーブル等を直置きするか                                        |
 | `headerActions` | `Snippet`                              | `undefined`  | 見出し右端のアクション領域スニペット                                                                |
 | `children`      | `Snippet`                              | **必須**     | カード本文スニペット                                                                                |
 | `footer`        | `Snippet`                              | `undefined`  | カード下部フッタースニペット                                                                        |
@@ -55,7 +56,7 @@
 ```html
 <section class="aq-card" data-variant="outlined">
   <div class="aq-card-header">...</div>
-  <div class="aq-stack">...</div>
+  <div class="aq-card-body [is-flush]">...</div>
   <div class="aq-card-footer">...</div>
 </section>
 ```

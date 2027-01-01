@@ -119,20 +119,25 @@ function solveOklabLightnessForLuminance(chroma, hueDeg, targetY) {
   return oklchToLinearRgb(mid, chroma, hueDeg);
 }
 export function toneToHex(hueDeg, targetChroma, tone) {
-  const clampedTone = Math.min(100, Math.max(0, tone));
+  const safeHue = Number.isFinite(hueDeg) ? ((hueDeg % 360) + 360) % 360 : 0;
+  const safeChroma = Number.isFinite(targetChroma)
+    ? Math.max(0, targetChroma)
+    : 0;
+  const safeTone = Number.isFinite(tone) ? tone : 50;
+  const clampedTone = Math.min(100, Math.max(0, safeTone));
   if (clampedTone <= 0.01) return "#000000";
   if (clampedTone >= 99.99) return "#ffffff";
   const targetY = toneToLuminance(clampedTone);
-  const direct = solveOklabLightnessForLuminance(targetChroma, hueDeg, targetY);
+  const direct = solveOklabLightnessForLuminance(safeChroma, safeHue, targetY);
   if (isInSrgbGamut(direct)) {
     return linearRgbToHex(direct);
   }
   let lowC = 0;
-  let highC = targetChroma;
-  let best = solveOklabLightnessForLuminance(0, hueDeg, targetY);
+  let highC = safeChroma;
+  let best = solveOklabLightnessForLuminance(0, safeHue, targetY);
   for (let i = 0; i < 16; i += 1) {
     const midC = (lowC + highC) * 0.5;
-    const candidate = solveOklabLightnessForLuminance(midC, hueDeg, targetY);
+    const candidate = solveOklabLightnessForLuminance(midC, safeHue, targetY);
     if (isInSrgbGamut(candidate)) {
       best = candidate;
       lowC = midC;
@@ -143,9 +148,11 @@ export function toneToHex(hueDeg, targetChroma, tone) {
   return linearRgbToHex(best);
 }
 export function harmonizeHue(baseHueDeg, seedHueDeg) {
-  const rawDiff = ((((seedHueDeg - baseHueDeg) % 360) + 540) % 360) - 180;
+  const safeBase = Number.isFinite(baseHueDeg) ? baseHueDeg : 0;
+  const safeSeed = Number.isFinite(seedHueDeg) ? seedHueDeg : safeBase;
+  const rawDiff = ((((safeSeed - safeBase) % 360) + 540) % 360) - 180;
   const shift = Math.max(-15, Math.min(15, rawDiff * 0.35));
-  return (((baseHueDeg + shift) % 360) + 360) % 360;
+  return (((safeBase + shift) % 360) + 360) % 360;
 }
 function buildPaletteSpec(options) {
   const seed = hexToLinearRgb(options.seedColor);
@@ -207,7 +214,9 @@ function buildAccentFour(hue, chroma, mode, contrastOffset) {
   };
 }
 function buildSingleModeRoles(spec, mode, contrastLevel) {
-  const c = Math.max(-1, Math.min(1, contrastLevel));
+  const c = Number.isFinite(contrastLevel)
+    ? Math.max(-1, Math.min(1, contrastLevel))
+    : 0;
   const primary = buildAccentFour(spec.primaryHue, spec.primaryChroma, mode, c);
   const secondary = buildAccentFour(
     spec.secondaryHue,
@@ -403,10 +412,18 @@ export function toCssTokenMap(pair) {
   }
   return map;
 }
+function sanitizeCssSelector(selector) {
+  const trimmed = selector.trim();
+  if (!trimmed || /[{}<>;@\\/\r\n]/.test(trimmed)) {
+    return ":root";
+  }
+  return trimmed;
+}
 export function buildThemeStyleText(
   input = DEFAULT_SEED_COLOR,
   selector = ":root",
 ) {
+  const safeSelector = sanitizeCssSelector(selector);
   const pair = generateM3ColorPair(input);
   const tokens = toCssTokenMap(pair);
   const declarations = Object.entries(tokens).map(
@@ -414,7 +431,7 @@ export function buildThemeStyleText(
   ).join(`
 `);
   return `@layer tokens {
-${selector} {
+${safeSelector} {
 ${declarations}
 }
 }`;

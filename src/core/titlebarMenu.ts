@@ -1,5 +1,9 @@
 /** アプリケーションメニューバーの開閉・キーボード移動・ショートカット照合ロジック */
-import { isEditableTarget } from "./domInput.ts";
+import { isEditableTarget, isImeComposing } from "./domInput.ts";
+import {
+  resolveActiveTabStopIndex,
+  resolveRovingKeyIndex,
+} from "./rovingFocus.ts";
 import type {
   MenuActionItem,
   MenuEntry,
@@ -93,23 +97,15 @@ export function resolveTabbableMenuId(
   openMenuId: string | null,
   preferredMenuId: string | null,
 ): string | null {
-  const enabledMenus = menus.filter((menu) => !menu.disabled);
-  if (enabledMenus.length === 0) {
-    return null;
-  }
-  if (
-    openMenuId !== null &&
-    enabledMenus.some((menu) => menu.id === openMenuId)
-  ) {
-    return openMenuId;
-  }
-  if (
-    preferredMenuId !== null &&
-    enabledMenus.some((menu) => menu.id === preferredMenuId)
-  ) {
-    return preferredMenuId;
-  }
-  return enabledMenus[0]?.id ?? null;
+  const targetId = openMenuId ?? preferredMenuId;
+  const preferredIdx =
+    targetId !== null ? menus.findIndex((m) => m.id === targetId) : -1;
+  const resolvedIdx = resolveActiveTabStopIndex(
+    menus.length,
+    preferredIdx,
+    (idx) => Boolean(menus[idx]?.disabled),
+  );
+  return resolvedIdx >= 0 ? (menus[resolvedIdx]?.id ?? null) : null;
 }
 
 /** 有効なメニューの中から前後へ循環移動した次のメニュー ID を返す */
@@ -118,18 +114,15 @@ export function resolveAdjacentMenuId(
   currentMenuId: string,
   delta: -1 | 1,
 ): string | null {
-  const enabledMenus = menus.filter((menu) => !menu.disabled);
-  if (enabledMenus.length === 0) {
-    return null;
-  }
-  const currentIndex = enabledMenus.findIndex(
-    (menu) => menu.id === currentMenuId,
-  );
-  const nextIndex =
-    currentIndex < 0
-      ? 0
-      : (currentIndex + delta + enabledMenus.length) % enabledMenus.length;
-  return enabledMenus[nextIndex]?.id ?? null;
+  const currentIndex = menus.findIndex((m) => m.id === currentMenuId);
+  const nextIndex = resolveRovingKeyIndex({
+    key: delta > 0 ? "ArrowRight" : "ArrowLeft",
+    currentIndex,
+    itemCount: menus.length,
+    orientation: "horizontal",
+    isDisabled: (idx) => Boolean(menus[idx]?.disabled),
+  });
+  return nextIndex !== null ? (menus[nextIndex]?.id ?? null) : null;
 }
 
 /** ドロップダウン内キーボード操作に対応する次のフォーカス位置を計算する */
@@ -138,21 +131,12 @@ export function resolveDropdownFocusIndex(
   activeIndex: number,
   itemCount: number,
 ): number | null {
-  if (itemCount <= 0) {
-    return null;
-  }
-  switch (key) {
-    case "ArrowDown":
-      return activeIndex < 0 ? 0 : (activeIndex + 1) % itemCount;
-    case "ArrowUp":
-      return activeIndex <= 0 ? itemCount - 1 : activeIndex - 1;
-    case "Home":
-      return 0;
-    case "End":
-      return itemCount - 1;
-    default:
-      return null;
-  }
+  return resolveRovingKeyIndex({
+    key,
+    currentIndex: activeIndex,
+    itemCount,
+    orientation: "vertical",
+  });
 }
 
 /** メニュートリガー上のキーボード操作種別 */
@@ -171,6 +155,8 @@ export function resolveMenuTriggerKeyAction(
 ): MenuTriggerKeyAction | null {
   switch (key) {
     case "ArrowDown":
+    case "Enter":
+    case " ":
       return { type: "open-item", position: "first" };
     case "ArrowUp":
       return { type: "open-item", position: "last" };
@@ -211,7 +197,9 @@ export interface ShortcutKeyEventLike {
   readonly shiftKey?: boolean;
   readonly altKey?: boolean;
   readonly isComposing?: boolean;
+  readonly keyCode?: number;
   readonly repeat?: boolean;
+  readonly defaultPrevented?: boolean;
   readonly target?: EventTarget | null;
 }
 
@@ -240,12 +228,30 @@ interface ParsedShortcutSpec {
   readonly key: string;
 }
 
+function extractModifierSegment(
+  trimmed: string,
+  endsWithLiteralPlus: boolean,
+): string {
+  if (trimmed === "+") return "";
+  if (endsWithLiteralPlus) {
+    return trimmed.slice(0, -1).replace(/\++$/, "");
+  }
+  return trimmed;
+}
+
 function parseShortcutSpec(shortcut: string): ParsedShortcutSpec | null {
-  const tokens = shortcut
-    .trim()
+  const trimmed = shortcut.trim();
+  if (!trimmed) return null;
+
+  const endsWithLiteralPlus = trimmed === "+" || trimmed.endsWith("++");
+  const modPart = extractModifierSegment(trimmed, endsWithLiteralPlus);
+  const tokens = modPart
     .split("+")
     .map((t) => t.trim())
     .filter((t) => t.length > 0);
+  if (endsWithLiteralPlus) {
+    tokens.push("+");
+  }
   if (tokens.length === 0) return null;
 
   let primaryMod = false;
@@ -269,20 +275,32 @@ function parseShortcutSpec(shortcut: string): ParsedShortcutSpec | null {
   return key ? { primaryMod, alt, shift, key } : null;
 }
 
-/** キーボードイベントがメニューショートカット表記（例: `"Ctrl+,"`, `"F1"`）と一致するか判定する */
+/** キーボードイベントがメニューショートカット表記（例: `"Ctrl+,"`, `"Ctrl++"`, `"?"`, `"F1"`）と一致するか判定する */
 export function matchesMenuShortcut(
   event: ShortcutKeyEventLike,
   shortcut: string,
 ): boolean {
-  if (event.isComposing || event.repeat) return false;
+  if (event.defaultPrevented || isImeComposing(event) || event.repeat) {
+    return false;
+  }
   const spec = parseShortcutSpec(shortcut);
   if (!spec) return false;
 
   const hasPrimaryMod = Boolean(event.ctrlKey || event.metaKey);
+  const allowImplicitShiftForSymbol =
+    !spec.primaryMod &&
+    !spec.alt &&
+    !spec.shift &&
+    spec.key.length === 1 &&
+    !/[a-z0-9 ]/i.test(spec.key);
+  const shiftMatches =
+    Boolean(event.shiftKey) === spec.shift ||
+    (allowImplicitShiftForSymbol && Boolean(event.shiftKey));
+
   if (
     hasPrimaryMod !== spec.primaryMod ||
     Boolean(event.altKey) !== spec.alt ||
-    Boolean(event.shiftKey) !== spec.shift
+    !shiftMatches
   ) {
     return false;
   }

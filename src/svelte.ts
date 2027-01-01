@@ -22,27 +22,23 @@ export { default as Card } from "./components/Card.svelte";
 export { default as Checkbox } from "./components/Checkbox.svelte";
 export { default as Chip } from "./components/Chip.svelte";
 export { default as ControlField } from "./components/ControlField.svelte";
-export { default as ControlRow } from "./components/ControlRow.svelte";
 export { default as DataTable } from "./components/DataTable.svelte";
 export { default as Dialog } from "./components/Dialog.svelte";
 export { default as Drawer } from "./components/Drawer.svelte";
 export { default as FileTrigger } from "./components/FileTrigger.svelte";
 export { default as Icon } from "./components/Icon.svelte";
-export { default as IconButton } from "./components/IconButton.svelte";
 export { default as Menu } from "./components/Menu.svelte";
 export { default as NumberInput } from "./components/NumberInput.svelte";
 export { default as Progress } from "./components/Progress.svelte";
 export { default as RadioGroup } from "./components/RadioGroup.svelte";
-export { default as SearchInput } from "./components/SearchInput.svelte";
 export { default as SegmentedButton } from "./components/SegmentedButton.svelte";
 export { default as Select } from "./components/Select.svelte";
 export { default as SettingsDialog } from "./components/SettingsDialog.svelte";
 export { default as Slider } from "./components/Slider.svelte";
 export { default as Switch } from "./components/Switch.svelte";
 export { default as Tabs } from "./components/Tabs.svelte";
-export { default as TectConsole } from "./components/TectConsole.svelte";
 export { default as TectLayout } from "./components/TectLayout.svelte";
-export { default as TectScroll } from "./components/TectScroll.svelte";
+export { default as TectPane } from "./components/TectPane.svelte";
 export { default as TectShell } from "./components/TectShell.svelte";
 export { default as TectStage } from "./components/TectStage.svelte";
 export { default as TextArea } from "./components/TextArea.svelte";
@@ -63,27 +59,23 @@ export type {
   CheckboxProps,
   ChipProps,
   ControlFieldProps,
-  ControlRowProps,
   DataTableProps,
   DialogProps,
   DrawerProps,
   FileTriggerProps,
-  IconButtonProps,
   IconProps,
   MenuProps,
   NumberInputProps,
   ProgressProps,
   RadioGroupProps,
-  SearchInputProps,
   SegmentedButtonProps,
   SelectProps,
   SettingsDialogProps,
   SliderProps,
   SwitchProps,
   TabsProps,
-  TectConsoleProps,
   TectLayoutProps,
-  TectScrollProps,
+  TectPaneProps,
   TectShellProps,
   TectStageProps,
   TextAreaProps,
@@ -99,6 +91,8 @@ export type {
   AppNavLayout,
   ButtonVariant,
   CaptionControlsVisibility,
+  ChoiceOption,
+  ControlFieldContext,
   ControlSize,
   DataTableColumn,
   DensityMode,

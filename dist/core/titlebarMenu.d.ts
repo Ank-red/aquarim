@@ -86,10 +86,12 @@ export interface ShortcutKeyEventLike {
   readonly shiftKey?: boolean;
   readonly altKey?: boolean;
   readonly isComposing?: boolean;
+  readonly keyCode?: number;
   readonly repeat?: boolean;
+  readonly defaultPrevented?: boolean;
   readonly target?: EventTarget | null;
 }
-/** キーボードイベントがメニューショートカット表記（例: `"Ctrl+,"`, `"F1"`）と一致するか判定する */
+/** キーボードイベントがメニューショートカット表記（例: `"Ctrl+,"`, `"Ctrl++"`, `"?"`, `"F1"`）と一致するか判定する */
 export declare function matchesMenuShortcut(
   event: ShortcutKeyEventLike,
   shortcut: string,

@@ -34,6 +34,8 @@ interface TimerRecord {
   startedAt: number;
 }
 
+const MAX_SAFE_TIMEOUT_MS = 2_147_483_647;
+
 /** トースト通知キューとタイマー一時停止・再開を管理する Runes 状態クラス */
 export class ToastState implements ToastStoreLike {
   /** 現在表示中のトースト一覧 */
@@ -49,7 +51,11 @@ export class ToastState implements ToastStoreLike {
   private seq = 0;
 
   constructor(options?: { readonly maxVisible?: number }) {
-    this.maxVisible = Math.max(1, options?.maxVisible ?? 5);
+    const rawMax = options?.maxVisible;
+    this.maxVisible =
+      typeof rawMax === "number" && Number.isFinite(rawMax)
+        ? Math.max(1, Math.trunc(rawMax))
+        : 5;
   }
 
   /** 新しいトースト通知を追加し、採番された ID を返す */
@@ -58,7 +64,11 @@ export class ToastState implements ToastStoreLike {
     const id = input.id ?? `aq-toast-${this.seq}`;
     this.clearTimer(id);
 
-    const durationMs = input.durationMs ?? 5000;
+    const rawDuration = input.durationMs ?? 5000;
+    const durationMs =
+      Number.isFinite(rawDuration) && rawDuration > 0
+        ? Math.min(Math.trunc(rawDuration), MAX_SAFE_TIMEOUT_MS)
+        : 0;
     const nextItem: ToastItem = {
       id,
       message: input.message,

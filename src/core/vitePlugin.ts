@@ -1,5 +1,5 @@
 /**
- * `aquarim/vite` — アイコンオンデマンド仮想辞書生成およびゼロ FOUC テーマ `<head>` 注入 Vite プラグイン
+ * `aquarim/vite` — アイコンオンデマンド仮想辞書生成・カスタムアイコン自動登録・ゼロ FOUC テーマ注入 Vite プラグイン
  *
  * Node.js / Bun 双方の Vite ランタイムで動作するよう `Bun.` 固有 API や `vite`
  * への実行時依存を持たない構造型で提供する。
@@ -19,13 +19,16 @@ const RESOLVED_VIRTUAL_ICONS_ID = `\0${AQUARIM_VIRTUAL_ICONS_ID}`;
 
 /** `aquarimVitePlugin` の構成オプション */
 export interface AquarimVitePluginOptions {
-  /** ビルド時に追加バンドルするカスタムアイコン（`24x24` SVG `d` パス）マップ */
+  /** ビルド時に `<Icon>` レジストリへ自動登録し仮想辞書にも同梱するカスタムアイコン（`24x24` SVG `d` パス）マップ */
   readonly icons?: Readonly<Record<string, string>>;
+  /** `virtual:aquarim-icons` の出力を走査済みソース内で検出された使用アイコンのみに絞るか（既定: `false`） */
+  readonly onlyUsedIcons?: boolean;
   /** `index.html` の `<head>` に初期 HCT シードテーマ CSS をインライン注入するか */
   readonly seedTheme?: string | GenerateThemeOptions;
   /**
    * `index.html` に `<meta name="color-scheme" content="light dark">` とゼロ FOUC
-   * スクリプトを自動注入するか（既定: `true`）
+   * インライン `<script>` を自動注入するか（既定: `true`）。 Tauri v2 等の厳格な `script-src 'self'`
+   * CSP 環境では `false` を指定するか、スクリプトの SHA-256 ハッシュを許可リストへ登録すること。
    */
   readonly injectZeroFouc?: boolean;
   /** ゼロ FOUC スクリプトで使用する `localStorage` キー */
@@ -40,11 +43,37 @@ export interface AquarimVitePlugin {
   readonly enforce: "pre";
   readonly resolveId: (id: string) => string | null;
   readonly load: (id: string) => string | null;
+  readonly transform: (code: string, id: string) => string | null;
   readonly transformIndexHtml: (html: string) => string;
 }
 
+const FORBIDDEN_CUSTOM_ICON_KEYS: ReadonlySet<string> = new Set([
+  "__proto__",
+  "constructor",
+  "prototype",
+]);
+
+function normalizeCustomIconMap(
+  icons: Readonly<Record<string, string>>,
+): Record<string, string> {
+  const normalized: Record<string, string> = {};
+  for (const [name, dPath] of Object.entries(icons)) {
+    const key = name.trim().toLowerCase().replaceAll("-", "_");
+    const clean = dPath.trim();
+    if (
+      key &&
+      !FORBIDDEN_CUSTOM_ICON_KEYS.has(key) &&
+      clean &&
+      !/[<>"]/.test(clean)
+    ) {
+      normalized[key] = clean;
+    }
+  }
+  return normalized;
+}
+
 /**
- * ソースコード文字列から参照されているアイコン候補名（`icon="name"` / `<Icon name="name"`）を静的抽出する
+ * ソースコード文字列から参照されているアイコン候補名（`icon="name"` / `<Icon name="name"` 等）を静的抽出する
  *
  * @param source スキャン対象の `.svelte` / `.ts` / `.astro` ソース文字列
  * @param extraIcons 追加登録されたカスタムアイコン辞書
@@ -55,11 +84,11 @@ export function extractUsedIconPaths(
 ): Record<string, string> {
   const merged: Record<string, string> = {
     ...BUILTIN_ICON_PATHS,
-    ...extraIcons,
+    ...normalizeCustomIconMap(extraIcons),
   };
   const extracted: Record<string, string> = {};
   const attrPattern =
-    /\b(?:icon|name|startIcon|endIcon)\s*=\s*["']([a-z0-9_-]+)["']/gi;
+    /\b(?:icon|trailingIcon|triggerIcon|name|startIcon|endIcon)\s*[:=]\s*["']([a-z0-9_-]+)["']/gi;
 
   for (const match of source.matchAll(attrPattern)) {
     const raw = (match[1] ?? "").toLowerCase().replaceAll("-", "_");
@@ -71,12 +100,19 @@ export function extractUsedIconPaths(
   return extracted;
 }
 
-/** `aquarim` 用のアイコン仮想モジュール解決およびゼロ FOUC テーマ HTML 注入を行う Vite プラグイン */
+function isIconsRegistryModuleId(id: string): boolean {
+  const clean = (id.split("?")[0] ?? "").replace(/\\/g, "/");
+  return clean.endsWith("/core/icons.ts") || clean.endsWith("/core/icons.js");
+}
+
+/** `aquarim` 用のカスタムアイコン自動登録・仮想モジュール解決・ゼロ FOUC テーマ注入を行う Vite プラグイン */
 export function aquarimVitePlugin(
   options: AquarimVitePluginOptions = {},
 ): AquarimVitePlugin {
   const injectZeroFouc = options.injectZeroFouc ?? true;
-  const extraIcons = options.icons ?? {};
+  const normalizedExtra = normalizeCustomIconMap(options.icons ?? {});
+  const hasExtraIcons = Object.keys(normalizedExtra).length > 0;
+  const collectedUsed: Record<string, string> = {};
 
   return {
     name: "aquarim-vite-plugin",
@@ -91,11 +127,36 @@ export function aquarimVitePlugin(
       if (id !== RESOLVED_VIRTUAL_ICONS_ID) {
         return null;
       }
-      const merged = { ...BUILTIN_ICON_PATHS, ...extraIcons };
-      return `export const AQUARIM_ICONS = ${JSON.stringify(merged)};\nexport default AQUARIM_ICONS;\n`;
+      const dict =
+        options.onlyUsedIcons && Object.keys(collectedUsed).length > 0
+          ? { ...collectedUsed, ...normalizedExtra }
+          : { ...BUILTIN_ICON_PATHS, ...normalizedExtra };
+      return `export const AQUARIM_ICONS = ${JSON.stringify(dict)};\nexport default AQUARIM_ICONS;\n`;
+    },
+    transform(code: string, id: string): string | null {
+      const cleanId = id.split("?")[0] ?? "";
+      if (
+        !cleanId.includes("/node_modules/") &&
+        /\.(?:svelte|astro|[cm]?[jt]sx?)$/i.test(cleanId)
+      ) {
+        Object.assign(
+          collectedUsed,
+          extractUsedIconPaths(code, normalizedExtra),
+        );
+      }
+
+      if (
+        hasExtraIcons &&
+        isIconsRegistryModuleId(cleanId) &&
+        code.includes("registerAquarimIcons")
+      ) {
+        return `${code}\nregisterAquarimIcons(${JSON.stringify(normalizedExtra)});\n`;
+      }
+
+      return null;
     },
     transformIndexHtml(html: string): string {
-      if (!html.includes("</head>")) {
+      if (!/<\/head>/i.test(html)) {
         return html;
       }
       const snippets: string[] = [];
@@ -125,7 +186,10 @@ export function aquarimVitePlugin(
       if (snippets.length === 0) {
         return html;
       }
-      return html.replace("</head>", `  ${snippets.join("\n  ")}\n</head>`);
+      return html.replace(
+        /<\/head>/i,
+        (headClose) => `  ${snippets.join("\n  ")}\n${headClose}`,
+      );
     },
   };
 }

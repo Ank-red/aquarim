@@ -34,7 +34,7 @@ declare namespace $props {
 }
 `;
 
-/** 公開 Svelte 5 コンポーネント名と Props 型名の対応表（説明文は `@component` から自動抽出） */
+/** 公開 Svelte 5 コンポーネント名と Props 型名の対応表（全 36 種） */
 export const SVELTE_COMPONENT_LIST: readonly {
   readonly name: string;
   readonly propsName: string;
@@ -44,17 +44,13 @@ export const SVELTE_COMPONENT_LIST: readonly {
   { name: "AppNav", propsName: "AppNavProps" },
   { name: "TectLayout", propsName: "TectLayoutProps" },
   { name: "TectStage", propsName: "TectStageProps" },
-  { name: "TectConsole", propsName: "TectConsoleProps" },
-  { name: "TectScroll", propsName: "TectScrollProps" },
+  { name: "TectPane", propsName: "TectPaneProps" },
   { name: "Button", propsName: "ButtonProps" },
-  { name: "IconButton", propsName: "IconButtonProps" },
   { name: "SegmentedButton", propsName: "SegmentedButtonProps" },
   { name: "Toolbar", propsName: "ToolbarProps" },
   { name: "ControlField", propsName: "ControlFieldProps" },
-  { name: "ControlRow", propsName: "ControlRowProps" },
   { name: "TextInput", propsName: "TextInputProps" },
   { name: "NumberInput", propsName: "NumberInputProps" },
-  { name: "SearchInput", propsName: "SearchInputProps" },
   { name: "TextArea", propsName: "TextAreaProps" },
   { name: "Select", propsName: "SelectProps" },
   { name: "Switch", propsName: "SwitchProps" },
@@ -104,6 +100,8 @@ export type {
   AppNavLayout,
   ButtonVariant,
   CaptionControlsVisibility,
+  ChoiceOption,
+  ControlFieldContext,
   ControlSize,
   DataTableColumn,
   DensityMode,

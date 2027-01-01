@@ -1,6 +1,6 @@
 <!--
 @component
-関連する情報やフォーム群をまとめるサーフェスカードです。3 種類の視覚バリアント（`outlined`, `filled`, `elevated`）に加え、ヘッダー（アイコン・見出しレベル指定・サブタイトル・右端アクション）とフッター領域を備えています。
+関連する情報やフォーム群をまとめるサーフェスカードです。3 種類の視覚バリアント（`outlined`, `filled`, `elevated`）に加え、`Dialog` / `Drawer` と対称なヘッダー（アイコン・見出しレベル指定・サブタイトル・右端アクション）・ボディ（`flush` 対応）・フッターの 2 層モデルを備えています。
 
 @category display
 @when 見出し・サブタイトル・右端アクション・フッター付きのサーフェスカード
@@ -41,7 +41,7 @@
 ```html
 <section class="aq-card" data-variant="outlined">
   <div class="aq-card-header">...</div>
-  <div class="aq-stack">...</div>
+  <div class="aq-card-body [is-flush]">...</div>
   <div class="aq-card-footer">...</div>
 </section>
 ```
@@ -51,31 +51,27 @@
   import Icon from "./Icon.svelte";
 
   const {
-    /** Material 3 カード視覚バリアント（`"outlined"` / `"filled"` / `"elevated"`） */
     variant = "outlined",
-    /** ルート要素の HTML タグ（`"div"` / `"section"` / `"article"`） */
     as = "div",
-    /** `title` を見出し要素（`<h2>`〜`<h4>`）で出力する場合の階層レベル（未指定時は `<strong>`） */
     headingLevel,
-    /** カードヘッダーの見出し文字列 */
     title,
-    /** 見出し下に表示する補足サブタイトル */
     subtitle,
-    /** ヘッダー先頭に表示するベクターアイコン名 */
     icon,
-    /** ヘッダー右端に並べるバッジや操作ボタンのスニペット */
+    flush = false,
     headerActions,
-    /** カード本文を描画するスニペット */
     children,
-    /** カード下部のフッター領域を描画するスニペット */
     footer,
   }: CardProps = $props();
 </script>
 
-<svelte:element this={as} class="aq-card" data-variant={variant}>
+<svelte:element
+  this={as}
+  class={["aq-card", flush && "is-flush"]}
+  data-variant={variant}
+>
   {#if title || subtitle || icon || headerActions}
     <div class="aq-card-header">
-      <div class="aq-cluster">
+      <div class="aq-cluster aq-card-lead">
         {#if icon}
           <Icon name={icon} size="1.35rem" />
         {/if}
@@ -104,7 +100,7 @@
     </div>
   {/if}
 
-  <div class="aq-stack">
+  <div class={["aq-card-body", flush && "is-flush"]}>
     {@render children()}
   </div>
 

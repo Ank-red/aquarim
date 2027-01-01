@@ -1,4 +1,8 @@
-import { isEditableTarget } from "./domInput.js";
+import { isEditableTarget, isImeComposing } from "./domInput.js";
+import {
+  resolveActiveTabStopIndex,
+  resolveRovingKeyIndex,
+} from "./rovingFocus.js";
 const MENU_ROOT_SELECTOR = "[data-aq-titlebar-menu-root]";
 const MENU_TRIGGER_SELECTOR = "[data-aq-menu-trigger]";
 const MENU_DROPDOWN_SELECTOR = "[data-aq-menu-dropdown]";
@@ -46,58 +50,40 @@ export function findMenuElements(menuId, root) {
   return { trigger, items };
 }
 export function resolveTabbableMenuId(menus, openMenuId, preferredMenuId) {
-  const enabledMenus = menus.filter((menu) => !menu.disabled);
-  if (enabledMenus.length === 0) {
-    return null;
-  }
-  if (
-    openMenuId !== null &&
-    enabledMenus.some((menu) => menu.id === openMenuId)
-  ) {
-    return openMenuId;
-  }
-  if (
-    preferredMenuId !== null &&
-    enabledMenus.some((menu) => menu.id === preferredMenuId)
-  ) {
-    return preferredMenuId;
-  }
-  return enabledMenus[0]?.id ?? null;
+  const targetId = openMenuId ?? preferredMenuId;
+  const preferredIdx =
+    targetId !== null ? menus.findIndex((m) => m.id === targetId) : -1;
+  const resolvedIdx = resolveActiveTabStopIndex(
+    menus.length,
+    preferredIdx,
+    (idx) => Boolean(menus[idx]?.disabled),
+  );
+  return resolvedIdx >= 0 ? (menus[resolvedIdx]?.id ?? null) : null;
 }
 export function resolveAdjacentMenuId(menus, currentMenuId, delta) {
-  const enabledMenus = menus.filter((menu) => !menu.disabled);
-  if (enabledMenus.length === 0) {
-    return null;
-  }
-  const currentIndex = enabledMenus.findIndex(
-    (menu) => menu.id === currentMenuId,
-  );
-  const nextIndex =
-    currentIndex < 0
-      ? 0
-      : (currentIndex + delta + enabledMenus.length) % enabledMenus.length;
-  return enabledMenus[nextIndex]?.id ?? null;
+  const currentIndex = menus.findIndex((m) => m.id === currentMenuId);
+  const nextIndex = resolveRovingKeyIndex({
+    key: delta > 0 ? "ArrowRight" : "ArrowLeft",
+    currentIndex,
+    itemCount: menus.length,
+    orientation: "horizontal",
+    isDisabled: (idx) => Boolean(menus[idx]?.disabled),
+  });
+  return nextIndex !== null ? (menus[nextIndex]?.id ?? null) : null;
 }
 export function resolveDropdownFocusIndex(key, activeIndex, itemCount) {
-  if (itemCount <= 0) {
-    return null;
-  }
-  switch (key) {
-    case "ArrowDown":
-      return activeIndex < 0 ? 0 : (activeIndex + 1) % itemCount;
-    case "ArrowUp":
-      return activeIndex <= 0 ? itemCount - 1 : activeIndex - 1;
-    case "Home":
-      return 0;
-    case "End":
-      return itemCount - 1;
-    default:
-      return null;
-  }
+  return resolveRovingKeyIndex({
+    key,
+    currentIndex: activeIndex,
+    itemCount,
+    orientation: "vertical",
+  });
 }
 export function resolveMenuTriggerKeyAction(key) {
   switch (key) {
     case "ArrowDown":
+    case "Enter":
+    case " ":
       return { type: "open-item", position: "first" };
     case "ArrowUp":
       return { type: "open-item", position: "last" };
@@ -139,12 +125,25 @@ const PRIMARY_MOD_TOKENS = new Set([
   "meta",
   "mod",
 ]);
+function extractModifierSegment(trimmed, endsWithLiteralPlus) {
+  if (trimmed === "+") return "";
+  if (endsWithLiteralPlus) {
+    return trimmed.slice(0, -1).replace(/\++$/, "");
+  }
+  return trimmed;
+}
 function parseShortcutSpec(shortcut) {
-  const tokens = shortcut
-    .trim()
+  const trimmed = shortcut.trim();
+  if (!trimmed) return null;
+  const endsWithLiteralPlus = trimmed === "+" || trimmed.endsWith("++");
+  const modPart = extractModifierSegment(trimmed, endsWithLiteralPlus);
+  const tokens = modPart
     .split("+")
     .map((t) => t.trim())
     .filter((t) => t.length > 0);
+  if (endsWithLiteralPlus) {
+    tokens.push("+");
+  }
   if (tokens.length === 0) return null;
   let primaryMod = false;
   let alt = false;
@@ -165,14 +164,25 @@ function parseShortcutSpec(shortcut) {
   return key ? { primaryMod, alt, shift, key } : null;
 }
 export function matchesMenuShortcut(event, shortcut) {
-  if (event.isComposing || event.repeat) return false;
+  if (event.defaultPrevented || isImeComposing(event) || event.repeat) {
+    return false;
+  }
   const spec = parseShortcutSpec(shortcut);
   if (!spec) return false;
   const hasPrimaryMod = Boolean(event.ctrlKey || event.metaKey);
+  const allowImplicitShiftForSymbol =
+    !spec.primaryMod &&
+    !spec.alt &&
+    !spec.shift &&
+    spec.key.length === 1 &&
+    !/[a-z0-9 ]/i.test(spec.key);
+  const shiftMatches =
+    Boolean(event.shiftKey) === spec.shift ||
+    (allowImplicitShiftForSymbol && Boolean(event.shiftKey));
   if (
     hasPrimaryMod !== spec.primaryMod ||
     Boolean(event.altKey) !== spec.alt ||
-    Boolean(event.shiftKey) !== spec.shift
+    !shiftMatches
   ) {
     return false;
   }

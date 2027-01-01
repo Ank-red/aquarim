@@ -38,42 +38,20 @@
 ```
 -->
 <script lang="ts">
+  import { resolveToneIcon } from "../core/icons.ts";
   import type { CalloutProps } from "../core/svelteComponentProps.ts";
-  import type { ToneRole } from "../core/types.ts";
   import Icon from "./Icon.svelte";
 
   const {
-    /**
-     * バナーの意味的トーン（`"info"` / `"success"` / `"warning"` / `"error"`
-     * 等、配色と既定アイコンに連動）
-     */
     tone = "info",
-    /** 本文先頭に太字で表示する見出しテキスト */
     title,
-    /** 既定トーンアイコンを上書きする場合のベクターアイコン名 */
     icon,
-    /** バナー本文を描画するスニペット */
     children,
-    /** 右端に配置するアクションボタン群のスニペット */
     actions,
   }: CalloutProps = $props();
 
-  /** `icon` 未指定時に `tone` に対応する標準ステータスアイコン名を返す */
-  function defaultIconForTone(role: ToneRole): string {
-    switch (role) {
-      case "success":
-        return "check_circle";
-      case "warning":
-        return "warning";
-      case "error":
-        return "error";
-      default:
-        return "info";
-    }
-  }
-
   /** 明示指定された `icon` または `tone` から自動解決された表示アイコン名 */
-  const resolvedIcon = $derived(icon ?? defaultIconForTone(tone));
+  const resolvedIcon = $derived(icon ?? resolveToneIcon(tone, "info"));
 </script>
 
 <div

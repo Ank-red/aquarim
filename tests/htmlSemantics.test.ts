@@ -36,6 +36,7 @@ plugin({
 });
 
 const {
+  AppNav,
   Badge,
   BarTitle,
   Button,
@@ -348,5 +349,27 @@ describe("コンポーネント HTML 文書構造・ARIA 結線・統合 API 対
     });
     expect(sel.body.match(/class="aq-swatch"/g)?.length ?? 0).toBe(2);
     expect(sel.body).not.toContain("evil.example");
+
+    const nav = render(AppNav, {
+      props: {
+        activeId: "driver",
+        items: [
+          { id: "driver", label: "車載器", icon: "speed" },
+          { id: "editor", label: "エディタ", icon: "edit" },
+        ],
+        utilityItems: [
+          {
+            id: "settings",
+            label: "設定",
+            icon: "settings",
+            kind: "action",
+            active: true,
+          },
+        ],
+      },
+    });
+    expect(nav.body).toContain("aq-nav-divider");
+    expect(nav.body).toContain("aq-nav-item is-utility");
+    expect(nav.body).toContain('aria-pressed="true"');
   });
 });

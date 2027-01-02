@@ -79,9 +79,9 @@
   /** 実行ブラウザがネイティブ `<dialog closedby="any">` に対応しているかどうか */
   const hasNativeClosedBy = $derived(supportsNativeDialogClosedBy());
   /** `dismissible` に応じて `<dialog>` に展開付与する `closedby` 属性マップ */
-  const closedByAttr = $derived({
+  const closedByAttr = $derived<Record<string, string>>({
     closedby: resolveDialogClosedBy(dismissible),
-  } as Record<string, string>);
+  });
 
   /** `open` Prop の真偽値に合わせてネイティブ `<dialog>` の `.showModal()` / `.close()` を同期する */
   $effect(() => {

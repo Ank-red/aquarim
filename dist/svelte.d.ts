@@ -87,7 +87,7 @@ export declare const BarTitle: Component<BarTitleProps>;
 /** PC 幅では左ナビゲーションレール（または上部バー）、モバイル幅（`760px` 未満）では画面下部のボトムナビゲーションバーへ **単一 DOM のまま自動変形** する主ナビゲーションです。`<TectShell>` 内に置くと親の `navMode`（`"rail"` / `"top"`）へ自動追従します。 */
 export declare const AppNav: Component<AppNavProps>;
 
-/** 各ペインの最小幅（`startMin`, `mainMin`, `endMin`）を指定するだけで、コンテナ実幅が不足した際に優先度の低いサイドカラムから **単一 DOM を維持したまま自動的に左右スライドドロワーへ退避** させるマルチペインレイアウト基盤です。 */
+/** 各ペインの最小幅（`startMin`, `mainMin`, `endMin`）を指定するだけで、コンテナ実幅が不足した際に優先度の低いサイドカラムから **単一 DOM を維持したまま自動的にスライドドロワー（左右端またはボトムシート）へ退避** させるマルチペインレイアウト基盤です。 */
 export declare const TectLayout: Component<TectLayoutProps>;
 
 /** 地図・2D/3D Canvas・映像ビューアなどの背面 100% ステージ上に、最大 8 箇所の HUD（ヘッドアップディスプレイ）オーバーレイを重ねるステージコンテナです。HUD の余白部分はポインタ操作を透過するため、背面のパンやズーム操作を妨げません。 */
@@ -204,6 +204,9 @@ export type {
   AnchorPlacement,
   AppNavItem,
   AppNavLayout,
+  AppNavOverflowPresentation,
+  AppNavPartitionResult,
+  AppNavPartitionSpec,
   ButtonVariant,
   CaptionControlsVisibility,
   ChoiceOption,
@@ -233,6 +236,7 @@ export type {
   SettingsMobileView,
   TabItem,
   TectCollapsePriority,
+  TectDrawerPlacement,
   TectStageMode,
   ThemeMode,
   TitlebarAction,

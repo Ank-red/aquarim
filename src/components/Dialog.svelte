@@ -100,9 +100,9 @@
   /** 実行ブラウザがネイティブ `<dialog closedby="any">` に対応しているかどうか */
   const hasNativeClosedBy = $derived(supportsNativeDialogClosedBy());
   /** `dismissible` に応じて `<dialog>` に展開付与する `closedby` 属性マップ */
-  const closedByAttr = $derived({
+  const closedByAttr = $derived<Record<string, string>>({
     closedby: resolveDialogClosedBy(dismissible),
-  } as Record<string, string>);
+  });
 
   /** `DialogTone` に対応する確定ボタンの `ToneRole` を解決する */
   function resolveConfirmTone(dialogTone: DialogTone): ToneRole | undefined {

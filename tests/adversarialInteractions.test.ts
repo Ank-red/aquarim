@@ -2229,3 +2229,164 @@ describe("敵対的インタラクション検証 8: 採用3アプリ実機デ�
     await mounted.destroy();
   });
 });
+
+describe("敵対的インタラクション検証 9: AppNav の優先度付きモバイル畳み込み・アクション分離 & TectLayout 手動折りたたみ", () => {
+  test("モバイル狭幅で優先度順にバー維持項目を選別し、その他ボトムシートの開閉・アクション起動・単一DOM折りたたみ保持が完走する", async () => {
+    const prevInnerWidth = domEnv.window.innerWidth;
+    try {
+      domEnv.window.innerWidth = 390;
+      const mounted = await mountInlineSvelte(`
+        <script lang="ts">
+          import { AppNav, TectLayout, TextInput } from "aquarim/svelte";
+
+          let activeId = $state("timeline");
+          let settingsOpenCount = $state(0);
+          let selectCalls: string[] = $state([]);
+          let startCollapsed = $state(false);
+          let draftText = $state("保持される下書き");
+
+          export function getState() {
+            return {
+              activeId,
+              settingsOpenCount,
+              selectCalls: [...selectCalls],
+              startCollapsed,
+              draftText,
+            };
+          }
+
+          export function setActive(id: string) {
+            activeId = id;
+          }
+        </script>
+
+        <AppNav
+          bind:activeId
+          maxMobileItems={4}
+          items={[
+            { id: "timeline", label: "タイムライン", icon: "history" },
+            { id: "accounts", label: "口座", icon: "table_chart" },
+            { id: "import", label: "CSV取込", icon: "upload_file", badge: 2 },
+            { id: "about", label: "情報", icon: "info", badge: 3 },
+          ]}
+          utilityItems={[
+            {
+              id: "settings",
+              label: "設定",
+              icon: "settings",
+              kind: "action",
+              active: settingsOpenCount > 0,
+              onSelect: () => {
+                settingsOpenCount += 1;
+              },
+            },
+          ]}
+          onSelect={(id) => {
+            selectCalls.push(id);
+          }}
+        />
+
+        <TectLayout
+          bind:startCollapsed
+          collapsible
+          simulatedWidth={1100}
+          startMin={220}
+          mainMin={400}
+          startLabel="検索カラム"
+          drawerPlacement="bottom"
+        >
+          {#snippet start()}
+            <TextInput bind:value={draftText} ariaLabel="検索下書き" />
+          {/snippet}
+          <div>メイン領域</div>
+        </TectLayout>
+      `);
+
+      // maxMobileItems=4 => バー直接枠 3 + 「その他」1枠。
+      // utilityItems の settings (既定 priority: 10) と先頭 2 項目 (timeline, accounts) が残り、import と about が「その他」に入る！
+      const barButtons = mounted.container.querySelectorAll(
+        "nav.aq-nav > .aq-nav-item",
+      );
+      expect(
+        barButtons.map((b) => b.textContent.replace(/\s+/g, " ").trim()),
+      ).toEqual(["タイムライン", "口座", "設定", "5 その他"]);
+
+      // 「その他」ボタンには溢れ項目の数値バッジ合計 (2 + 3 = 5) が集約表示されている
+      const moreBtn = mounted.container.querySelector(".aq-nav-more-btn")!;
+      const overflowSheet =
+        mounted.container.querySelector(".aq-nav-overflow")!;
+      expect(overflowSheet.popoverOpen).toBe(false);
+
+      // 「設定」(kind: "action") を押しても activeId ("timeline") や onSelect は汚染されない！
+      simulateRealUserClick(barButtons[2]!);
+      expect(
+        (
+          mounted.exports["getState"] as () => {
+            activeId: string;
+            settingsOpenCount: number;
+            selectCalls: string[];
+          }
+        )(),
+      ).toEqual(
+        expect.objectContaining({
+          activeId: "timeline",
+          settingsOpenCount: 1,
+          selectCalls: [],
+        }),
+      );
+      expect(barButtons[2]!.getAttribute("aria-pressed")).toBe("true");
+
+      // 「その他」をクリックして開き、直後に再クリックすると Light Dismiss 競合を起こさず閉じる
+      simulateRealUserClick(moreBtn);
+      await Bun.sleep(5);
+      expect(overflowSheet.popoverOpen).toBe(true);
+      simulateRealUserClick(moreBtn);
+      expect(overflowSheet.popoverOpen).toBe(false);
+
+      // 再度開いてシート内の「CSV取込」(import) を選択するとシートが自動で閉じ activeId が切り替わる
+      simulateRealUserClick(moreBtn);
+      await Bun.sleep(5);
+      const sheetItems = overflowSheet.querySelectorAll(".aq-nav-sheet-item");
+      expect(
+        sheetItems.map((el) => el.textContent.replace(/\s+/g, " ").trim()),
+      ).toEqual(["CSV取込 2", "情報 3"]);
+      simulateRealUserClick(sheetItems[0]!);
+      expect(overflowSheet.popoverOpen).toBe(false);
+      expect(
+        (mounted.exports["getState"] as () => { activeId: string })().activeId,
+      ).toBe("import");
+      // 溢れ項目側がアクティブなとき、「その他」ボタンが data-active="true" でハイライトされる
+      expect(moreBtn.getAttribute("data-active")).toBe("true");
+
+      // TectLayout の手動折りたたみボタンで折りたたんでも単一 DOM (<input>) が破棄されず復元できる
+      const startAside = mounted.container.querySelector(
+        "aside.aq-tect-pane.is-start",
+      )!;
+      const inputBefore = startAside.querySelector("input")!;
+      expect(startAside.getAttribute("data-aq-tect-mode")).toBe("inline");
+
+      const collapseBtn = startAside.querySelector(
+        ".aq-tect-inline-header button",
+      )!;
+      simulateRealUserClick(collapseBtn);
+      expect(startAside.getAttribute("data-aq-tect-mode")).toBe("collapsed");
+      expect(startAside.hasAttribute("hidden")).toBe(true);
+      // 同一 DOM インスタンスがアンマウントされず維持されている！
+      expect(startAside.querySelector("input")).toBe(inputBefore);
+
+      // 上部ドックバーの復帰ボタンで再びインライン展開される
+      const dockRestoreBtn = mounted.container.querySelector(
+        ".aq-tect-dock-bar button",
+      )!;
+      simulateRealUserClick(dockRestoreBtn);
+      expect(startAside.getAttribute("data-aq-tect-mode")).toBe("inline");
+      expect(startAside.hasAttribute("hidden")).toBe(false);
+      expect(startAside.querySelector("input")).toBe(inputBefore);
+
+      await mounted.destroy();
+    } finally {
+      domEnv.window.innerWidth = prevInnerWidth;
+      domEnv.window.dispatchEvent(new TestEvent("resize"));
+    }
+  });
+});

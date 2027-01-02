@@ -73,10 +73,15 @@ export {
   writeStorageString,
 } from "./core/storage.js";
 export {
+  APP_NAV_MOBILE_BREAKPOINT_PX,
   clampTectPaneWidth,
+  DEFAULT_APP_NAV_MAX_MOBILE_ITEMS,
+  DEFAULT_APP_NAV_MIN_SLOT_PX,
+  DEFAULT_APP_NAV_UTILITY_PRIORITY,
   DEFAULT_TECT_END_MIN_PX,
   DEFAULT_TECT_MAIN_MIN_PX,
   DEFAULT_TECT_START_MIN_PX,
+  resolveAppNavPartition,
   resolveTectState,
 } from "./core/tect.js";
 export {
@@ -130,6 +135,9 @@ export type {
   AnchorPlacement,
   AppNavItem,
   AppNavLayout,
+  AppNavOverflowPresentation,
+  AppNavPartitionResult,
+  AppNavPartitionSpec,
   ButtonVariant,
   CaptionControlsVisibility,
   ChoiceOption,
@@ -163,6 +171,7 @@ export type {
   SettingsMobileView,
   TabItem,
   TectCollapsePriority,
+  TectDrawerPlacement,
   TectLayoutSpec,
   TectResolvedState,
   TectStageMode,

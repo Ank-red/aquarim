@@ -71,6 +71,14 @@
     }
     const raw = row[col.key];
     if (raw === null || raw === undefined) return "";
+    if (typeof raw === "string") return raw;
+    if (
+      typeof raw === "number" ||
+      typeof raw === "boolean" ||
+      typeof raw === "bigint"
+    ) {
+      return String(raw);
+    }
     if (typeof raw === "object") {
       try {
         return JSON.stringify(raw);
@@ -78,7 +86,7 @@
         return "";
       }
     }
-    return String(raw);
+    return "";
   }
 
   /** 重複 ID・空文字 ID・プロトタイププロパティ混入時でも Svelte の `#each` が破綻しない一意行キー配列 */

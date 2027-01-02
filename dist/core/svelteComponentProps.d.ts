@@ -10,6 +10,7 @@ import type {
   AnchorPlacement,
   AppNavItem,
   AppNavLayout,
+  AppNavOverflowPresentation,
   ButtonVariant,
   ControlFieldContext,
   ControlSize,
@@ -29,6 +30,7 @@ import type {
   SettingsMobileView,
   TabItem,
   TectCollapsePriority,
+  TectDrawerPlacement,
   TectStageMode,
   TitlebarOptions,
   ToastItem,
@@ -72,8 +74,13 @@ export interface BarTitleProps extends TitlebarOptions {
 }
 /** `AppNav` コンポーネントが受け取る Props */
 export interface AppNavProps {
-  /** ナビゲーション項目一覧 */
+  /** 主ナビゲーション項目一覧 */
   readonly items: readonly AppNavItem[];
+  /**
+   * 末尾（PC 左レール時は下端、上部バー時は右端）に分離配置する共通ユーティリティ項目一覧（設定・ロック等。モバイル自動畳み込み時は既定で高優先度
+   * `priority: 10` としてバー上に維持される）
+   */
+  readonly utilityItems?: readonly AppNavItem[];
   /** 現在アクティブな項目 ID（双方向バインド対応） */
   activeId?: string;
   /**
@@ -81,9 +88,20 @@ export interface AppNavProps {
    * `"rail-to-bottom"`）
    */
   readonly layout?: AppNavLayout;
+  /** モバイル下部バーで同時に直接表示する最大スロット数（「その他」ボタンを含む、最小 `2`、既定: `5`） */
+  readonly maxMobileItems?: number;
+  /**
+   * モバイル下部バーで収まりきらない項目の展開レイアウト（`"sheet"` = ボトムシート、`"popover"` = ポップオーバー、既定:
+   * `"sheet"`）
+   */
+  readonly overflowPresentation?: AppNavOverflowPresentation;
+  /** 溢れた項目を開くトリガーボタンおよびシート見出しの表示ラベル（既定: `"その他"`） */
+  readonly moreLabel?: string;
+  /** 溢れた項目を開くトリガーボタンのアイコン名（既定: `"more_horiz"`） */
+  readonly moreIcon?: string;
   /** `<nav>` ランドマークの `aria-label`（既定: `"メインナビゲーション"`） */
   readonly ariaLabel?: string;
-  /** 項目選択時のコールバック */
+  /** ページ項目（`kind !== "action"`）選択時のコールバック */
   readonly onSelect?: (id: string) => void;
 }
 /** `TectLayout` コンポーネントが受け取る Props */
@@ -98,8 +116,16 @@ export interface TectLayoutProps {
   startWidth?: number;
   /** 右（`end`）カラムの初期推奨幅 (px, 既定: `300`) */
   endWidth?: number;
+  /** 左（`start`）カラムを手動で折りたたむか（双方向バインド対応、DOM はアンマウントせず保持、既定: `false`） */
+  startCollapsed?: boolean;
+  /** 右（`end`）カラムを手動で折りたたむか（双方向バインド対応、DOM はアンマウントせず保持、既定: `false`） */
+  endCollapsed?: boolean;
+  /** インライン表示中のサイドカラム上部に折りたたみボタン付きヘッダーを表示するか（既定: `false`） */
+  readonly collapsible?: boolean;
   /** ドロワー退避中に現在展開されているサイド（双方向バインド対応、未展開時は `null`、既定: `null`） */
   openDrawer?: "start" | "end" | null;
+  /** ドロワー退避時のスライド出現方向（`"side"` = 左右端ドロワー、`"bottom"` = 下部ボトムシート、既定: `"side"`） */
+  readonly drawerPlacement?: TectDrawerPlacement;
   /** 幅不足時に先にドロワー退避させる優先順（既定: `"end-first"`） */
   readonly priority?: TectCollapsePriority;
   /** インライン並列時にドラッグ＆キーボード操作可能なリサイズスプリッタを表示するか（既定: `true`） */

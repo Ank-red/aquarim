@@ -69,8 +69,8 @@
   ] as const;
 
   const NAV_ITEMS: readonly AppNavItem[] = [
-    { id: "tect", label: "Tect 構造", icon: "layers" },
-    { id: "controls", label: "コントロール", icon: "tune" },
+    { id: "tect", label: "Tect 構造", icon: "layers", pinned: true },
+    { id: "controls", label: "コントロール", icon: "tune", priority: 5 },
     { id: "overlays", label: "オーバーレイ", icon: "apps", badge: 3 },
     { id: "tokens", label: "HCT カラー", icon: "palette" },
   ];
@@ -261,6 +261,10 @@
   let simulatedWidthPx = $state<number>(1040);
   /** `TectLayout` から通知された現在のインライン／ドロワー退避ステージ */
   let currentTectMode = $state<TectStageMode>("full-inline");
+  /** `TectLayout` の左ペイン手動折りたたみ状態 */
+  let startPaneCollapsed = $state<boolean>(false);
+  /** `TectLayout` の右ペイン手動折りたたみ状態 */
+  let endPaneCollapsed = $state<boolean>(false);
   /** 左ペインがドロワー退避してもアンマウントされず保持されることを検証する入力テキスト */
   let leftPaneDraft = $state<string>(
     "ドロワー退避中も入力状態と Canvas が保持されます",
@@ -579,15 +583,6 @@
             }, 240);
           },
         },
-        {
-          id: "open-settings-btn",
-          icon: "settings",
-          ariaLabel: "設定ダイアログを開く",
-          title: "設定 (Ctrl+,)",
-          onClick: () => {
-            settingsOpen = true;
-          },
-        },
       ]}
     />
   {/snippet}
@@ -595,6 +590,32 @@
   {#snippet nav()}
     <AppNav
       items={NAV_ITEMS}
+      utilityItems={[
+        {
+          id: "notify-demo",
+          label: "通知テスト",
+          icon: "notifications",
+          kind: "action",
+          priority: 1,
+          onSelect: () => {
+            toasts.push({
+              title: "AppNav アクション",
+              message: "画面を切り替えずにユーティリティ操作を実行しました。",
+              tone: "info",
+            });
+          },
+        },
+        {
+          id: "open-settings",
+          label: "設定",
+          icon: "settings",
+          kind: "action",
+          active: settingsOpen,
+          onSelect: () => {
+            settingsOpen = true;
+          },
+        },
+      ]}
       bind:activeId={activeSection}
       layout="rail-to-bottom"
       onSelect={(id) => switchSection(id)}
@@ -653,6 +674,9 @@
         startMin={220}
         mainMin={340}
         endMin={260}
+        bind:startCollapsed={startPaneCollapsed}
+        bind:endCollapsed={endPaneCollapsed}
+        collapsible
         startLabel="レイヤー & Canvas 保持検証"
         endLabel="テレメトリ計器コンソール"
         simulatedWidth={useSimulatedWidth ? simulatedWidthPx : undefined}

@@ -58,14 +58,14 @@ theme.setSeedColor("#2e7d32"); // 任意の 1 色から M3 全トークンを再
 
 ### 2.1 レイアウト & シェル（6 種）
 
-| コンポーネント                                 | いつ使うか                                                                                         | 最短の書き方                                                                                       |
-| :--------------------------------------------- | :------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------- |
-| [**`TectShell`**](./components/TectShell.md)   | アプリ全体の `100dvh` 骨格（タイトルバー＋ナビ＋メイン領域）を作るとき                             | `<TectShell navMode="rail" skipToId="main">{#snippet titlebar()}...{/snippet}...</TectShell>`      |
-| [**`BarTitle`**](./components/BarTitle.md)     | メニューバー・テーマ切替・Tauri ウィンドウ操作対応のタイトルバーを置くとき                         | `<BarTitle title="My App" version="1.0.0" showThemeToggle />`                                      |
-| [**`AppNav`**](./components/AppNav.md)         | PC 左レール（または上部バー）とモバイル下部バーを単一 DOM で自動切替するとき                       | `<AppNav items={NAV_ITEMS} bind:activeId={section} />`                                             |
-| [**`TectLayout`**](./components/TectLayout.md) | 幅不足のサイドカラムを **単一 DOM のまま自動で左右ドロワーへ退避** させたいとき                    | `<TectLayout mainAs="main" startMin={220} mainMin={420} endMin={260}>...</TectLayout>`             |
-| [**`TectStage`**](./components/TectStage.md)   | 地図・Canvas 等の背面 100% 領域の上にポインタ透過 HUD ボタン群を重ねるとき                         | `<TectStage>{#snippet stage()}<canvas />{/snippet}{#snippet hudTopEnd()}...{/snippet}</TectStage>` |
-| [**`TectPane`**](./components/TectPane.md)     | 最大幅付きの独立縦スクロール領域、または `scrollable={false}` の 100% 固定計器コンソールを作るとき | `<TectPane id="main" as="main" maxWidth="standard">...</TectPane>`                                 |
+| コンポーネント                                 | いつ使うか                                                                                                       | 最短の書き方                                                                                       |
+| :--------------------------------------------- | :--------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------- |
+| [**`TectShell`**](./components/TectShell.md)   | アプリ全体の `100dvh` 骨格（タイトルバー＋ナビ＋メイン領域）を作るとき                                           | `<TectShell navMode="rail" skipToId="main">{#snippet titlebar()}...{/snippet}...</TectShell>`      |
+| [**`BarTitle`**](./components/BarTitle.md)     | メニューバー・テーマ切替・Tauri ウィンドウ操作対応のタイトルバーを置くとき                                       | `<BarTitle title="My App" version="1.0.0" showThemeToggle />`                                      |
+| [**`AppNav`**](./components/AppNav.md)         | PC 左レール（または上部バー）とモバイル下部バーを単一 DOM で自動切替し、狭幅時の優先度付き畳み込みも任せたいとき | `<AppNav items={NAV_ITEMS} utilityItems={UTILITY_ITEMS} bind:activeId={section} />`                |
+| [**`TectLayout`**](./components/TectLayout.md) | 作業用サイドカラムの手動折りたたみと、幅不足時の **単一 DOM 自律ドロワー／ボトムシート退避** を両立したいとき    | `<TectLayout mainAs="main" startMin={220} mainMin={420} endMin={260} collapsible>...</TectLayout>` |
+| [**`TectStage`**](./components/TectStage.md)   | 地図・Canvas 等の背面 100% 領域の上にポインタ透過 HUD ボタン群を重ねるとき                                       | `<TectStage>{#snippet stage()}<canvas />{/snippet}{#snippet hudTopEnd()}...{/snippet}</TectStage>` |
+| [**`TectPane`**](./components/TectPane.md)     | 最大幅付きの独立縦スクロール領域、または `scrollable={false}` の 100% 固定計器コンソールを作るとき               | `<TectPane id="main" as="main" maxWidth="standard">...</TectPane>`                                 |
 
 ### 2.2 アクション & ツールバー（3 種）
 

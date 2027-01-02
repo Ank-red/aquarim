@@ -55,6 +55,14 @@ const rows = [
     }
     const raw = row[col.key];
     if (raw === null || raw === undefined) return "";
+    if (typeof raw === "string") return raw;
+    if (
+      typeof raw === "number" ||
+      typeof raw === "boolean" ||
+      typeof raw === "bigint"
+    ) {
+      return String(raw);
+    }
     if (typeof raw === "object") {
       try {
         return JSON.stringify(raw);
@@ -62,7 +70,7 @@ const rows = [
         return "";
       }
     }
-    return String(raw);
+    return "";
   }
   const resolvedRowKeys = $derived.by(() => {
     const seen = new Set();

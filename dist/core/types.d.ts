@@ -93,6 +93,8 @@ export type TectStageMode =
   "full-inline" | "end-docked" | "start-docked" | "both-docked";
 /** `TectLayout` で幅不足時にどちらのサイドカラムを先にドロワー退避させるかの優先順位 */
 export type TectCollapsePriority = "end-first" | "start-first";
+/** `TectLayout` のドロワー退避時のスライド出現方向 */
+export type TectDrawerPlacement = "side" | "bottom";
 /** `TectLayout` の幅判定入力パラメータ */
 export interface TectLayoutSpec {
   /** `ResizeObserver` 等で計測されたコンテナの実インライン幅 (px) */
@@ -109,6 +111,10 @@ export interface TectLayoutSpec {
   readonly hasStart: boolean;
   /** 右（`end`）ペインが存在するかどうか */
   readonly hasEnd: boolean;
+  /** 左（`start`）ペインが手動で折りたたまれているか（既定: `false`） */
+  readonly startCollapsed?: boolean;
+  /** 右（`end`）ペインが手動で折りたたまれているか（既定: `false`） */
+  readonly endCollapsed?: boolean;
   /** 先にドロワーへ退避するサイドカラムの優先順（既定: `"end-first"`） */
   readonly priority?: TectCollapsePriority;
 }
@@ -247,7 +253,9 @@ export interface TabItem<T extends string = string> {
 }
 /** 単一 DOM レスポンシブ `AppNav` のレイアウト遷移パターン */
 export type AppNavLayout = "rail-to-bottom" | "top-to-bottom";
-/** `AppNav` のナビゲーション項目 */
+/** `AppNav` でモバイル下部バーから溢れた項目の展開レイアウト種別 */
+export type AppNavOverflowPresentation = "sheet" | "popover";
+/** `AppNav` のナビゲーション・ユーティリティ項目 */
 export interface AppNavItem<T extends string = string> {
   /** ナビゲーション識別子 */
   readonly id: T;
@@ -255,12 +263,56 @@ export interface AppNavItem<T extends string = string> {
   readonly label: string;
   /** アイコン名 */
   readonly icon: string;
+  /**
+   * 項目の動作種別（`"page"` = `activeId` を更新する画面遷移、`"action"` = `activeId`
+   * を変更せずモーダル起動等を実行するアクション、既定: `"page"`）
+   */
+  readonly kind?: "page" | "action";
+  /** アクション項目のトグル・起動中状態など、個別にアクティブ強調表示するフラグ */
+  readonly active?: boolean;
   /** 任意の未読数・件数バッジ */
   readonly badge?: string | number;
   /** リンク遷移として描画する場合の URL（省略時は `<button type="button">`） */
   readonly href?: string;
   /** 無効化フラグ */
   readonly disabled?: boolean;
+  /** モバイル下部バーでの自動畳み込み時に最優先でバー本体へ残す固定フラグ */
+  readonly pinned?: boolean;
+  /**
+   * モバイル下部バーでの自動畳み込み時の維持優先度（数値が大きいほど優先してバー上に残る。`items` 既定: `0`、`utilityItems`
+   * 既定: `10`）
+   */
+  readonly priority?: number;
+  /** 項目選択時の個別コールバック */
+  readonly onSelect?: () => void;
+}
+/** `AppNav` の優先度付き自動畳み込み計算の入力パラメータ */
+export interface AppNavPartitionSpec<T extends string = string> {
+  /** 主ナビゲーション項目一覧 */
+  readonly items: readonly AppNavItem<T>[];
+  /** 末尾（左レール下端／上部バー右端）のユーティリティ項目一覧 */
+  readonly utilityItems?: readonly AppNavItem<T>[];
+  /** モバイル下部バーモード（自動畳み込み有効）かどうか */
+  readonly compact: boolean;
+  /** 下部バーの実測インライン幅 (px、指定時は `minSlotPx` から収容可能スロット数も制限する) */
+  readonly containerWidth?: number;
+  /** 下部バーに同時表示する最大スロット数（「その他」トリガーを含む、最小 `2`、既定: `5`） */
+  readonly maxMobileItems?: number;
+  /** 下部バーの 1 スロットあたり最小確保幅 (px、既定: `64`) */
+  readonly minSlotPx?: number;
+}
+/** `AppNav` の優先度付き自動畳み込み計算結果 */
+export interface AppNavPartitionResult<T extends string = string> {
+  /** バー本体に表示する主項目一覧（元の順序を維持） */
+  readonly barPrimaryItems: readonly AppNavItem<T>[];
+  /** バー本体に表示するユーティリティ項目一覧（元の順序を維持） */
+  readonly barUtilityItems: readonly AppNavItem<T>[];
+  /** バー本体に表示する全項目一覧（`barPrimaryItems` + `barUtilityItems`、元の順序を維持） */
+  readonly barItems: readonly AppNavItem<T>[];
+  /** 溢れて「その他」シート／ポップオーバーへ集約される項目一覧（元の順序を維持） */
+  readonly overflowItems: readonly AppNavItem<T>[];
+  /** 下部バーの実効最大スロット数 */
+  readonly maxSlots: number;
 }
 /** `Menu` 内のアクション項目 */
 export interface MenuActionItem {
